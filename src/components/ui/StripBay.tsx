@@ -1,0 +1,122 @@
+"use client";
+import { useShallow } from "zustand/react/shallow";
+import { PHASE_LABEL, gameMinutes, isArrivalSide, simClock } from "@/client/format";
+import { useGame } from "@/client/store";
+import type { AircraftSnapshot, Phase, UpcomingFlight } from "@/sim/types";
+
+const NO_AIRCRAFT: AircraftSnapshot[] = [];
+const NO_UPCOMING: UpcomingFlight[] = [];
+
+const AIR: Phase[] = ["APPROACH", "HOLDING", "FINAL", "GO_AROUND"];
+const GROUND_ORDER: Phase[] = [
+  "LANDING",
+  "TAXI_IN",
+  "AWAITING_GATE",
+  "LINE_UP",
+  "HOLD_SHORT",
+  "TAXI_OUT",
+  "AWAITING_TAXI",
+  "PUSHBACK",
+  "READY",
+  "TURNAROUND",
+  "TAKEOFF_ROLL",
+  "CRASHED",
+];
+
+function Strip({ a, now, selected }: { a: AircraftSnapshot; now: number; selected: boolean }) {
+  const select = useGame((s) => s.select);
+  const arrival = isArrivalSide(a.phase);
+  const scheduled = arrival ? a.flight.sta : a.flight.std;
+  const late = scheduled !== null ? gameMinutes(now - scheduled) : 0;
+  const needsYou = a.available.some((c) => c !== "ASSIGN_GATE" && c !== "HOLD_POSITION") || (arrival && !a.gate && a.phase !== "CRASHED");
+  return (
+    <li>
+      <button
+        type="button"
+        className={`strip ${arrival ? "strip-arr" : "strip-dep"}${selected ? " strip-selected" : ""}${a.phase === "CRASHED" ? " strip-crashed" : ""}`}
+        onClick={() => select(a.id)}
+      >
+        <span className="strip-cs">{a.callsign}</span>
+        <span className="strip-type">{a.type}</span>
+        <span className="strip-route">{arrival ? a.flight.origin : a.flight.destination}</span>
+        <span className="strip-phase">
+          {PHASE_LABEL[a.phase]}
+          {a.trafficHold ? " · 교통 대기" : a.holdPosition ? " · 정지 지시" : ""}
+        </span>
+        <span className="strip-gate">{a.gate ?? "—"}</span>
+        <span className={`strip-time${late > 15 ? " late" : ""}`}>
+          {scheduled !== null ? simClock(scheduled) : ""}
+        </span>
+        {needsYou && <span className="strip-flag" aria-label="지시 필요" />}
+      </button>
+    </li>
+  );
+}
+
+export function StripBay() {
+  const { aircraft, now, upcoming } = useGame(
+    useShallow((s) => ({
+      aircraft: s.snapshot?.aircraft ?? NO_AIRCRAFT,
+      now: s.snapshot?.time ?? 0,
+      upcoming: s.snapshot?.upcoming ?? NO_UPCOMING,
+    })),
+  );
+  const selectedId = useGame((s) => s.selectedId);
+
+  const air = aircraft.filter((a) => AIR.includes(a.phase)).sort((a, b) => (a.flight.sta ?? 0) - (b.flight.sta ?? 0));
+  const ground = aircraft
+    .filter((a) => GROUND_ORDER.includes(a.phase))
+    .sort((a, b) => GROUND_ORDER.indexOf(a.phase) - GROUND_ORDER.indexOf(b.phase));
+  const out = aircraft.filter((a) => a.phase === "CLIMB");
+
+  return (
+    <aside className="bay" aria-label="비행 진행 스트립">
+      <section>
+        <h2>
+          접근 관제 <span>{air.length}</span>
+        </h2>
+        <ul>
+          {air.map((a) => (
+            <Strip key={a.id} a={a} now={now} selected={a.id === selectedId} />
+          ))}
+          {air.length === 0 && <li className="bay-empty">접근 중인 항공기 없음</li>}
+        </ul>
+      </section>
+      <section>
+        <h2>
+          지상 관제 <span>{ground.length}</span>
+        </h2>
+        <ul>
+          {ground.map((a) => (
+            <Strip key={a.id} a={a} now={now} selected={a.id === selectedId} />
+          ))}
+        </ul>
+      </section>
+      {out.length > 0 && (
+        <section>
+          <h2>
+            출발 상승 <span>{out.length}</span>
+          </h2>
+          <ul>
+            {out.map((a) => (
+              <Strip key={a.id} a={a} now={now} selected={a.id === selectedId} />
+            ))}
+          </ul>
+        </section>
+      )}
+      <section className="bay-upcoming">
+        <h2>도착 예정</h2>
+        <ul>
+          {upcoming.slice(0, 4).map((f) => (
+            <li key={f.callsign}>
+              <span>{simClock(f.scheduled)}</span>
+              <span>{f.callsign}</span>
+              <span>{f.type}</span>
+              <span>{f.origin}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
+    </aside>
+  );
+}
