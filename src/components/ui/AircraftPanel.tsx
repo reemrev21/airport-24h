@@ -1,5 +1,15 @@
 "use client";
-import { COMMAND_LABEL, MS_TO_KT, M_TO_FT, PHASE_LABEL, STOP_COMMANDS, gameMinutes, isArrivalSide, simClock } from "@/client/format";
+import {
+  COMMAND_LABEL,
+  MS_TO_KT,
+  M_TO_FT,
+  PHASE_LABEL,
+  STOP_COMMANDS,
+  flightDelay,
+  gameMinutes,
+  isArrivalSide,
+  simClock,
+} from "@/client/format";
 import { useGame } from "@/client/store";
 import { AIRCRAFT_TYPES } from "@/sim/constants";
 import type { CommandType, GateId, GateStatus } from "@/sim/types";
@@ -23,6 +33,7 @@ export function AircraftPanel() {
   const a = useGame((s) => s.snapshot?.aircraft.find((x) => x.id === s.selectedId) ?? null);
   const gates = useGame((s) => s.snapshot?.gates ?? NO_GATES);
   const now = useGame((s) => s.snapshot?.time ?? 0);
+  const closure = useGame((s) => s.snapshot?.runwayClosure ?? null);
   const send = useGame((s) => s.send);
   const select = useGame((s) => s.select);
   const camera = useGame((s) => s.camera);
@@ -41,10 +52,12 @@ export function AircraftPanel() {
 
   const arrival = isArrivalSide(a.phase);
   const scheduled = arrival ? a.flight.sta : a.flight.std;
-  const delay = scheduled !== null ? gameMinutes(now - scheduled) : null;
+  const delay = flightDelay(a, now);
   const commands = a.available.filter((c): c is Exclude<CommandType, "ASSIGN_GATE"> => c !== "ASSIGN_GATE");
   const canGate = a.available.includes("ASSIGN_GATE");
   const perf = AIRCRAFT_TYPES[a.type];
+  const closureNote =
+    closure !== null && ["APPROACH", "HOLDING", "GO_AROUND", "HOLD_SHORT", "AWAITING_TAXI", "TAXI_OUT"].includes(a.phase);
 
   return (
     <aside className="panel" aria-label={`${a.callsign} 정보`}>
@@ -104,7 +117,20 @@ export function AircraftPanel() {
         </ul>
       )}
 
-      {HINT[a.phase] && <p className="panel-hint">{HINT[a.phase]}</p>}
+      {a.emergency && (
+        <p className="panel-emergency" role="alert">
+          <b>MAYDAY · 연료 비상</b>
+          {a.emergency.overdue
+            ? "제한 시간을 넘겼습니다. 즉시 착륙시키세요."
+            : `${simClock(a.emergency.deadline)}까지 착륙해야 합니다 (남은 ${Math.max(0, gameMinutes(a.emergency.deadline - now))}분). 다른 항공기보다 먼저 착륙 허가를 주세요.`}
+        </p>
+      )}
+      {closureNote && (
+        <p className="panel-hint panel-hint-warn">
+          {closure.reason}로 활주로 09를 점검 중입니다. {simClock(closure.until)}에 다시 열립니다.
+        </p>
+      )}
+      {!closureNote && HINT[a.phase] && <p className="panel-hint">{HINT[a.phase]}</p>}
       {a.trafficHold && <p className="panel-hint">앞쪽 교통 때문에 정지해 있습니다. 앞 항공기가 움직이면 자동으로 이어갑니다.</p>}
 
       {commands.length > 0 && (
@@ -129,13 +155,14 @@ export function AircraftPanel() {
             const st = gates.find((x) => x.id === g);
             const owner = st?.occupiedBy ?? st?.reservedBy ?? null;
             const mine = owner === a.id;
+            const broken = st?.outOfServiceUntil ?? null;
             return (
               <button
                 key={g}
                 type="button"
-                className={`sign sign-location${mine ? " mine" : ""}`}
-                disabled={owner !== null && !mine}
-                title={owner && !mine ? "사용 중" : undefined}
+                className={`sign sign-location${mine ? " mine" : ""}${broken !== null ? " broken" : ""}`}
+                disabled={(owner !== null && !mine) || broken !== null}
+                title={broken !== null ? `탑승교 고장 — ${simClock(broken)}까지` : owner && !mine ? "사용 중" : undefined}
                 onClick={() => send({ type: "ASSIGN_GATE", aircraftId: a.id, gate: g })}
               >
                 {g}

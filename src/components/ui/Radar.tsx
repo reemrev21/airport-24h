@@ -103,7 +103,7 @@ export function Radar() {
         const y = sy(p.y);
         const sel = a.id === selectedId;
         const color =
-          a.phase === "CRASHED" ? "#ff6a1a" : sel ? "#f3c623" : a.onGround ? "#9fb3c0" : a.phase === "CLIMB" ? "#e8d9a8" : "#8fd3d8";
+          a.phase === "CRASHED" ? "#ff6a1a" : a.emergency ? "#ff4a52" : sel ? "#f3c623" : a.onGround ? "#9fb3c0" : a.phase === "CLIMB" ? "#e8d9a8" : "#8fd3d8";
         ctx.strokeStyle = color;
         ctx.fillStyle = color;
         ctx.lineWidth = 1.2;

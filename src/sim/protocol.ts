@@ -1,12 +1,14 @@
-import type { CommandResult } from "./engine";
-import type { Command, SimSnapshot } from "./types";
+import type { CommandResult, RandomEventKind } from "./engine";
+import type { Command, SimSnapshot, WeatherKind } from "./types";
 
 /** Messages main thread → simulation worker. */
 export type ToWorker =
   | { type: "init"; seed: number }
   | { type: "command"; command: Command }
   | { type: "setTimeScale"; value: number }
-  | { type: "setPaused"; value: boolean };
+  | { type: "setPaused"; value: boolean }
+  /** Development only: force an event or weather to check how it plays. */
+  | { type: "debug"; event?: RandomEventKind; weather?: WeatherKind };
 
 /** Messages simulation worker → main thread. */
 export type FromWorker =

@@ -1,11 +1,12 @@
 "use client";
 /**
- * Procedural stand-in for the Blender airport (Phase 2 replaces this with GLB
- * assets). Everything is built from the same layout data the simulation uses,
- * so what you see is exactly where aircraft move.
+ * The airfield. Pavement, markings and scenery are built here from the same
+ * layout data the simulation uses, so what you see is exactly where aircraft
+ * move; the terminal, tower and jet bridges are Blender models (Buildings.tsx).
  */
-import { useLayoutEffect, useMemo, useRef } from "react";
+import { Suspense, useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
+import { ControlTower, JetBridges, Terminal } from "./Buildings";
 import { GATES, RUNWAY, buildAirportGraph, drawableEdges } from "@/sim/airport";
 import { Rng } from "@/sim/rng";
 
@@ -235,29 +236,6 @@ function TerminalArea() {
           <Flat x={g.x} y={(300 + g.y + 44) / 2} w={0.6} d={g.y + 44 - 300} h={0.05} elevation={0.12} color={MARK_YELLOW} />
         </group>
       ))}
-      {/* Terminal: concrete base, glass curtain wall, overhanging roof */}
-      <Flat x={0} y={520} w={980} d={80} h={6} color="#bdb8ad" />
-      <mesh position={[0, 6 + 7, -518]} castShadow receiveShadow>
-        <boxGeometry args={[960, 14, 76]} />
-        <meshStandardMaterial color="#5f7d8f" metalness={0.6} roughness={0.15} />
-      </mesh>
-      <mesh position={[0, 21.5, -520]} castShadow>
-        <boxGeometry args={[1010, 3, 96]} />
-        <meshStandardMaterial color="#e4e1da" roughness={0.6} />
-      </mesh>
-      {/* Jet bridges */}
-      {gates.map(([id, g]) => (
-        <group key={`jb-${id}`}>
-          <mesh position={[g.x - 10, 5.5, -(g.y + 62)]} castShadow>
-            <boxGeometry args={[3.8, 3.6, 38]} />
-            <meshStandardMaterial color="#d8d6d0" roughness={0.5} />
-          </mesh>
-          <mesh position={[g.x - 10, 2, -(g.y + 50)]}>
-            <cylinderGeometry args={[0.4, 0.4, 4, 8]} />
-            <meshStandardMaterial color="#555" />
-          </mesh>
-        </group>
-      ))}
       {/* Landside road and car park */}
       <Flat x={0} y={600} w={1600} d={22} h={0.1} color="#45474a" />
       <Flat x={0} y={690} w={700} d={130} h={0.1} color="#57595b" />
@@ -280,38 +258,6 @@ function CarPark() {
     return out;
   }, []);
   return <Boxes items={cars} color="#ffffff" castShadow />;
-}
-
-function ControlTower() {
-  const [x, y] = [650, 520];
-  return (
-    <group position={[x, 0, -y]}>
-      <mesh position={[0, 3, 0]} castShadow receiveShadow>
-        <boxGeometry args={[30, 6, 22]} />
-        <meshStandardMaterial color="#bdb8ad" />
-      </mesh>
-      <mesh position={[0, 30, 0]} castShadow>
-        <cylinderGeometry args={[4.5, 6, 54, 20]} />
-        <meshStandardMaterial color="#dcd8cf" roughness={0.6} />
-      </mesh>
-      <mesh position={[0, 57, 0]} castShadow>
-        <cylinderGeometry args={[9, 7, 2, 8]} />
-        <meshStandardMaterial color="#dcd8cf" />
-      </mesh>
-      <mesh position={[0, 61.5, 0]}>
-        <cylinderGeometry args={[10, 9, 7, 8]} />
-        <meshStandardMaterial color="#29485a" metalness={0.7} roughness={0.1} />
-      </mesh>
-      <mesh position={[0, 66, 0]} castShadow>
-        <cylinderGeometry args={[11.5, 10.5, 2, 8]} />
-        <meshStandardMaterial color="#e9e6df" />
-      </mesh>
-      <mesh position={[0, 71, 0]}>
-        <cylinderGeometry args={[0.3, 0.3, 8, 6]} />
-        <meshStandardMaterial color="#cc3333" />
-      </mesh>
-    </group>
-  );
 }
 
 function Hangar() {
@@ -423,7 +369,11 @@ export function AirportModel() {
       <Runway />
       <Taxiways />
       <TerminalArea />
-      <ControlTower />
+      <Suspense fallback={null}>
+        <Terminal />
+        <JetBridges />
+        <ControlTower />
+      </Suspense>
       <Hangar />
       <Surroundings />
     </group>

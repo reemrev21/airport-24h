@@ -18,6 +18,7 @@ const Tag = memo(function Tag({ id }: { id: string }) {
             alt: Math.round((a.alt * M_TO_FT) / 100),
             kt: Math.round(a.speed * MS_TO_KT),
             crashed: a.phase === "CRASHED",
+            emergency: a.emergency !== null,
             attention: a.available.some((c) => c !== "ASSIGN_GATE" && c !== "HOLD_POSITION"),
           }
         : null;
@@ -35,7 +36,7 @@ const Tag = memo(function Tag({ id }: { id: string }) {
           labelElements.delete(id);
         };
       }}
-      className={`tag${selected ? " tag-selected" : ""}${info.attention ? " tag-attention" : ""}${info.crashed ? " tag-crashed" : ""}`}
+      className={`tag${selected ? " tag-selected" : ""}${info.attention ? " tag-attention" : ""}${info.crashed ? " tag-crashed" : ""}${info.emergency ? " tag-emergency" : ""}`}
       onClick={() => select(id)}
     >
       <span className="tag-cs">{info.callsign}</span>

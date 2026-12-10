@@ -32,7 +32,7 @@ self.onmessage = (e: MessageEvent<ToWorker>) => {
   const msg = e.data;
   switch (msg.type) {
     case "init":
-      sim = new Simulation({ seed: msg.seed });
+      sim = new Simulation({ seed: msg.seed, randomEvents: true });
       lastEventId = 0;
       last = performance.now();
       if (timer) clearInterval(timer);
@@ -47,6 +47,13 @@ self.onmessage = (e: MessageEvent<ToWorker>) => {
       break;
     case "setTimeScale":
       if (sim) sim.timeScale = msg.value;
+      break;
+    case "debug":
+      if (sim) {
+        if (msg.weather) sim.setWeather(msg.weather);
+        if (msg.event) sim.triggerEvent(msg.event);
+        tick();
+      }
       break;
     case "setPaused":
       if (sim) sim.paused = msg.value;

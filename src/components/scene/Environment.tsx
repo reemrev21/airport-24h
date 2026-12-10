@@ -1,0 +1,255 @@
+"use client";
+/**
+ * Sky, sun, fog and precipitation driven by the simulation clock and weather.
+ * Everything updates inside useFrame from the store, so the scene never
+ * re-renders for it; weather changes blend over a few seconds.
+ */
+import { Sky, Stars } from "@react-three/drei";
+import { useFrame, useThree } from "@react-three/fiber";
+import { useMemo, useRef } from "react";
+import * as THREE from "three";
+import type { Sky as SkyImpl } from "three-stdlib";
+import { useGame } from "@/client/store";
+import type { WeatherKind } from "@/sim/types";
+import { NAV_LIGHTS, terminalGlass, towerGlass } from "./materials";
+
+/** Sunrise and sunset, game hours. */
+const SUNRISE = 5;
+const SUNSET = 20;
+const MAX_ELEVATION = (62 * Math.PI) / 180;
+
+const CLOUD: Record<WeatherKind, number> = { CLEAR: 0, CLOUDY: 0.55, RAIN: 0.85, FOG: 0.92, STORM: 1 };
+const RAIN: Record<WeatherKind, number> = { CLEAR: 0, CLOUDY: 0, RAIN: 0.55, FOG: 0, STORM: 1 };
+
+function fogFar(kind: WeatherKind, visibility: number): number {
+  switch (kind) {
+    case "CLEAR":
+      return 60000;
+    case "CLOUDY":
+      return 32000;
+    case "RAIN":
+      return 10000;
+    case "STORM":
+      return 6000;
+    case "FOG":
+      return Math.max(700, visibility * 3);
+  }
+}
+
+const C = {
+  fogClear: new THREE.Color("#c4d1d8"),
+  fogOvercast: new THREE.Color("#8f999f"),
+  fogNight: new THREE.Color("#0c141d"),
+  skyDay: new THREE.Color("#dfe9f2"),
+  skyNight: new THREE.Color("#2c3c5c"),
+  groundDay: new THREE.Color("#59603f"),
+  groundNight: new THREE.Color("#14170f"),
+  sunHigh: new THREE.Color("#fff3e0"),
+  sunLow: new THREE.Color("#ffa860"),
+  moon: new THREE.Color("#9fb4d8"),
+  flash: new THREE.Color("#e8eeff"),
+};
+
+/** Hermite step from 0 at `e0` to 1 at `e1` (either order). */
+function smooth(e0: number, e1: number, x: number): number {
+  const t = THREE.MathUtils.clamp((x - e0) / (e1 - e0), 0, 1);
+  return t * t * (3 - 2 * t);
+}
+
+const RAIN_DROPS = 3000;
+const RAIN_BOX = 320;
+const RAIN_HEIGHT = 220;
+
+function Rain({ amount }: { amount: React.RefObject<number> }) {
+  const group = useRef<THREE.Group>(null);
+  const { geometry, material, heights } = useMemo(() => {
+    const pos = new Float32Array(RAIN_DROPS * 6);
+    const heights = new Float32Array(RAIN_DROPS);
+    for (let i = 0; i < RAIN_DROPS; i++) {
+      const x = (Math.random() - 0.5) * RAIN_BOX;
+      const z = (Math.random() - 0.5) * RAIN_BOX;
+      heights[i] = Math.random() * RAIN_HEIGHT;
+      pos.set([x, 0, z, x + 0.5, 5, z], i * 6);
+    }
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+    const material = new THREE.LineBasicMaterial({ color: "#b8c6d2", transparent: true, opacity: 0, fog: false });
+    return { geometry, material, heights };
+  }, []);
+
+  useFrame(({ camera }, dt) => {
+    const g = group.current;
+    const a = amount.current ?? 0;
+    if (!g) return;
+    g.visible = a > 0.02;
+    if (!g.visible) return;
+    g.position.set(camera.position.x, camera.position.y - RAIN_HEIGHT / 2, camera.position.z);
+    const pos = geometry.attributes.position as THREE.BufferAttribute;
+    const arr = pos.array as Float32Array;
+    const fall = 70 * Math.min(dt, 0.05);
+    const n = Math.floor(RAIN_DROPS * a);
+    for (let i = 0; i < n; i++) {
+      let h = heights[i]! - fall;
+      if (h < 0) h += RAIN_HEIGHT;
+      heights[i] = h;
+      arr[i * 6 + 1] = h;
+      arr[i * 6 + 4] = h + 5;
+    }
+    pos.needsUpdate = true;
+    geometry.setDrawRange(0, n * 2);
+    material.opacity = 0.18 + 0.27 * a;
+  });
+
+  return (
+    <group ref={group}>
+      <lineSegments geometry={geometry} material={material} frustumCulled={false} />
+    </group>
+  );
+}
+
+export function Environment() {
+  const { scene } = useThree();
+  const sky = useRef<SkyImpl>(null);
+  const stars = useRef<THREE.Points>(null);
+  const starsGroup = useRef<THREE.Group>(null);
+  const light = useRef<THREE.DirectionalLight>(null);
+  const hemi = useRef<THREE.HemisphereLight>(null);
+  const flood = useRef<THREE.SpotLight>(null);
+  const dome = useRef<THREE.Mesh<THREE.SphereGeometry, THREE.MeshBasicMaterial>>(null);
+  const rain = useRef(0);
+  const blend = useRef({ cloud: -1, far: 60000, flash: 0, beacon: 0 });
+  const tmp = useMemo(() => ({ dir: new THREE.Vector3(), fog: new THREE.Color(), c: new THREE.Color() }), []);
+
+  useFrame(({ camera }, rawDt) => {
+    const dt = Math.min(rawDt, 0.1);
+    const snap = useGame.getState().snapshot;
+    const minutes = snap?.clockMinutes ?? 360;
+    const kind = snap?.weather.kind ?? "CLEAR";
+    const b = blend.current;
+
+    // Weather blends in over a few seconds (instantly on first frame).
+    const k = b.cloud < 0 ? 1 : 1 - Math.exp(-dt * 0.6);
+    if (b.cloud < 0) b.cloud = 0;
+    b.cloud += (CLOUD[kind] - b.cloud) * k;
+    rain.current += (RAIN[kind] - rain.current) * k;
+    b.far += (fogFar(kind, snap?.weather.visibility ?? 10000) - b.far) * k;
+
+    // Sun path: rises in the east, crosses the south, sets in the west.
+    // Development: window.__envHour = 21 previews another time of day.
+    const override = process.env.NODE_ENV !== "production" ? (window as { __envHour?: number }).__envHour : undefined;
+    const hour = override ?? (minutes / 60) % 24;
+    const theta = (Math.PI * (hour - SUNRISE)) / (SUNSET - SUNRISE);
+    const sinE = Math.sin(theta) * Math.sin(MAX_ELEVATION);
+    const cosE = Math.sqrt(1 - sinE * sinE);
+    tmp.dir.set(Math.cos(theta) * cosE, sinE, Math.sin(theta) * cosE).normalize();
+    const day = smooth(-0.1, 0.12, sinE); // 0 night … 1 day, twilight in between
+    const night = 1 - day;
+
+    // Lightning in thunderstorms.
+    if (kind === "STORM" && Math.random() < dt * 0.25) b.flash = 1;
+    b.flash = Math.max(0, b.flash - dt * 5);
+
+    if (sky.current) {
+      const u = sky.current.material.uniforms;
+      (u.sunPosition!.value as THREE.Vector3).copy(tmp.dir);
+      u.turbidity!.value = 6 + 10 * b.cloud;
+      u.rayleigh!.value = 1.2 + 1.5 * (1 - Math.abs(sinE));
+    }
+
+    // Sun by day, moon by night: one shadow-casting light.
+    const l = light.current;
+    if (l) {
+      const sunI = 2.6 * smooth(-0.02, 0.22, sinE) * (1 - 0.8 * b.cloud);
+      const moonI = 0.3 * smooth(0.02, -0.15, sinE) * (1 - 0.85 * b.cloud);
+      if (sunI >= moonI) {
+        l.position.copy(tmp.dir).multiplyScalar(5000);
+        l.color.copy(C.sunLow).lerp(C.sunHigh, smooth(0, 0.35, sinE));
+        l.intensity = sunI;
+      } else {
+        l.position.set(-tmp.dir.x, Math.abs(sinE) + 0.4, -tmp.dir.z).normalize().multiplyScalar(5000);
+        l.color.copy(C.moon);
+        l.intensity = moonI;
+      }
+    }
+
+    const h = hemi.current;
+    if (h) {
+      h.color.copy(C.skyNight).lerp(C.skyDay, day).lerp(C.flash, b.flash);
+      h.groundColor.copy(C.groundNight).lerp(C.groundDay, day);
+      h.intensity = (0.18 + 0.75 * day) * (1 - 0.15 * b.cloud) + 2.5 * b.flash;
+    }
+    if (flood.current) flood.current.intensity = 1.6 * night;
+
+    // Fog and the overcast dome share one colour.
+    tmp.fog.copy(C.fogClear).lerp(C.fogOvercast, b.cloud).lerp(C.fogNight, night).lerp(C.flash, b.flash * 0.5);
+    const fog = scene.fog as THREE.Fog | null;
+    if (fog) {
+      fog.color.copy(tmp.fog);
+      fog.far = b.far;
+      fog.near = kind === "FOG" ? 10 : b.far * 0.12;
+    }
+    if (scene.background instanceof THREE.Color) scene.background.copy(tmp.fog);
+    const d = dome.current;
+    if (d) {
+      d.position.copy(camera.position);
+      d.material.color.copy(tmp.fog);
+      d.material.opacity = Math.min(1, Math.max(b.cloud * 1.05, night * 0.92));
+      d.visible = d.material.opacity > 0.01;
+    }
+
+    if (starsGroup.current) {
+      starsGroup.current.position.copy(camera.position);
+      starsGroup.current.visible = night > 0.6 && b.cloud < 0.4;
+    }
+
+    terminalGlass.emissiveIntensity = 0.9 * night;
+    towerGlass.emissiveIntensity = 0.25 * night;
+    // Beacon: two short red flashes a second.
+    b.beacon = (b.beacon + dt) % 1;
+    NAV_LIGHTS.beacon.opacity = b.beacon < 0.08 || (b.beacon > 0.5 && b.beacon < 0.58) ? 1 : 0;
+  });
+
+  return (
+    <>
+      <color attach="background" args={["#b9cad6"]} />
+      <fog attach="fog" args={["#c4d1d8", 9000, 60000]} />
+      <Sky ref={sky} distance={80000} turbidity={6} rayleigh={1.2} mieCoefficient={0.004} mieDirectionalG={0.85} />
+      {/* Overcast / night veil between the sky shader and the scene. */}
+      <mesh ref={dome} renderOrder={-1}>
+        <sphereGeometry args={[60000, 32, 16]} />
+        <meshBasicMaterial side={THREE.BackSide} transparent depthWrite={false} fog={false} />
+      </mesh>
+      <group ref={starsGroup}>
+        <Stars ref={stars} radius={2000} depth={400} count={3000} factor={60} saturation={0} fade />
+      </group>
+      <hemisphereLight ref={hemi} args={["#dfe9f2", "#59603f", 0.9]} />
+      <directionalLight
+        ref={light}
+        intensity={2.6}
+        color="#fff3e0"
+        castShadow
+        shadow-mapSize={[4096, 4096]}
+        shadow-camera-left={-1700}
+        shadow-camera-right={1700}
+        shadow-camera-top={1100}
+        shadow-camera-bottom={-1100}
+        shadow-camera-near={100}
+        shadow-camera-far={9000}
+        shadow-bias={-0.0004}
+        shadow-normalBias={0.6}
+      />
+      {/* Apron floodlights, on after dusk. */}
+      <spotLight
+        ref={flood}
+        position={[0, 160, -330]}
+        angle={1.15}
+        penumbra={0.7}
+        decay={0}
+        intensity={0}
+        color="#ffe2b0"
+        target-position={[0, 0, -360]}
+      />
+      <Rain amount={rain} />
+    </>
+  );
+}

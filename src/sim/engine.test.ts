@@ -145,6 +145,34 @@ describe("aircraft lifecycle", () => {
   });
 });
 
+describe("punctuality", () => {
+  it("judges departures at off-block, not at takeoff", () => {
+    const sim = new Simulation({ schedule: [parked("P", "G1", 20)] });
+    sim.run(1);
+    expect(sim.command({ type: "PUSHBACK", aircraftId: "P" }).ok).toBe(true);
+    expect(sim.get("P")?.flight.offBlock).not.toBeNull();
+    expect(sim.stats.onTimeMovements).toBe(1);
+    runUntil(sim, () => phaseOf(sim, "P") === "AWAITING_TAXI");
+    sim.command({ type: "TAXI_TO_RUNWAY", aircraftId: "P" });
+    runUntil(sim, () => phaseOf(sim, "P") === "HOLD_SHORT");
+    sim.command({ type: "CLEARED_FOR_TAKEOFF", aircraftId: "P" });
+    runUntil(sim, () => phaseOf(sim, "P") === "CLIMB");
+    // Takeoff is long after the STD but the flight stays on time.
+    expect(sim.time).toBeGreaterThan(20 + 90);
+    expect(sim.stats.completedMovements).toBe(1);
+    expect(sim.stats.onTimeMovements).toBe(1);
+    expect(sim.stats.departures).toBe(1);
+  });
+
+  it("counts a late pushback as a delay", () => {
+    const sim = new Simulation({ schedule: [parked("P", "G1", 20)] });
+    sim.run(200);
+    sim.command({ type: "PUSHBACK", aircraftId: "P" });
+    expect(sim.stats.onTimeMovements).toBe(0);
+    expect(sim.stats.totalDelay).toBeGreaterThan(150);
+  });
+});
+
 describe("conflict detection", () => {
   it("flags a runway incursion when landing on an occupied runway", () => {
     const sim = new Simulation({ schedule: [parked("D", "G4", 400), arrival("L", 300)] });
@@ -194,9 +222,131 @@ describe("conflict detection", () => {
   });
 });
 
+describe("weather", () => {
+  /** Sim seconds from touchdown to vacating the runway. */
+  function rollout(kind: "CLEAR" | "RAIN"): number {
+    const sim = new Simulation({ schedule: [arrival("R", 180)], weather: kind });
+    sim.command({ type: "CLEAR_TO_LAND", aircraftId: "R" });
+    runUntil(sim, () => phaseOf(sim, "R") === "LANDING");
+    const t0 = sim.time;
+    runUntil(sim, () => phaseOf(sim, "R") === "TAXI_IN");
+    return sim.time - t0;
+  }
+
+  it("a wet runway keeps landing traffic on the runway longer", () => {
+    expect(rollout("RAIN")).toBeGreaterThan(rollout("CLEAR") + 3);
+  });
+
+  it("fog slows taxiing", () => {
+    const taxiTime = (kind: "CLEAR" | "FOG") => {
+      const sim = new Simulation({ schedule: [parked("T", "G1", 400)], weather: kind });
+      sim.run(1);
+      sim.command({ type: "PUSHBACK", aircraftId: "T" });
+      runUntil(sim, () => phaseOf(sim, "T") === "AWAITING_TAXI");
+      sim.command({ type: "TAXI_TO_RUNWAY", aircraftId: "T" });
+      const t0 = sim.time;
+      runUntil(sim, () => phaseOf(sim, "T") === "HOLD_SHORT");
+      return sim.time - t0;
+    };
+    expect(taxiTime("FOG")).toBeGreaterThan(taxiTime("CLEAR") * 1.4);
+  });
+
+  it("reports the weather in snapshots", () => {
+    const sim = new Simulation({ schedule: [], weather: "STORM" });
+    expect(sim.snapshot().weather.kind).toBe("STORM");
+    sim.setWeather("CLEAR");
+    expect(sim.snapshot().weather.kind).toBe("CLEAR");
+  });
+});
+
+describe("random events", () => {
+  it("runway inspection sends traffic on final around and blocks clearances until it reopens", () => {
+    const sim = new Simulation({ schedule: [arrival("F", 180), parked("D", "G1", 400)] });
+    sim.command({ type: "CLEAR_TO_LAND", aircraftId: "F" });
+    runUntil(sim, () => phaseOf(sim, "F") === "FINAL");
+    expect(sim.triggerEvent("RUNWAY_INSPECTION")).toBe(true);
+    expect(phaseOf(sim, "F")).toBe("GO_AROUND");
+    expect(sim.snapshot().runwayClosure).not.toBeNull();
+    runUntil(sim, () => phaseOf(sim, "F") === "HOLDING", 600);
+    if (sim.runwayClosure) {
+      expect(sim.availableCommands(sim.get("F")!)).not.toContain("CLEAR_TO_LAND");
+    }
+    runUntil(sim, () => sim.runwayClosure === null, 200);
+    expect(sim.availableCommands(sim.get("F")!)).toContain("CLEAR_TO_LAND");
+  });
+
+  it("does not close the runway while it is occupied", () => {
+    const sim = new Simulation({ schedule: [parked("D", "G4", 400)] });
+    sim.run(1);
+    sim.command({ type: "PUSHBACK", aircraftId: "D" });
+    runUntil(sim, () => phaseOf(sim, "D") === "AWAITING_TAXI");
+    sim.command({ type: "TAXI_TO_RUNWAY", aircraftId: "D" });
+    runUntil(sim, () => phaseOf(sim, "D") === "HOLD_SHORT");
+    sim.command({ type: "LINE_UP_AND_WAIT", aircraftId: "D" });
+    sim.run(5);
+    expect(sim.triggerEvent("RUNWAY_INSPECTION")).toBe(false);
+  });
+
+  it("rewards a fuel emergency landed in time", () => {
+    const sim = new Simulation({ schedule: [arrival("E", 180)] });
+    expect(sim.triggerEvent("FUEL_EMERGENCY")).toBe(true);
+    expect(sim.snapshot().aircraft[0]!.emergency?.kind).toBe("FUEL");
+    sim.command({ type: "CLEAR_TO_LAND", aircraftId: "E" });
+    runUntil(sim, () => phaseOf(sim, "E") === "LANDING");
+    expect(sim.get("E")!.emergency).toBeNull();
+    expect(sim.stats.emergencyFailures).toBe(0);
+  });
+
+  it("penalises a fuel emergency left holding past its deadline", () => {
+    const sim = new Simulation({ schedule: [arrival("E", 180)] });
+    sim.triggerEvent("FUEL_EMERGENCY");
+    runUntil(sim, () => sim.stats.emergencyFailures > 0, 400);
+    expect(sim.stats.emergencyFailures).toBe(1);
+    sim.run(100);
+    expect(sim.stats.emergencyFailures).toBe(1);
+  });
+
+  it("takes a failed gate out of service, then restores it", () => {
+    const sim = new Simulation({ schedule: [parked("P", "G1", 900), parked("Q", "G2", 900), parked("S", "G3", 900), arrival("A", 180)] });
+    expect(sim.triggerEvent("GATE_FAILURE")).toBe(true);
+    const snap = sim.snapshot();
+    const broken = snap.gates.find((g) => g.outOfServiceUntil !== null)!;
+    expect(broken.id).toBe("G4");
+    expect(sim.command({ type: "ASSIGN_GATE", aircraftId: "A", gate: "G4" }).ok).toBe(false);
+    runUntil(sim, () => sim.snapshot().gates.every((g) => g.outOfServiceUntil === null), 300);
+    expect(sim.command({ type: "ASSIGN_GATE", aircraftId: "A", gate: "G4" }).ok).toBe(true);
+  });
+
+  it("maintenance extends the turnaround and revises the departure time", () => {
+    const sim = new Simulation({ schedule: [{ ...parked("M", "G2", 200), startProgress: 0.2 }] });
+    sim.run(1);
+    expect(sim.triggerEvent("MAINTENANCE")).toBe(true);
+    expect(sim.get("M")!.flight.std).toBeGreaterThan(200);
+    expect(sim.triggerEvent("MAINTENANCE")).toBe(false);
+  });
+
+  it("an origin delay pushes back the arrival and keeps the schedule in order", () => {
+    const sim = new Simulation({ schedule: [arrival("A", 400), arrival("B", 460)] });
+    expect(sim.triggerEvent("ORIGIN_DELAY")).toBe(true);
+    const upcoming = sim.snapshot().upcoming;
+    expect(upcoming.some((f) => f.scheduled > 460)).toBe(true);
+    runUntil(sim, () => sim.list().length === 2, 600);
+  });
+
+  it("is deterministic per seed with events on", () => {
+    const run = () => {
+      const sim = new Simulation({ seed: 5, randomEvents: true });
+      sim.run(1500);
+      const snap = sim.snapshot();
+      return { weather: snap.weather, events: snap.events.map((e) => e.message), stats: snap.stats };
+    };
+    expect(run()).toEqual(run());
+  });
+});
+
 describe("full day smoke test", () => {
-  it("runs a busy schedule with an auto-controller without crashing", () => {
-    const sim = new Simulation({ seed: 11 });
+  it.each([false, true])("runs a busy schedule with an auto-controller (events: %s)", (randomEvents) => {
+    const sim = new Simulation({ seed: 11, randomEvents });
     const gates = ["G1", "G2", "G3", "G4"] as const;
     for (let t = 0; t < 3000; t += 1) {
       for (const ac of sim.list()) {

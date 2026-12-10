@@ -211,6 +211,17 @@ h2 {
   color: #ff8a8f;
 }
 
+.metric-runway.closed dd {
+  color: #fff;
+  background: var(--sign-red);
+  padding: 0 6px;
+  border-radius: 2px;
+}
+
+.wx-severe {
+  color: #f0c36a;
+}
+
 .speed {
   display: flex;
   border: 1px solid var(--panel-line);
@@ -342,6 +353,19 @@ h2 {
 .strip-crashed {
   background: #6a2a26;
   color: #ffd8cf;
+}
+
+/* Emergency: the strip holder notch turns red, as a controller would flag it. */
+.strip-emergency {
+  border-left-color: var(--sign-red);
+  box-shadow:
+    inset 0 0 0 2px var(--sign-red),
+    0 1px 0 rgba(0, 0, 0, 0.35);
+}
+
+.strip-mayday {
+  color: #a3171f;
+  letter-spacing: 0.02em;
 }
 
 .strip-cs {
@@ -524,6 +548,27 @@ kbd {
   padding-left: 8px;
 }
 
+.panel-hint-warn {
+  border-left-color: #f0c36a;
+  color: var(--ink);
+}
+
+.panel-emergency {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  background: var(--sign-red);
+  color: #fff;
+  font-size: 12.5px;
+  padding: 8px 10px;
+  border-radius: 2px;
+}
+
+.panel-emergency b {
+  font-size: 13px;
+  letter-spacing: 0.04em;
+}
+
 .turnaround {
   list-style: none;
   padding: 0;
@@ -634,6 +679,17 @@ kbd {
 
 .sign-location:disabled {
   opacity: 0.3;
+}
+
+/* Out of service: struck through with a red bar, still legible. */
+.sign-location.broken {
+  opacity: 0.75;
+  color: #8a8a8a;
+  box-shadow:
+    inset 0 0 0 2px #555,
+    0 0 0 1px #0b0b0b,
+    0 3px 0 #0b0b0b;
+  background: linear-gradient(-20deg, transparent 46%, var(--sign-red) 46%, var(--sign-red) 56%, transparent 56%), #111;
 }
 
 .panel-views {
@@ -778,6 +834,20 @@ kbd {
   border-color: var(--alert);
 }
 
+.tag-emergency {
+  border-color: var(--sign-red);
+  box-shadow: inset 3px 0 0 var(--sign-red);
+}
+
+.tag-emergency .tag-cs::after {
+  content: " 7700";
+  color: #ff8a8f;
+}
+
+.tag-selected.tag-emergency .tag-cs::after {
+  color: #a3171f;
+}
+
 .toast {
   position: fixed;
   z-index: 40;
@@ -805,35 +875,66 @@ kbd {
 
 @media (max-width: 800px) {
   .game {
-    grid-template-columns: 1fr;
-    grid-template-rows: auto minmax(0, 1fr) auto auto;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(120px, 1fr) auto auto 128px;
+    gap: 6px;
+    padding: 6px;
   }
   .topbar {
     flex-wrap: wrap;
-    gap: 8px 16px;
+    gap: 6px 14px;
     padding: 6px 10px;
   }
   .metrics {
     margin: 0;
   }
+  .camerabar {
+    grid-column: 1;
+    grid-row: 2;
+  }
+  /* Strips become one horizontally scrolling rack. */
   .bay {
+    grid-column: 1;
+    grid-row: 3;
+    flex-direction: row;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding: 6px;
+    gap: 6px;
+  }
+  .bay section {
+    display: contents;
+  }
+  .bay h2,
+  .bay-empty,
+  .bay-upcoming {
     display: none;
+  }
+  .bay ul {
+    flex-direction: row;
+    gap: 6px;
+  }
+  .bay ul li {
+    flex: none;
+    width: 168px;
   }
   .panel {
     grid-column: 1;
-    grid-row: 3;
-    max-height: 40vh;
+    grid-row: 4;
+    max-height: 42vh;
+  }
+  .panel-empty {
+    display: none;
   }
   .bottom {
     grid-column: 1;
-    grid-row: 4;
-    height: 140px;
+    grid-row: 5;
   }
-  .camerabar {
-    grid-column: 1;
+  .radar {
+    width: 128px;
   }
   .radar-expanded {
-    inset: 10vh 10px;
+    inset: 10vh 6px;
   }
 }
 

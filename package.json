@@ -8,7 +8,8 @@
     "start": "next start",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "models": "blender --background --factory-startup --python-exit-code 1 --python blender/build.py"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.9",

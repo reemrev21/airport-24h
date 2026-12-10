@@ -1,6 +1,6 @@
 "use client";
 import { useShallow } from "zustand/react/shallow";
-import { PHASE_LABEL, gameMinutes, isArrivalSide, simClock } from "@/client/format";
+import { PHASE_LABEL, flightDelay, gameMinutes, isArrivalSide, simClock } from "@/client/format";
 import { useGame } from "@/client/store";
 import type { AircraftSnapshot, Phase, UpcomingFlight } from "@/sim/types";
 
@@ -27,21 +27,29 @@ function Strip({ a, now, selected }: { a: AircraftSnapshot; now: number; selecte
   const select = useGame((s) => s.select);
   const arrival = isArrivalSide(a.phase);
   const scheduled = arrival ? a.flight.sta : a.flight.std;
-  const late = scheduled !== null ? gameMinutes(now - scheduled) : 0;
+  const late = flightDelay(a, now) ?? 0;
   const needsYou = a.available.some((c) => c !== "ASSIGN_GATE" && c !== "HOLD_POSITION") || (arrival && !a.gate && a.phase !== "CRASHED");
   return (
     <li>
       <button
         type="button"
-        className={`strip ${arrival ? "strip-arr" : "strip-dep"}${selected ? " strip-selected" : ""}${a.phase === "CRASHED" ? " strip-crashed" : ""}`}
+        className={`strip ${arrival ? "strip-arr" : "strip-dep"}${selected ? " strip-selected" : ""}${a.phase === "CRASHED" ? " strip-crashed" : ""}${a.emergency ? " strip-emergency" : ""}`}
         onClick={() => select(a.id)}
       >
         <span className="strip-cs">{a.callsign}</span>
         <span className="strip-type">{a.type}</span>
         <span className="strip-route">{arrival ? a.flight.origin : a.flight.destination}</span>
         <span className="strip-phase">
-          {PHASE_LABEL[a.phase]}
-          {a.trafficHold ? " · 교통 대기" : a.holdPosition ? " · 정지 지시" : ""}
+          {a.emergency ? (
+            <b className="strip-mayday">
+              MAYDAY 연료 {a.emergency.overdue ? "초과" : `${Math.max(0, gameMinutes(a.emergency.deadline - now))}분`}
+            </b>
+          ) : (
+            <>
+              {PHASE_LABEL[a.phase]}
+              {a.trafficHold ? " · 교통 대기" : a.holdPosition ? " · 정지 지시" : ""}
+            </>
+          )}
         </span>
         <span className="strip-gate">{a.gate ?? "—"}</span>
         <span className={`strip-time${late > 15 ? " late" : ""}`}>
@@ -63,7 +71,9 @@ export function StripBay() {
   );
   const selectedId = useGame((s) => s.selectedId);
 
-  const air = aircraft.filter((a) => AIR.includes(a.phase)).sort((a, b) => (a.flight.sta ?? 0) - (b.flight.sta ?? 0));
+  const air = aircraft
+    .filter((a) => AIR.includes(a.phase))
+    .sort((a, b) => Number(!!b.emergency) - Number(!!a.emergency) || (a.flight.sta ?? 0) - (b.flight.sta ?? 0));
   const ground = aircraft
     .filter((a) => GROUND_ORDER.includes(a.phase))
     .sort((a, b) => GROUND_ORDER.indexOf(a.phase) - GROUND_ORDER.indexOf(b.phase));

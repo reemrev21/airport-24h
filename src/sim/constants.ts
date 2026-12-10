@@ -103,4 +103,14 @@ export const SCORE = {
   collision: 1500,
   runwayIncursion: 400,
   separationLoss: 150,
+  /** Emergency landed before its deadline. */
+  emergencyLanded: 200,
+  /** Emergency still airborne at its deadline. */
+  emergencyDelay: 600,
 } as const;
+
+// ── Random events ───────────────────────────────────────────────────────────
+/** Sim seconds between random operational events (×10 for game time). */
+export const EVENT_INTERVAL: readonly [number, number] = [150, 300];
+/** A fuel emergency must be on the ground within this many sim seconds (45 game min). */
+export const FUEL_EMERGENCY_WINDOW = 270;

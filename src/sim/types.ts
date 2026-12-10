@@ -93,10 +93,13 @@ export interface FlightInfo {
   destination: string;
   /** Scheduled arrival (touchdown) time, sim seconds. null = originated at gate. */
   sta: number | null;
-  /** Scheduled departure (takeoff) time, sim seconds. */
+  /** Scheduled off-block (pushback) time, sim seconds — the airline STD. */
   std: number;
-  /** Actual times, sim seconds. */
+  /** Actual touchdown, sim seconds. */
   ata: number | null;
+  /** Actual off-block (pushback approved), sim seconds. Departure punctuality is judged here. */
+  offBlock: number | null;
+  /** Actual takeoff, sim seconds. */
   atd: number | null;
 }
 
@@ -123,12 +126,40 @@ export interface AircraftSnapshot {
   available: CommandType[];
   /** Planned ground path as world points (for drawing). */
   route: Array<[number, number]>;
+  emergency: Emergency | null;
+}
+
+export interface Emergency {
+  kind: "FUEL";
+  declaredAt: number;
+  /** Must be on the ground by this sim time. */
+  deadline: number;
+  /** Deadline passed while still airborne (already penalised). */
+  overdue: boolean;
+}
+
+export type WeatherKind = "CLEAR" | "CLOUDY" | "RAIN" | "FOG" | "STORM";
+
+export interface Weather {
+  kind: WeatherKind;
+  /** Direction the wind blows from, degrees. */
+  windFrom: number;
+  /** Knots. */
+  windSpeed: number;
+  /** Metres. */
+  visibility: number;
+}
+
+export interface RunwayClosure {
+  reason: string;
+  until: number;
 }
 
 export type IncidentKind =
   | "COLLISION"
   | "RUNWAY_INCURSION"
-  | "SEPARATION_LOSS";
+  | "SEPARATION_LOSS"
+  | "EMERGENCY_DELAY";
 
 export type EventLevel = "info" | "warn" | "alert";
 
@@ -150,6 +181,8 @@ export interface Stats {
   collisions: number;
   runwayIncursions: number;
   separationLosses: number;
+  /** Emergencies not on the ground by their deadline. */
+  emergencyFailures: number;
   score: number;
 }
 
@@ -157,6 +190,8 @@ export interface GateStatus {
   id: GateId;
   occupiedBy: string | null;
   reservedBy: string | null;
+  /** Equipment failure: unusable until this sim time. */
+  outOfServiceUntil: number | null;
 }
 
 export interface SimSnapshot {
@@ -168,6 +203,8 @@ export interface SimSnapshot {
   aircraft: AircraftSnapshot[];
   gates: GateStatus[];
   runwayOccupiedBy: string[];
+  runwayClosure: RunwayClosure | null;
+  weather: Weather;
   stats: Stats;
   events: SimEvent[];
   upcoming: UpcomingFlight[];

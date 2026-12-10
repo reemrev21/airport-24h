@@ -1,14 +1,17 @@
 "use client";
 import { Line } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
-import { memo, useRef } from "react";
+import { Suspense, memo, useRef } from "react";
 import * as THREE from "three";
 import { useShallow } from "zustand/react/shallow";
 import { interpolatedPose } from "@/client/interpolate";
 import { useGame } from "@/client/store";
 import type { AircraftTypeCode } from "@/sim/types";
-import { AircraftModel } from "./AircraftModel";
+import { AircraftModel, GEAR } from "./AircraftModel";
 import { labelElements } from "./labels";
+
+/** Altitude (m) under which the landing gear is extended. */
+const GEAR_DOWN_BELOW = 300;
 
 const AircraftObject = memo(function AircraftObject({
   id,
@@ -38,6 +41,9 @@ const AircraftObject = memo(function AircraftObject({
     if (!pose || !group.current || !body.current) return;
     group.current.position.set(pose.x, pose.alt, -pose.y);
     body.current.rotation.set(0, pose.heading, pose.pitch, "YZX");
+    // Gear goes down on final and comes up after the climb-out.
+    const gear = body.current.getObjectByName(GEAR);
+    if (gear) gear.visible = pose.alt < GEAR_DOWN_BELOW;
     if (fire.current) {
       const f = 1 + Math.sin(clock.elapsedTime * 13) * 0.15 + Math.sin(clock.elapsedTime * 7.3) * 0.1;
       fire.current.scale.setScalar(f);
@@ -56,7 +62,9 @@ const AircraftObject = memo(function AircraftObject({
         onPointerOver={() => (document.body.style.cursor = "pointer")}
         onPointerOut={() => (document.body.style.cursor = "")}
       >
-        <AircraftModel type={type} airline={airline} crashed={info.crashed} />
+        <Suspense fallback={null}>
+          <AircraftModel type={type} airline={airline} crashed={info.crashed} />
+        </Suspense>
       </group>
       {info.crashed && (
         <mesh ref={fire} position={[0, 6, 0]}>

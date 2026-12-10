@@ -71,6 +71,11 @@ export const useGame = create<GameState>((set, get) => ({
       }
     };
     post({ type: "init", seed });
+    if (process.env.NODE_ENV !== "production") {
+      // Console hook for trying events: __airport({ event: "FUEL_EMERGENCY" }) / __airport({ weather: "FOG" })
+      (window as unknown as { __airport: (m: Omit<Extract<ToWorker, { type: "debug" }>, "type">) => void }).__airport = (m) =>
+        post({ type: "debug", ...m });
+    }
     return () => {
       w.terminate();
       if (worker === w) worker = null;

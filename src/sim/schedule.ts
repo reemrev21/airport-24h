@@ -36,7 +36,7 @@ export const HOURLY_ARRIVALS: readonly number[] = [
 export const APPROACH_DURATION = 180;
 /** Minimum spacing between scheduled arrivals, sim seconds. */
 export const MIN_ARRIVAL_SPACING = 50;
-/** Sim seconds budgeted for taxi-in + pushback + taxi-out. */
+/** Sim seconds budgeted from touchdown to gate (landing roll + taxi-in) plus slack, before off-block. */
 export const GROUND_ALLOWANCE = 160;
 
 export interface ScheduledFlight {

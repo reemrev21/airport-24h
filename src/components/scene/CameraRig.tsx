@@ -51,9 +51,11 @@ export function CameraRig() {
       look.current.lerp(target, k);
       camera.position.set(...TOWER_CAB);
       camera.lookAt(look.current);
-      // Zoom like binoculars: keep about 260 m of scene in frame around the target.
+      // Zoom like binoculars: keep about 260 m of scene around the target, widening
+      // with altitude so airborne traffic keeps the horizon in frame.
       const d = camera.position.distanceTo(look.current);
-      const fov = THREE.MathUtils.radToDeg(2 * Math.atan(130 / Math.max(d, 1)));
+      const half = pose ? Math.max(130, pose.alt * 1.3) : 130;
+      const fov = THREE.MathUtils.radToDeg(2 * Math.atan(half / Math.max(d, 1)));
       camera.fov = THREE.MathUtils.clamp(pose ? fov : 40, 2.5, 50);
       camera.updateProjectionMatrix();
       return;

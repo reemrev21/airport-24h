@@ -1,21 +1,8 @@
-import { CLOCK_FACTOR, START_CLOCK_MINUTES } from "@/sim/constants";
-import type { CommandType, Phase } from "@/sim/types";
+import { gameMinutes } from "@/sim/clock";
+import { WEATHER_LABEL } from "@/sim/weather";
+import type { AircraftSnapshot, CommandType, Phase, Weather } from "@/sim/types";
 
-/** Formats game-clock minutes as HH:MM. */
-export function clock(minutes: number): string {
-  const m = Math.floor(minutes) % (24 * 60);
-  return `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
-}
-
-/** Sim seconds → game clock HH:MM. */
-export function simClock(simSeconds: number): string {
-  return clock(START_CLOCK_MINUTES + (simSeconds * CLOCK_FACTOR) / 60);
-}
-
-/** Sim seconds difference → signed game minutes. */
-export function gameMinutes(simSeconds: number): number {
-  return Math.round((simSeconds * CLOCK_FACTOR) / 60);
-}
+export { clock, gameMinutes, simClock } from "@/sim/clock";
 
 export const PHASE_LABEL: Record<Phase, string> = {
   APPROACH: "접근",
@@ -55,9 +42,28 @@ export const COMMAND_LABEL: Record<CommandType, string> = {
 /** Mandatory (stop-type) instructions get the red sign style. */
 export const STOP_COMMANDS: ReadonlySet<CommandType> = new Set(["HOLD", "GO_AROUND", "HOLD_POSITION"]);
 
+/** Short weather line, e.g. "비 · 090° 12kt · 시정 4km". */
+export function weatherLine(w: Weather): string {
+  const vis = w.visibility >= 10000 ? "10km+" : w.visibility >= 1000 ? `${(w.visibility / 1000).toFixed(1).replace(/\.0$/, "")}km` : `${w.visibility}m`;
+  const wind = w.windSpeed < 3 ? "바람 약함" : `${String(w.windFrom).padStart(3, "0")}° ${w.windSpeed}kt`;
+  return `${WEATHER_LABEL[w.kind]} · ${wind} · 시정 ${vis}`;
+}
+
 export const M_TO_FT = 3.28084;
 export const MS_TO_KT = 1.94384;
 
 export function isArrivalSide(phase: Phase): boolean {
   return ["APPROACH", "HOLDING", "FINAL", "GO_AROUND", "LANDING", "TAXI_IN", "AWAITING_GATE"].includes(phase);
+}
+
+/**
+ * Delay in game minutes against the schedule: arrivals at touchdown, departures
+ * at off-block. Before the event happens, counts up from the scheduled time.
+ */
+export function flightDelay(a: AircraftSnapshot, now: number): number | null {
+  if (isArrivalSide(a.phase)) {
+    if (a.flight.sta === null) return null;
+    return gameMinutes((a.flight.ata ?? now) - a.flight.sta);
+  }
+  return gameMinutes((a.flight.offBlock ?? now) - a.flight.std);
 }

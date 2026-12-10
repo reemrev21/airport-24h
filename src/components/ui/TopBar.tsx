@@ -1,6 +1,6 @@
 "use client";
 import { useShallow } from "zustand/react/shallow";
-import { clock } from "@/client/format";
+import { clock, simClock, weatherLine } from "@/client/format";
 import { useGame } from "@/client/store";
 
 const SPEEDS = [1, 2, 4, 8] as const;
@@ -13,13 +13,16 @@ export function TopBar() {
       paused: st.snapshot?.paused ?? false,
       stats: st.snapshot?.stats,
       runwayBusy: (st.snapshot?.runwayOccupiedBy.length ?? 0) > 0,
+      closure: st.snapshot?.runwayClosure ?? null,
+      weather: st.snapshot?.weather ?? null,
     })),
   );
   const setTimeScale = useGame((st) => st.setTimeScale);
   const togglePause = useGame((st) => st.togglePause);
   const st = s.stats;
   const onTime = st && st.completedMovements > 0 ? Math.round((st.onTimeMovements / st.completedMovements) * 100) : null;
-  const incidents = st ? st.collisions + st.runwayIncursions + st.separationLosses : 0;
+  const incidents = st ? st.collisions + st.runwayIncursions + st.separationLosses + st.emergencyFailures : 0;
+  const severe = s.weather && (s.weather.kind === "FOG" || s.weather.kind === "STORM" || s.weather.kind === "RAIN");
   const day = Math.floor(s.minutes / (24 * 60)) + 1;
 
   return (
@@ -30,7 +33,9 @@ export function TopBar() {
 
       <div className="clock" aria-label="현지 시각">
         <span className="clock-time">{clock(s.minutes)}</span>
-        <span className="clock-meta">{day}일차 · 맑음 · 활주로 09</span>
+        <span className="clock-meta">
+          {day}일차 · <span className={severe ? "wx-severe" : undefined}>{s.weather ? weatherLine(s.weather) : "맑음"}</span>
+        </span>
       </div>
 
       <dl className="metrics">
@@ -54,9 +59,9 @@ export function TopBar() {
           <dt>점수</dt>
           <dd>{st?.score ?? 0}</dd>
         </div>
-        <div className={s.runwayBusy ? "metric-runway busy" : "metric-runway"}>
-          <dt>활주로</dt>
-          <dd>{s.runwayBusy ? "사용 중" : "비어 있음"}</dd>
+        <div className={`metric-runway${s.closure ? " closed" : s.runwayBusy ? " busy" : ""}`} title={s.closure?.reason}>
+          <dt>활주로 09</dt>
+          <dd>{s.closure ? `폐쇄 ~${simClock(s.closure.until)}` : s.runwayBusy ? "사용 중" : "비어 있음"}</dd>
         </div>
       </dl>
 
