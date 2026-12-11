@@ -41,6 +41,7 @@ import {
   SIM_STEP,
   SNOW_BUILDUP,
   SNOW_CLEARING_AT,
+  SNOW_CLEARING_FORCED,
   SNOW_MELT,
   START_CLOCK_MINUTES,
   TAXI_ACCEL,
@@ -48,7 +49,8 @@ import {
   TAXI_SPEED,
   TAXI_TURN_SPEED,
 } from "./constants";
-import { simClock } from "./clock";
+import { AutoController } from "./autopilot";
+import { setClockStart, simClock } from "./clock";
 import type { TaxiGraph } from "./graph";
 import {
   advance,
@@ -63,6 +65,7 @@ import {
   wrapAngle,
 } from "./motion";
 import { Rng } from "./rng";
+import { type ScriptedEvent, type SessionRules, sessionStatus } from "./modes";
 import { APPROACH_DURATION, generateSchedule, makeFlight, type ScheduledFlight } from "./schedule";
 import type {
   AircraftPerformance,
@@ -167,10 +170,31 @@ const MAX_EVENTS = 60;
 export interface SimulationOptions {
   seed?: number;
   schedule?: ScheduledFlight[];
-  /** Weather changes and random operational events. Off by default (tests). */
+  /** Random operational events. Off by default (tests). */
   randomEvents?: boolean;
+  /** Weather changes by itself. Defaults to `randomEvents`. */
+  weatherChanges?: boolean;
   weather?: WeatherKind;
+  /** Clock hour at sim time 0. */
+  startHour?: number;
+  /** Automatic controller issues the clearances. */
+  autopilot?: boolean;
+  /** Events fired at set times (scenarios). */
+  script?: ScriptedEvent[];
+  /** Game mode rules; none means an open-ended session. */
+  rules?: SessionRules;
 }
+
+const OPEN_SESSION: SessionRules = {
+  mode: "sandbox",
+  title: "샌드박스",
+  endsAt: null,
+  strikesMax: null,
+  evaluate: () => ({ goals: [], result: null }),
+};
+
+/** Sim seconds a scripted event keeps being retried before it is dropped. */
+const SCRIPT_PATIENCE = 180;
 
 /** Operational events the engine can throw at the controller. */
 export type RandomEventKind =
@@ -228,6 +252,13 @@ export class Simulation {
   /** Separate stream so events never disturb the flight schedule's randomness. */
   private readonly eventRng: Rng;
   private readonly randomEvents: boolean;
+  private readonly weatherChanges: boolean;
+  private readonly script: ScriptedEvent[];
+  private scriptRetryAt = 0;
+  private readonly rules: SessionRules;
+  private evaluated: ReturnType<SessionRules["evaluate"]> = { goals: [], result: null };
+  private autopilot: AutoController | null = null;
+  private readonly clockStart: number;
   weather: Weather;
   private nextWeatherAt = Infinity;
   private nextEventAt = Infinity;
@@ -243,21 +274,28 @@ export class Simulation {
     runwayIncursions: 0,
     separationLosses: 0,
     emergencyFailures: 0,
+    emergencyLandings: 0,
     score: 0,
   };
 
   constructor(options: SimulationOptions = {}) {
     const seed = options.seed ?? 24;
+    const startHour = options.startHour ?? START_CLOCK_MINUTES / 60;
+    this.clockStart = startHour * 60;
+    setClockStart(this.clockStart);
     this.graphs = { "09": buildAirportGraph("09"), "27": buildAirportGraph("27") };
     this.rng = new Rng(seed ^ 0x9e3779b9);
-    this.schedule = (options.schedule ?? generateSchedule(seed)).map((f) => ({ ...f }));
+    this.schedule = (options.schedule ?? generateSchedule(seed, startHour)).map((f) => ({ ...f }));
     this.eventRng = new Rng(seed ^ 0x5bd1e995);
     this.randomEvents = options.randomEvents ?? false;
+    this.weatherChanges = options.weatherChanges ?? this.randomEvents;
+    this.script = (options.script ?? []).map((e) => ({ ...e })).sort((a, b) => a.at - b.at);
+    this.rules = options.rules ?? OPEN_SESSION;
     this.weather = makeWeather(this.eventRng, options.weather ?? "CLEAR");
-    if (this.randomEvents) {
-      this.nextWeatherAt = weatherDuration(this.eventRng, this.weather.kind);
-      this.nextEventAt = this.eventRng.range(EVENT_INTERVAL[0], EVENT_INTERVAL[1]);
-    }
+    if (this.weatherChanges) this.nextWeatherAt = weatherDuration(this.eventRng, this.weather.kind);
+    if (this.randomEvents) this.nextEventAt = this.eventRng.range(EVENT_INTERVAL[0], EVENT_INTERVAL[1]);
+    this.evaluated = this.rules.evaluate(this.stats, 0);
+    if (options.autopilot) this.autopilot = new AutoController(this);
     this.spawnDue();
     this.log("info", `공항 운영을 시작합니다. 사용 활주로 09, ${WEATHER_LABEL[this.weather.kind]}.`, []);
   }
@@ -283,9 +321,30 @@ export class Simulation {
 
   // ── Public API ────────────────────────────────────────────────────────────
 
+  /** The session is over (a scenario's verdict, an endless run's end). */
+  get ended(): boolean {
+    return this.evaluated.result !== null;
+  }
+
+  get autopilotOn(): boolean {
+    return this.autopilot !== null;
+  }
+
+  /** Hands the clearances to the automatic controller, or back to the player. */
+  setAutopilot(on: boolean): void {
+    if (on === this.autopilotOn) return;
+    this.autopilot = on ? new AutoController(this) : null;
+    this.log("info", on ? "자동 관제를 시작합니다." : "자동 관제를 끝내고 관제권을 넘깁니다.", []);
+  }
+
+  /** Gate exists in service (not broken). Occupancy is `gateOwnerOf`. */
+  gateUsable(gate: GateId): boolean {
+    return !this.gateOutOfService.has(gate) && !this.gateOwner.get(gate);
+  }
+
   /** Advances by real elapsed seconds, scaled by timeScale, in fixed steps. */
   advance(realSeconds: number): void {
-    if (this.paused) return;
+    if (this.paused || this.ended) return;
     this.accumulator += Math.min(realSeconds, 0.25) * this.timeScale;
     let steps = 0;
     while (this.accumulator >= SIM_STEP && steps < 400) {
@@ -302,12 +361,15 @@ export class Simulation {
   }
 
   step(dt: number): void {
+    if (this.ended) return;
     this.time += dt;
     this.updateEnvironment(dt);
     this.spawnDue();
+    this.autopilot?.update();
     for (const ac of this.aircraft.values()) this.updateAircraft(ac, dt);
     this.updateTrafficHolds();
     this.detectConflicts();
+    this.judge();
     for (const ac of [...this.aircraft.values()]) {
       if (ac.phase === "DEPARTED" || (ac.phase === "CRASHED" && ac.crashTimer <= 0)) {
         this.releaseGate(ac);
@@ -445,7 +507,9 @@ export class Simulation {
     const occupants = this.runwayOccupants().map((a) => a.id);
     return {
       time: this.time,
-      clockMinutes: START_CLOCK_MINUTES + (this.time * CLOCK_FACTOR) / 60,
+      clockMinutes: this.clockStart + (this.time * CLOCK_FACTOR) / 60,
+      clockStart: this.clockStart,
+      session: sessionStatus(this.rules, this.autopilotOn, this.evaluated, this.stats),
       timeScale: this.timeScale,
       paused: this.paused,
       aircraft: this.list().map((ac) => this.aircraftSnapshot(ac)),
@@ -664,9 +728,11 @@ export class Simulation {
   }
 
   private enterHold(ac: Aircraft): void {
+    // Levels still held by anyone in the holding area, including aircraft just
+    // cleared out of it that keep their level until clear of the others.
     const used = new Set(
       this.list()
-        .filter((o) => o !== ac && o.phase === "HOLDING" && o.holdAlt !== null)
+        .filter((o) => o !== ac && o.holdAlt !== null && (o.phase === "HOLDING" || o.phase === "APPROACH"))
         .map((o) => o.holdAlt),
     );
     let level = APPROACH.holdBaseAlt;
@@ -750,6 +816,7 @@ export class Simulation {
     if (ac.emergency) {
       if (!ac.emergency.overdue) {
         this.stats.score += SCORE.emergencyLanded;
+        this.stats.emergencyLandings++;
         this.log("info", `${ac.callsign} 비상 착륙 완료 — 신속 처리 (+${SCORE.emergencyLanded}).`, [ac.id]);
       }
       // An engine failure stops on the runway for the fire crews (updateLanding).
@@ -825,6 +892,7 @@ export class Simulation {
   private arriveTaxiIn(ac: Aircraft): void {
     if (ac.gate && ac.x === GATES[ac.gate].x && ac.y === GATES[ac.gate].y) {
       ac.phase = "TURNAROUND";
+      ac.clearedToLand = false;
       ac.turnaroundElapsed = 0;
       ac.turnaroundTotal = ac.perf.turnaround;
       ac.deiceTime = 0;
@@ -971,11 +1039,40 @@ export class Simulation {
   setWeather(kind: WeatherKind): void {
     this.weather = makeWeather(this.eventRng, kind);
     this.log(kind === "CLEAR" || kind === "CLOUDY" ? "info" : "warn", weatherNotice(this.weather), []);
-    if (this.randomEvents) this.nextWeatherAt = this.time + weatherDuration(this.eventRng, kind);
+    if (this.weatherChanges) this.nextWeatherAt = this.time + weatherDuration(this.eventRng, kind);
+  }
+
+  /** Fires scripted events that are due; one that cannot happen yet is retried. */
+  private runScript(): void {
+    if (this.time < this.scriptRetryAt) return;
+    while (this.script.length > 0 && this.script[0]!.at <= this.time) {
+      const e = this.script[0]!;
+      if (e.weather) {
+        this.setWeather(e.weather);
+        delete e.weather;
+      }
+      const done = !e.event || this.triggerEvent(e.event);
+      if (!done && this.time - e.at < SCRIPT_PATIENCE) {
+        this.scriptRetryAt = this.time + 5;
+        return;
+      }
+      this.script.shift();
+    }
+  }
+
+  /** Lets the mode's rules judge the session; a verdict stops the clock. */
+  private judge(): void {
+    this.evaluated = this.rules.evaluate(this.stats, this.time);
+    const r = this.evaluated.result;
+    if (r) {
+      this.paused = true;
+      this.log(r.outcome === "won" ? "info" : "alert", `${r.title} — ${r.reason}`, []);
+    }
   }
 
   private updateEnvironment(dt: number): void {
     if (this.time >= this.nextWeatherAt) this.setWeather(nextWeatherKind(this.eventRng, this.weather.kind));
+    this.runScript();
 
     this.updateSnow(dt);
 
@@ -1023,7 +1120,10 @@ export class Simulation {
     }
     if (this.weather.kind === "SNOW") this.runwaySnow = Math.min(1, this.runwaySnow + dt / SNOW_BUILDUP);
     else this.runwaySnow = Math.max(0, this.runwaySnow - dt / SNOW_MELT);
-    if (this.runwaySnow >= SNOW_CLEARING_AT && this.runwayInspectionPossible()) {
+    if (this.runwaySnow < SNOW_CLEARING_AT || !this.runwayInspectionPossible()) return;
+    // The ploughs go out between arrivals unless the cover gets too deep to wait.
+    const inbound = this.list().some((a) => a.phase === "FINAL" || (a.clearedToLand && !a.onGround));
+    if (!inbound || this.runwaySnow >= SNOW_CLEARING_FORCED) {
       const duration = this.eventRng.range(50, 80);
       this.snowClearRate = this.runwaySnow / duration;
       this.closeRunway("SNOW_REMOVAL", "활주로 적설", this.time + duration);
@@ -1273,7 +1373,7 @@ export class Simulation {
           windFrom: Math.round(this.eventRng.range(250, 290) / 10) * 10,
           windSpeed: Math.round(this.eventRng.range(STRONG_WIND, 34)),
         };
-        if (this.randomEvents) this.nextWeatherAt = Math.max(this.nextWeatherAt, this.time + 240);
+        if (this.weatherChanges) this.nextWeatherAt = Math.max(this.nextWeatherAt, this.time + 240);
         this.log("warn", `강풍 주의보 — 서풍 ${windLabel(this.weather)}, 돌풍 동반.`, []);
         return true;
       }
@@ -1453,6 +1553,8 @@ export class Simulation {
         const b = live[j]!;
         const h = dist2d(a.x, a.y, b.x, b.y);
         const v = Math.abs(a.alt - b.alt);
+        // Holding aircraft keep to the levels they were given: separated by procedure.
+        if (a.phase === "HOLDING" && b.phase === "HOLDING") continue;
         const contact = (a.perf.length + b.perf.length) / 2 * 0.6;
         if (h < contact && v < 10) {
           this.crash(a, b);

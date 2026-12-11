@@ -30,8 +30,10 @@ export function useSoundSystem(): void {
     const offGame = useGame.subscribe((s, prev) => {
       if (s.snapshot && s.snapshot !== prev.snapshot) {
         // Always observe, so turning the radio on later doesn't replay old changes.
-        for (const group of director.observe(s.snapshot)) sound.say(group);
-        if (s.snapshot.events.some((e) => e.level === "alert")) sound.chime();
+        // Behind the menu the field is only ambience: no radio, no chimes.
+        const live = s.screen === "game";
+        for (const group of director.observe(s.snapshot)) if (live) sound.say(group);
+        if (live && s.snapshot.events.some((e) => e.level === "alert")) sound.chime();
       }
       if (s.ack && s.ack !== prev.ack) sound.say(director.command(s.ack.command, s.snapshot));
       if (s.toast && s.toast !== prev.toast) sound.reject();

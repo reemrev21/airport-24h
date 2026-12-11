@@ -1,5 +1,20 @@
 import { CLOCK_FACTOR, START_CLOCK_MINUTES } from "./constants";
 
+/**
+ * Game clock at sim time 0, minutes since 00:00 of day 1. Each game mode can
+ * start at its own hour; the engine (worker) and the UI (main thread) each set
+ * it for their own thread when a session starts.
+ */
+let startMinutes = START_CLOCK_MINUTES;
+
+export function setClockStart(minutes: number): void {
+  startMinutes = minutes;
+}
+
+export function clockStart(): number {
+  return startMinutes;
+}
+
 /** Formats game-clock minutes as HH:MM. */
 export function clock(minutes: number): string {
   const m = Math.floor(minutes) % (24 * 60);
@@ -8,7 +23,7 @@ export function clock(minutes: number): string {
 
 /** Sim seconds → game clock minutes since 00:00 of day 1. */
 export function clockMinutes(simSeconds: number): number {
-  return START_CLOCK_MINUTES + (simSeconds * CLOCK_FACTOR) / 60;
+  return startMinutes + (simSeconds * CLOCK_FACTOR) / 60;
 }
 
 /** Sim seconds → game clock HH:MM. */

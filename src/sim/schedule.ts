@@ -108,10 +108,26 @@ export function makeFlight(
   };
 }
 
+export interface ScheduleOptions {
+  /** Multiplies the hourly arrival rate (sandbox traffic, scenarios). */
+  density?: number;
+  /** Game hours to cover. */
+  hours?: number;
+  /** Arrivals for game hour `h` since the start, overriding the daily curve (endless mode). */
+  rate?: (h: number) => number;
+}
+
+/** Endless mode: traffic starts light and keeps building to what one runway can just about take. */
+export function endlessRate(h: number): number {
+  return Math.min(7, 2.5 + 0.45 * h);
+}
+
 /**
- * Builds one day (24 game hours) starting at `startHour`, beginning at sim time 0.
+ * Builds the schedule from `startHour`, beginning at sim time 0: one day by
+ * default, following the daily traffic curve.
  */
-export function generateSchedule(seed: number, startHour = 6): ScheduledFlight[] {
+export function generateSchedule(seed: number, startHour = 6, options: ScheduleOptions = {}): ScheduledFlight[] {
+  const { density = 1, hours = 24, rate } = options;
   const rng = new Rng(seed);
   const used = new Set<string>();
   const flights: ScheduledFlight[] = [];
@@ -127,9 +143,11 @@ export function generateSchedule(seed: number, startHour = 6): ScheduledFlight[]
   flights.push(g3);
 
   let lastSta = -Infinity;
-  for (let h = 0; h < 24; h++) {
+  for (let h = 0; h < hours; h++) {
     const clockHour = (startHour + h) % 24;
-    const count = HOURLY_ARRIVALS[clockHour] ?? 0;
+    const expected = rate ? rate(h) : (HOURLY_ARRIVALS[clockHour] ?? 0) * density;
+    const whole = Math.floor(expected);
+    const count = whole + (expected > whole && rng.next() < expected - whole ? 1 : 0);
     const hourStart = h * GAME_HOUR;
     const times: number[] = [];
     for (let i = 0; i < count; i++) {

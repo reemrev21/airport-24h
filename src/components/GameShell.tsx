@@ -8,7 +8,11 @@ import { AircraftTags } from "./scene/AircraftTags";
 import { AircraftPanel } from "./ui/AircraftPanel";
 import { CameraBar } from "./ui/CameraBar";
 import { CommsLog } from "./ui/CommsLog";
+import { ModeMenu } from "./ui/ModeMenu";
+import { PauseMenu } from "./ui/PauseMenu";
 import { Radar } from "./ui/Radar";
+import { ResultOverlay } from "./ui/ResultOverlay";
+import { SessionHud } from "./ui/SessionHud";
 import { StripBay } from "./ui/StripBay";
 import { Toast } from "./ui/Toast";
 import { TopBar } from "./ui/TopBar";
@@ -21,25 +25,42 @@ const Scene = dynamic(() => import("./scene/Scene"), {
 export function GameShell() {
   const connect = useGame((s) => s.connect);
   const ready = useGame((s) => s.snapshot !== null);
+  const screen = useGame((s) => s.screen);
   useSoundSystem();
 
-  useEffect(() => connect(Math.floor(Math.random() * 1e9)), [connect]);
+  useEffect(() => connect(), [connect]);
   useEffect(() => useGraphics.getState().load(), []);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
       if (target && ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName)) return;
+      const game = useGame.getState();
+      if (game.screen !== "game") return;
       if (e.code === "Space") {
         e.preventDefault();
-        useGame.getState().togglePause();
+        game.togglePause();
       } else if (e.key === "Escape") {
-        useGame.getState().select(null);
+        if (game.menuOpen) game.closeMenu();
+        else if (game.selectedId) game.select(null);
+        else game.openMenu();
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);
+
+  if (screen === "menu") {
+    return (
+      <main className="game attract">
+        <div className="scene">
+          <Scene />
+        </div>
+        <ModeMenu />
+        {!ready && <div className="scene-loading">관제 시스템을 연결하는 중…</div>}
+      </main>
+    );
+  }
 
   return (
     <main className="game">
@@ -55,7 +76,10 @@ export function GameShell() {
         <Radar />
       </div>
       <CameraBar />
+      <SessionHud />
       <Toast />
+      <PauseMenu />
+      <ResultOverlay />
       {!ready && <div className="scene-loading">관제 시스템을 연결하는 중…</div>}
     </main>
   );

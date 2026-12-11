@@ -121,11 +121,13 @@ export const ARFF_INSPECTION = 45;
 
 // ── Snow ────────────────────────────────────────────────────────────────────
 /** Sim seconds of snowfall for the runway to go from bare to fully covered. */
-export const SNOW_BUILDUP = 150;
+export const SNOW_BUILDUP = 420;
 /** Sim seconds for full cover to melt once it stops snowing. */
 export const SNOW_MELT = 300;
-/** Snow cover at which the runway is closed for clearing. */
+/** Snow cover from which the runway is closed for clearing at the next gap in arrivals. */
 export const SNOW_CLEARING_AT = 0.6;
+/** Snow cover at which the runway is closed for clearing whatever is on the way in. */
+export const SNOW_CLEARING_FORCED = 0.9;
 /** De-icing added to a departure's turnaround while it snows, sim seconds. */
 export const DEICE_TIME = 30;
 

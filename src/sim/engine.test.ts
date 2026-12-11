@@ -440,7 +440,7 @@ describe("operational events", () => {
 
   it("snow builds on the runway until it is closed for clearing, then reopens bare", () => {
     const sim = new Simulation({ schedule: [], weather: "SNOW" });
-    runUntil(sim, () => sim.runwayClosure?.kind === "SNOW_REMOVAL", 200);
+    runUntil(sim, () => sim.runwayClosure?.kind === "SNOW_REMOVAL", 400);
     expect(sim.runwaySnow).toBeGreaterThan(0.5);
     runUntil(sim, () => sim.runwayClosure === null, 120);
     expect(sim.runwaySnow).toBe(0);

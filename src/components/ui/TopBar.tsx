@@ -24,6 +24,7 @@ export function TopBar() {
   );
   const setTimeScale = useGame((st) => st.setTimeScale);
   const togglePause = useGame((st) => st.togglePause);
+  const openMenu = useGame((st) => st.openMenu);
   const sound = useSoundSettings(useShallow((st) => ({ enabled: st.enabled, radio: st.radio })));
   const toggleSound = useSoundSettings((st) => st.toggle);
   const toggleRadio = useSoundSettings((st) => st.toggleRadio);
@@ -135,6 +136,10 @@ export function TopBar() {
           화질 {QUALITY_LABEL[graphics.choice]}
         </button>
       </div>
+
+      <button type="button" className="menu-button" onClick={openMenu} title="일시정지 메뉴 (Esc)">
+        메뉴
+      </button>
     </header>
   );
 }

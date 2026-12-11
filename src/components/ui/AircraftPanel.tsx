@@ -40,13 +40,15 @@ export function AircraftPanel() {
   const select = useGame((s) => s.select);
   const camera = useGame((s) => s.camera);
   const setCamera = useGame((s) => s.setCamera);
+  const mode = useGame((s) => s.snapshot?.session.mode ?? "endless");
+  const autopilot = useGame((s) => s.snapshot?.session.autopilot ?? false);
 
   if (!a) {
     return (
       <aside className="panel panel-empty">
         <p>항공기를 선택하면 비행 정보와 관제 지시가 여기에 표시됩니다.</p>
         <p className="panel-keys">
-          <kbd>Space</kbd> 일시정지 · <kbd>Esc</kbd> 선택 해제
+          <kbd>Space</kbd> 일시정지 · <kbd>Esc</kbd> 선택 해제·메뉴
         </p>
       </aside>
     );
@@ -55,8 +57,10 @@ export function AircraftPanel() {
   const arrival = isArrivalSide(a.phase);
   const scheduled = arrival ? a.flight.sta : a.flight.std;
   const delay = flightDelay(a, now);
-  const commands = a.available.filter((c): c is Exclude<CommandType, "ASSIGN_GATE"> => c !== "ASSIGN_GATE");
-  const canGate = a.available.includes("ASSIGN_GATE");
+  // While the automatic controller runs the field the player only watches.
+  const handsOff = autopilot;
+  const commands = handsOff ? [] : a.available.filter((c): c is Exclude<CommandType, "ASSIGN_GATE"> => c !== "ASSIGN_GATE");
+  const canGate = !handsOff && a.available.includes("ASSIGN_GATE");
   const perf = AIRCRAFT_TYPES[a.type];
   const waitsForRunway = ["APPROACH", "HOLDING", "GO_AROUND", "HOLD_SHORT", "AWAITING_TAXI", "TAXI_OUT"].includes(a.phase);
   const closureNote = closure !== null && waitsForRunway;
@@ -145,6 +149,14 @@ export function AircraftPanel() {
       )}
       {!closureNote && !changeNote && HINT[a.phase] && <p className="panel-hint">{HINT[a.phase]}</p>}
       {a.trafficHold && <p className="panel-hint">앞쪽 교통 때문에 정지해 있습니다. 앞 항공기가 움직이면 자동으로 이어갑니다.</p>}
+
+      {handsOff && (
+        <p className="panel-hint panel-hint-auto">
+          {mode === "observe"
+            ? "자동 관제가 지시합니다."
+            : "자동 관제가 켜져 있습니다. 샌드박스 도구에서 끄면 직접 지시할 수 있습니다."}
+        </p>
+      )}
 
       {commands.length > 0 && (
         <div className="signs" role="group" aria-label="관제 지시">

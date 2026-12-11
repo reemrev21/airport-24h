@@ -190,6 +190,8 @@ export interface Stats {
   separationLosses: number;
   /** Emergencies not on the ground by their deadline. */
   emergencyFailures: number;
+  /** Emergencies landed before their deadline. */
+  emergencyLandings: number;
   score: number;
 }
 
@@ -201,10 +203,45 @@ export interface GateStatus {
   outOfServiceUntil: number | null;
 }
 
+export type ModeId = "endless" | "scenario" | "sandbox" | "observe";
+
+export interface SessionGoal {
+  label: string;
+  /** Current value, formatted. */
+  value: string;
+  /** What it must reach, formatted. */
+  target: string;
+  state: "met" | "open" | "failed";
+}
+
+export interface SessionResult {
+  /** won / lost: a scenario's verdict. over: an endless run came to its end. */
+  outcome: "won" | "lost" | "over";
+  title: string;
+  reason: string;
+}
+
+/** What the current game mode asks of the player and how it is going. */
+export interface SessionStatus {
+  mode: ModeId;
+  title: string;
+  /** The automatic controller is issuing clearances. */
+  autopilot: boolean;
+  /** Sim time the session ends at (scenarios), null if open-ended. */
+  endsAt: number | null;
+  goals: SessionGoal[];
+  /** Endless: incidents so far against the number that ends the run. */
+  strikes: { used: number; max: number } | null;
+  result: SessionResult | null;
+}
+
 export interface SimSnapshot {
   time: number;
   /** Game clock, minutes since 00:00 of day 1. */
   clockMinutes: number;
+  /** Game clock at sim time 0, minutes. */
+  clockStart: number;
+  session: SessionStatus;
   timeScale: number;
   paused: boolean;
   aircraft: AircraftSnapshot[];

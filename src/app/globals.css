@@ -29,6 +29,8 @@ body {
   font-family: var(--font-ui);
   font-size: 14px;
   line-height: 1.45;
+  word-break: keep-all;
+  overflow-wrap: break-word;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -976,4 +978,643 @@ kbd {
   top: 0;
   pointer-events: auto;
   will-change: transform;
+}
+
+/* ---------- Mode menu: a sign cluster over the live field ---------- */
+
+.game > .menu {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: grid;
+  grid-template-columns: minmax(300px, 420px) minmax(320px, 440px) 1fr;
+  gap: 32px;
+  align-content: center;
+  padding: 48px 56px;
+  background: linear-gradient(90deg, rgba(10, 16, 22, 0.9) 0%, rgba(10, 16, 22, 0.72) 48%, rgba(10, 16, 22, 0) 82%);
+}
+
+.menu-title {
+  margin: 0;
+  font-size: clamp(40px, 5.6vw, 68px);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.01em;
+}
+
+.menu-title b {
+  color: var(--sign-yellow);
+}
+
+.menu-lede {
+  max-width: 28ch;
+  margin: 14px 0 30px;
+  color: var(--ink-dim);
+  font-size: 15px;
+}
+
+.msigns {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* Direction sign: black arrow and legend on yellow. */
+.msign {
+  display: grid;
+  grid-template-columns: 40px 1fr;
+  column-gap: 12px;
+  align-items: center;
+  text-align: left;
+  padding: 10px 16px 10px 8px;
+  border: 0;
+  border-radius: 3px;
+  background: var(--sign-yellow);
+  color: #111;
+  box-shadow:
+    0 0 0 1px #0b0b0b,
+    0 3px 0 #0b0b0b;
+  transition: transform 80ms ease, box-shadow 80ms ease;
+}
+
+.msign:active {
+  transform: translateY(2px);
+  box-shadow:
+    0 0 0 1px #0b0b0b,
+    0 1px 0 #0b0b0b;
+}
+
+.msign-arrow {
+  grid-row: 1 / 3;
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 1;
+  text-align: center;
+}
+
+.msign-title {
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.msign-line {
+  font-size: 12px;
+  opacity: 0.75;
+}
+
+/* Location sign — "you are here": yellow legend in a yellow frame on black, no arrow. */
+.msign.here {
+  background: #111;
+  color: var(--sign-yellow);
+  box-shadow:
+    inset 0 0 0 3px var(--sign-yellow),
+    0 0 0 1px #0b0b0b,
+    0 3px 0 #0b0b0b;
+}
+
+.msign.here .msign-arrow {
+  visibility: hidden;
+}
+
+.msign.here .msign-line {
+  color: var(--ink);
+}
+
+.menu-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  align-self: center;
+  max-height: calc(100vh - 96px);
+  overflow-y: auto;
+  padding: 20px 22px;
+  background: var(--panel);
+  border: 1px solid var(--panel-line);
+  border-radius: 6px;
+  backdrop-filter: blur(10px) saturate(1.2);
+  -webkit-backdrop-filter: blur(10px) saturate(1.2);
+  scrollbar-width: thin;
+}
+
+.menu-detail h2 {
+  font-size: 20px;
+}
+
+.menu-detail p {
+  margin: 0;
+  max-width: 46ch;
+}
+
+.menu-detail p b {
+  color: var(--sign-yellow);
+}
+
+.menu-record {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  padding-top: 12px;
+  border-top: 1px solid var(--panel-line);
+  color: var(--ink-dim);
+  font-size: 13px;
+}
+
+.menu-record b {
+  font-family: var(--font-num);
+  font-size: 22px;
+  color: var(--sign-yellow);
+}
+
+.menu-note {
+  font-size: 12px;
+  color: var(--ink-dim);
+}
+
+.menu-start {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 4px;
+  padding: 12px 16px;
+  font-size: 18px;
+}
+
+/* Scenarios as flight strips in the rack. */
+.scenarios {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.scenario {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 10px;
+  width: 100%;
+  text-align: left;
+  padding: 8px 10px;
+  border: 0;
+  border-left: 8px solid rgba(20, 32, 41, 0.55);
+  border-radius: 3px;
+  background: var(--strip-dep);
+  color: var(--strip-ink);
+  opacity: 0.72;
+}
+
+.scenario:hover {
+  opacity: 0.9;
+}
+
+.scenario.on {
+  opacity: 1;
+  box-shadow: 0 0 0 2px var(--sign-yellow);
+}
+
+.scenario-title {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.scenario-meta {
+  display: flex;
+  gap: 8px;
+  font-family: var(--font-num);
+  font-size: 12px;
+}
+
+.scenario-brief {
+  grid-column: 1 / -1;
+  font-size: 12px;
+}
+
+.menu-detail .scenario-detail {
+  font-size: 13px;
+  color: var(--ink-dim);
+}
+
+.goals-list {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 13px;
+}
+
+.goals-list li::marker {
+  color: var(--sign-yellow);
+}
+
+.field {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.field legend {
+  padding: 0;
+  margin-bottom: 6px;
+  font-size: 12px;
+  color: var(--ink-dim);
+}
+
+/* Segmented choice: hairline cells, the chosen one lit like the speed buttons. */
+.seg {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 1px;
+  background: var(--panel-line);
+  border: 1px solid var(--panel-line);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.seg button {
+  padding: 7px 6px;
+  border: 0;
+  background: var(--panel-solid);
+  color: var(--ink-dim);
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.seg button:hover {
+  color: var(--ink);
+}
+
+.seg button.on {
+  background: #33372b;
+  color: var(--sign-yellow);
+}
+
+.seg.small button {
+  padding: 4px 2px;
+  font-size: 12px;
+}
+
+.checks {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.checks label,
+.hud-switch {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--sign-yellow);
+}
+
+/* ---------- Pause and result ---------- */
+
+.game > .overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: grid;
+  place-items: center;
+  background: rgba(8, 13, 18, 0.55);
+}
+
+.overlay-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: min(400px, calc(100vw - 32px));
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
+  padding: 22px;
+  background: var(--panel-solid);
+  border: 1px solid var(--panel-line);
+  border-radius: 6px;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.45);
+}
+
+.overlay-title {
+  font-size: 22px;
+}
+
+.overlay-sub,
+.overlay-note {
+  margin: 0;
+  color: var(--ink-dim);
+}
+
+.overlay-note {
+  font-size: 12px;
+}
+
+.overlay-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.overlay-actions.row {
+  flex-direction: row;
+}
+
+.overlay-actions.row > * {
+  flex: 1;
+}
+
+.overlay-card.result {
+  width: min(480px, calc(100vw - 32px));
+}
+
+.result-sign {
+  margin: 0;
+  padding: 12px;
+  font-size: 22px;
+}
+
+.result-reason {
+  margin: 0;
+}
+
+.result-stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin: 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--panel-line);
+}
+
+.result-stats dt {
+  font-size: 11px;
+  color: var(--ink-dim);
+}
+
+.result-stats dd {
+  margin: 0;
+  font-family: var(--font-num);
+  font-size: 17px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.result-record {
+  margin: 0;
+  font-size: 13px;
+  color: var(--sign-yellow);
+}
+
+.goal-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.goal-rows li {
+  display: grid;
+  grid-template-columns: 16px 1fr auto auto;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.goal-rows b {
+  font-family: var(--font-num);
+}
+
+.goal-target {
+  font-size: 12px;
+  color: var(--ink-dim);
+}
+
+.goal-mark {
+  font-weight: 700;
+  color: var(--ink-dim);
+}
+
+.goal-met .goal-mark,
+.goal-met b {
+  color: #57c9cf;
+}
+
+.goal-failed .goal-mark,
+.goal-failed b {
+  color: var(--alert);
+}
+
+.goal-rows.compact li {
+  font-size: 12px;
+}
+
+/* ---------- Session HUD ---------- */
+
+.hud {
+  grid-column: 2;
+  grid-row: 2;
+  align-self: end;
+  justify-self: start;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 290px;
+  padding: 10px 12px;
+  background: var(--panel);
+  border: 1px solid var(--panel-line);
+  border-radius: 6px;
+  backdrop-filter: blur(10px) saturate(1.2);
+  -webkit-backdrop-filter: blur(10px) saturate(1.2);
+}
+
+.hud-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.hud-head h2 {
+  font-size: 14px;
+}
+
+.hud-clock {
+  font-family: var(--font-num);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--sign-yellow);
+  white-space: nowrap;
+}
+
+.hud-clock.urgent {
+  color: var(--alert);
+}
+
+.hud-observe {
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+  width: auto;
+  max-width: 380px;
+  font-size: 12px;
+  color: var(--ink-dim);
+}
+
+.hud-badge,
+.panel-hint-auto::before {
+  flex: none;
+  padding: 3px 8px;
+  border-radius: 2px;
+  background: #111;
+  color: var(--sign-yellow);
+  box-shadow: inset 0 0 0 2px var(--sign-yellow);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.strikes {
+  display: flex;
+  gap: 5px;
+}
+
+.strike {
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--ink-dim);
+  border-radius: 2px;
+}
+
+.strike.used {
+  background: var(--sign-red);
+  border-color: var(--sign-red);
+}
+
+.hud-line {
+  margin: 0;
+  font-size: 12px;
+  color: var(--ink-dim);
+}
+
+.hud-line b {
+  font-family: var(--font-num);
+  color: var(--ink);
+}
+
+.hud-fold {
+  padding: 2px 8px;
+  border: 1px solid var(--panel-line);
+  border-radius: 3px;
+  background: transparent;
+  color: var(--ink-dim);
+  font-size: 11px;
+}
+
+.hud-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.hud-label {
+  font-size: 11px;
+  color: var(--ink-dim);
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.chips button {
+  padding: 3px 7px;
+  border: 1px solid var(--panel-line);
+  border-radius: 3px;
+  background: transparent;
+  color: var(--ink);
+  font-size: 12px;
+}
+
+.chips button:hover {
+  border-color: var(--sign-yellow);
+  color: var(--sign-yellow);
+}
+
+.menu-button {
+  flex: none;
+  padding: 6px 12px;
+  border: 1px solid var(--panel-line);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--ink);
+  font-size: 12px;
+}
+
+.menu-button:hover {
+  border-color: var(--sign-yellow);
+  color: var(--sign-yellow);
+}
+
+.panel-hint-auto {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink-dim);
+}
+
+.panel-hint-auto::before {
+  content: "자동 관제";
+}
+
+@media (max-width: 1100px) {
+  .game > .menu {
+    grid-template-columns: minmax(260px, 360px) minmax(300px, 420px);
+    gap: 24px;
+    padding: 32px;
+  }
+}
+
+@media (max-width: 800px) {
+  .game > .menu {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    gap: 18px;
+    padding: 20px 16px;
+    overflow-y: auto;
+    background: rgba(10, 16, 22, 0.8);
+  }
+  .menu-lede {
+    margin-bottom: 16px;
+  }
+  .msign-line {
+    display: none;
+  }
+  .menu-detail {
+    max-height: none;
+    overflow: visible;
+  }
+  .hud {
+    grid-column: 1;
+    grid-row: 2;
+    width: min(290px, 100%);
+  }
+  .result-stats {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .msign {
+    transition: none;
+  }
 }

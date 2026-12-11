@@ -1,9 +1,26 @@
 "use client";
 import { create } from "zustand";
+import { clockStart, setClockStart } from "@/sim/clock";
+import type { RandomEventKind } from "@/sim/engine";
+import type { GameSetup } from "@/sim/modes";
 import type { FromWorker, ToWorker } from "@/sim/protocol";
-import type { Command, SimEvent, SimSnapshot } from "@/sim/types";
+import type { Command, SimEvent, SimSnapshot, WeatherKind } from "@/sim/types";
 
 export type CameraMode = "airport" | "tower" | "follow";
+
+/** The menu runs the automatic controller behind it; a game is the player's session. */
+export type Screen = "menu" | "game";
+
+export function newSeed(): number {
+  return Math.floor(Math.random() * 1e9);
+}
+
+/** Hours the field looks good behind the menu. */
+const ATTRACT_HOURS = [7, 9, 11, 14, 16, 18];
+
+function attractSetup(): GameSetup {
+  return { mode: "observe", seed: newSeed(), startHour: ATTRACT_HOURS[Math.floor(Math.random() * ATTRACT_HOURS.length)]! };
+}
 
 interface Toast {
   id: number;
@@ -23,7 +40,21 @@ interface GameState {
   toast: Toast | null;
   /** Last command the simulation accepted (drives the radio readback). */
   ack: { seq: number; command: Command } | null;
-  connect: (seed: number) => () => void;
+  screen: Screen;
+  /** What the current game was started with (null on the menu). */
+  setup: GameSetup | null;
+  /** The pause menu is open. */
+  menuOpen: boolean;
+  connect: () => () => void;
+  /** Starts a game. */
+  start: (setup: GameSetup) => void;
+  /** Starts the current game again with fresh traffic. */
+  restart: () => void;
+  returnToMenu: () => void;
+  openMenu: () => void;
+  closeMenu: () => void;
+  setAutopilot: (on: boolean) => void;
+  inject: (m: { event?: RandomEventKind; weather?: WeatherKind }) => void;
   send: (command: Command) => void;
   setTimeScale: (value: number) => void;
   togglePause: () => void;
@@ -35,10 +66,24 @@ interface GameState {
 let worker: Worker | null = null;
 let toastSeq = 0;
 let ackSeq = 0;
+let session = 0;
 
 function post(msg: ToWorker): void {
   worker?.postMessage(msg);
 }
+
+/** Per-session view state, cleared whenever a new session starts. */
+const FRESH = {
+  // The last snapshot stays up until the new session's first one replaces it.
+  prev: null,
+  receivedAt: 0,
+  events: [] as SimEvent[],
+  selectedId: null,
+  toast: null,
+  ack: null,
+  menuOpen: false,
+  camera: "airport" as CameraMode,
+};
 
 export const useGame = create<GameState>((set, get) => ({
   snapshot: null,
@@ -51,13 +96,18 @@ export const useGame = create<GameState>((set, get) => ({
   radarExpanded: false,
   toast: null,
   ack: null,
+  screen: "menu",
+  setup: null,
+  menuOpen: false,
 
-  connect: (seed) => {
+  connect: () => {
     const w = new Worker(new URL("../sim/worker.ts", import.meta.url), { type: "module" });
     worker = w;
     w.onmessage = (e: MessageEvent<FromWorker>) => {
       const msg = e.data;
+      if (msg.session !== session) return; // from the session before a restart
       if (msg.type === "snapshot") {
+        if (msg.snapshot.clockStart !== clockStart()) setClockStart(msg.snapshot.clockStart);
         const now = performance.now();
         const { snapshot, receivedAt, events, selectedId } = get();
         const merged = msg.snapshot.events.length ? [...events, ...msg.snapshot.events].slice(-150) : events;
@@ -70,29 +120,55 @@ export const useGame = create<GameState>((set, get) => ({
           events: merged,
           selectedId: stillThere ? selectedId : null,
         });
+      } else if (msg.type === "notice") {
+        set({ toast: { id: ++toastSeq, message: msg.message } });
       } else if (msg.result.ok) {
         set({ ack: { seq: ++ackSeq, command: msg.command } });
       } else {
         set({ toast: { id: ++toastSeq, message: msg.result.reason ?? "지시를 수행할 수 없습니다" } });
       }
     };
-    post({ type: "init", seed });
+    post({ type: "init", session: ++session, setup: get().setup ?? attractSetup() });
     if (process.env.NODE_ENV !== "production") {
       // Console hook for trying events: __airport({ event: "FUEL_EMERGENCY" }) / __airport({ weather: "FOG" })
-      (window as unknown as { __airport: (m: Omit<Extract<ToWorker, { type: "debug" }>, "type">) => void }).__airport = (m) =>
-        post({ type: "debug", ...m });
+      (window as unknown as { __airport: GameState["inject"] }).__airport = (m) => post({ type: "inject", ...m });
     }
     return () => {
       w.terminate();
       if (worker === w) worker = null;
     };
   },
+  start: (setup) => {
+    set({ ...FRESH, screen: "game", setup });
+    post({ type: "init", session: ++session, setup });
+  },
+  restart: () => {
+    const setup = get().setup;
+    if (setup) get().start({ ...setup, seed: newSeed() });
+  },
+  returnToMenu: () => {
+    set({ ...FRESH, screen: "menu", setup: null });
+    post({ type: "init", session: ++session, setup: attractSetup() });
+  },
+  openMenu: () => {
+    if (get().screen !== "game" || get().snapshot?.session.result) return;
+    set({ menuOpen: true, selectedId: null });
+    post({ type: "setPaused", value: true });
+  },
+  closeMenu: () => {
+    set({ menuOpen: false });
+    post({ type: "setPaused", value: false });
+  },
+  setAutopilot: (value) => post({ type: "setAutopilot", value }),
+  inject: (m) => post({ type: "inject", ...m }),
   send: (command) => post({ type: "command", command }),
   setTimeScale: (value) => {
     post({ type: "setTimeScale", value });
     if (get().snapshot?.paused) post({ type: "setPaused", value: false });
   },
-  togglePause: () => post({ type: "setPaused", value: !get().snapshot?.paused }),
+  togglePause: () => {
+    if (!get().menuOpen) post({ type: "setPaused", value: !get().snapshot?.paused });
+  },
   select: (id) => set((s) => ({ selectedId: id, camera: id === null && s.camera === "follow" ? "airport" : s.camera })),
   setCamera: (camera) => set({ camera }),
   toggleRadar: () => set((s) => ({ radarExpanded: !s.radarExpanded })),

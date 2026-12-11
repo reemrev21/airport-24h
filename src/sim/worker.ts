@@ -4,11 +4,13 @@
  * cadence. Only new events are sent with each snapshot.
  */
 import { Simulation } from "./engine";
+import { sessionOptions } from "./modes";
 import { SNAPSHOT_INTERVAL_MS, type FromWorker, type ToWorker } from "./protocol";
 
 declare const self: DedicatedWorkerGlobalScope;
 
 let sim: Simulation | null = null;
+let session = 0;
 let lastEventId = 0;
 let last = performance.now();
 let timer: ReturnType<typeof setInterval> | null = null;
@@ -25,14 +27,16 @@ function tick(): void {
   const snapshot = sim.snapshot(lastEventId);
   const lastEvent = snapshot.events.at(-1);
   if (lastEvent) lastEventId = lastEvent.id;
-  post({ type: "snapshot", snapshot });
+  post({ type: "snapshot", session, snapshot });
 }
 
 self.onmessage = (e: MessageEvent<ToWorker>) => {
   const msg = e.data;
   switch (msg.type) {
     case "init":
-      sim = new Simulation({ seed: msg.seed, randomEvents: true });
+      session = msg.session;
+      sim = new Simulation(sessionOptions(msg.setup));
+      if (msg.timeScale) sim.timeScale = msg.timeScale;
       lastEventId = 0;
       last = performance.now();
       if (timer) clearInterval(timer);
@@ -41,22 +45,28 @@ self.onmessage = (e: MessageEvent<ToWorker>) => {
       break;
     case "command":
       if (sim) {
-        post({ type: "commandResult", command: msg.command, result: sim.command(msg.command) });
+        post({ type: "commandResult", session, command: msg.command, result: sim.command(msg.command) });
         tick();
       }
       break;
     case "setTimeScale":
       if (sim) sim.timeScale = msg.value;
       break;
-    case "debug":
-      if (sim) {
+    case "setAutopilot":
+      if (sim) sim.setAutopilot(msg.value);
+      tick();
+      break;
+    case "inject":
+      if (sim && !sim.ended) {
         if (msg.weather) sim.setWeather(msg.weather);
-        if (msg.event) sim.triggerEvent(msg.event);
+        if (msg.event && !sim.triggerEvent(msg.event)) {
+          post({ type: "notice", session, message: "지금은 일으킬 수 없습니다 — 해당하는 항공기나 조건이 없습니다." });
+        }
         tick();
       }
       break;
     case "setPaused":
-      if (sim) sim.paused = msg.value;
+      if (sim && !sim.ended) sim.paused = msg.value;
       tick();
       break;
   }
