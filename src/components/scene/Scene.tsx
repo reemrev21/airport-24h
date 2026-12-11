@@ -3,6 +3,7 @@ import { Canvas } from "@react-three/fiber";
 import { Suspense } from "react";
 import { AirportModel } from "./AirportModel";
 import { CameraRig } from "./CameraRig";
+import { Effects } from "./Effects";
 import { Environment } from "./Environment";
 import { GroundVehicles } from "./GroundVehicles";
 import { SoundStage } from "./SoundStage";
@@ -25,6 +26,7 @@ export default function Scene() {
       <CameraRig />
       <LabelProjector />
       <SoundStage />
+      <Effects />
     </Canvas>
   );
 }

@@ -2,6 +2,7 @@
 import { useShallow } from "zustand/react/shallow";
 import { clock, simClock, weatherLine } from "@/client/format";
 import { useSoundSettings } from "@/client/audio/settings";
+import { QUALITY_LABEL, effectiveQuality, useGraphics } from "@/client/graphics";
 import { useGame } from "@/client/store";
 
 const SPEEDS = [1, 2, 4, 8] as const;
@@ -26,6 +27,8 @@ export function TopBar() {
   const sound = useSoundSettings(useShallow((st) => ({ enabled: st.enabled, radio: st.radio })));
   const toggleSound = useSoundSettings((st) => st.toggle);
   const toggleRadio = useSoundSettings((st) => st.toggleRadio);
+  const graphics = useGraphics(useShallow((st) => ({ choice: st.choice, level: effectiveQuality(st) })));
+  const cycleGraphics = useGraphics((st) => st.cycle);
   const st = s.stats;
   const onTime = st && st.completedMovements > 0 ? Math.round((st.onTimeMovements / st.completedMovements) * 100) : null;
   const incidents = st ? st.collisions + st.runwayIncursions + st.separationLosses + st.emergencyFailures : 0;
@@ -100,7 +103,7 @@ export function TopBar() {
         ))}
       </div>
 
-      <div className="speed" role="group" aria-label="소리">
+      <div className="speed" role="group" aria-label="소리·화질">
         <button
           type="button"
           className={sound.enabled ? "on" : ""}
@@ -119,6 +122,17 @@ export function TopBar() {
           title="관제사·조종사 무전 음성"
         >
           교신
+        </button>
+        <button
+          type="button"
+          onClick={cycleGraphics}
+          title={
+            graphics.choice === "auto"
+              ? `화질 자동: 지금 ${QUALITY_LABEL[graphics.level]}. 누르면 높음으로 고정`
+              : "화질: 자동 → 높음 → 보통 → 낮음"
+          }
+        >
+          화질 {QUALITY_LABEL[graphics.choice]}
         </button>
       </div>
     </header>

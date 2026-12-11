@@ -2,6 +2,7 @@
 import dynamic from "next/dynamic";
 import { useEffect } from "react";
 import { useSoundSystem } from "@/client/audio/useSoundSystem";
+import { useGraphics } from "@/client/graphics";
 import { useGame } from "@/client/store";
 import { AircraftTags } from "./scene/AircraftTags";
 import { AircraftPanel } from "./ui/AircraftPanel";
@@ -23,6 +24,7 @@ export function GameShell() {
   useSoundSystem();
 
   useEffect(() => connect(Math.floor(Math.random() * 1e9)), [connect]);
+  useEffect(() => useGraphics.getState().load(), []);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {

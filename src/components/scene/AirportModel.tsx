@@ -7,7 +7,7 @@
 import { Suspense, useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { ControlTower, JetBridges, Terminal } from "./Buildings";
-import { SURFACES } from "./materials";
+import { LAMPS, SURFACES } from "./materials";
 import { STATION, STATION_ROAD } from "@/client/airsideOps";
 import { useGame } from "@/client/store";
 import { GATES, RUNWAY, buildAirportGraph, drawableEdges } from "@/sim/airport";
@@ -52,14 +52,12 @@ function Flat({
 function Boxes({
   items,
   color,
-  emissive,
   material,
   castShadow = false,
 }: {
   items: Array<{ p: [number, number, number]; s: [number, number, number]; r?: number; c?: string }>;
   color?: string;
-  emissive?: string;
-  /** Shared material in place of `color`/`emissive`. */
+  /** Shared material in place of `color`. */
   material?: THREE.Material;
   castShadow?: boolean;
 }) {
@@ -88,12 +86,7 @@ function Boxes({
     >
       <boxGeometry />
       {!material && (
-        <meshStandardMaterial
-          color={items.some((i) => i.c) ? "#ffffff" : color}
-          emissive={emissive ?? "#000000"}
-          emissiveIntensity={emissive ? 1.5 : 0}
-          roughness={0.8}
-        />
+        <meshStandardMaterial color={items.some((i) => i.c) ? "#ffffff" : color} roughness={0.8} />
       )}
     </instancedMesh>
   );
@@ -181,8 +174,8 @@ function Runway() {
       <Flat x={0} y={0} w={length + 120} d={RUNWAY.width + 14} h={0.1} material={SURFACES.shoulder.material} />
       <Flat x={0} y={0} w={length} d={RUNWAY.width} material={SURFACES.runway.material} />
       <Boxes items={marks} color={MARK_WHITE} />
-      <Boxes items={edgeLights} color="#fff6dc" emissive="#fff1c4" />
-      <Boxes key={runway} items={endLights} color="#fff6dc" emissive="#fff1c4" />
+      <Boxes items={edgeLights} material={LAMPS.runway.material} />
+      <Boxes key={runway} items={endLights} material={LAMPS.approach.material} />
       <RunwayNumber text="09" x={RUNWAY.thresholdX + 75} rot={-Math.PI / 2} />
       <RunwayNumber text="27" x={RUNWAY.endX - 75} rot={Math.PI / 2} />
     </group>
@@ -206,7 +199,7 @@ function Taxiways() {
   }, [graph]);
 
   const edgeLights = useMemo(() => {
-    const out: Array<{ p: [number, number, number]; s: [number, number, number]; c: string }> = [];
+    const out: Array<{ p: [number, number, number]; s: [number, number, number] }> = [];
     for (const [[ax, ay], [bx, by]] of drawableEdges()) {
       const len = Math.hypot(bx - ax, by - ay);
       const nx = -(by - ay) / len;
@@ -215,8 +208,8 @@ function Taxiways() {
         const x = ax + ((bx - ax) * d) / len;
         const y = ay + ((by - ay) * d) / len;
         if (Math.abs(y) < 60) continue;
-        out.push({ p: [x + nx * 13, 0.45, -(y + ny * 13)], s: [0.6, 0.6, 0.6], c: "#4f8cff" });
-        out.push({ p: [x - nx * 13, 0.45, -(y - ny * 13)], s: [0.6, 0.6, 0.6], c: "#4f8cff" });
+        out.push({ p: [x + nx * 13, 0.45, -(y + ny * 13)], s: [0.6, 0.6, 0.6] });
+        out.push({ p: [x - nx * 13, 0.45, -(y - ny * 13)], s: [0.6, 0.6, 0.6] });
       }
     }
     return out;
@@ -241,7 +234,7 @@ function Taxiways() {
       ))}
       <Boxes items={centre} color={MARK_YELLOW} />
       <Boxes items={holdBars} color={MARK_YELLOW} />
-      <Boxes items={edgeLights} color="#4f8cff" emissive="#3a6dff" />
+      <Boxes items={edgeLights} material={LAMPS.taxi.material} />
     </group>
   );
 }

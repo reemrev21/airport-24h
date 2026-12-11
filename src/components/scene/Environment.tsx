@@ -13,7 +13,7 @@ import { sound } from "@/client/audio/soundSystem";
 import { useGame } from "@/client/store";
 import type { WeatherKind } from "@/sim/types";
 import { SNOW_BUILDUP, SNOW_MELT } from "@/sim/constants";
-import { NAV_LIGHTS, applySnow, terminalGlass, towerGlass } from "./materials";
+import { NAV_LIGHTS, applySnow, sceneLight, setLampLevel, terminalGlass, towerGlass } from "./materials";
 
 /** Sunrise and sunset, game hours. */
 const SUNRISE = 5;
@@ -22,6 +22,8 @@ const MAX_ELEVATION = (62 * Math.PI) / 180;
 
 const CLOUD: Record<WeatherKind, number> = { CLEAR: 0, CLOUDY: 0.55, RAIN: 0.85, FOG: 0.92, STORM: 1, SNOW: 0.8 };
 const RAIN: Record<WeatherKind, number> = { CLEAR: 0, CLOUDY: 0, RAIN: 0.55, FOG: 0, STORM: 1, SNOW: 0 };
+/** How far airfield lighting is turned up for the weather, 0..1 (night is full). */
+const MURK: Record<WeatherKind, number> = { CLEAR: 0, CLOUDY: 0.1, RAIN: 0.5, FOG: 1, STORM: 0.7, SNOW: 0.7 };
 
 function fogFar(kind: WeatherKind, visibility: number): number {
   switch (kind) {
@@ -189,7 +191,7 @@ export function Environment() {
   const snow = useRef(0);
   /** Snow lying on grass and pavement; the runway's own cover comes from the sim. */
   const cover = useRef({ ground: -1, simTime: 0 });
-  const blend = useRef({ cloud: -1, far: 60000, flash: 0, beacon: 0 });
+  const blend = useRef({ cloud: -1, far: 60000, flash: 0, beacon: 0, murk: 0 });
   const tmp = useMemo(() => ({ dir: new THREE.Vector3(), fog: new THREE.Color(), c: new THREE.Color() }), []);
 
   useFrame(({ camera }, rawDt) => {
@@ -205,6 +207,7 @@ export function Environment() {
     b.cloud += (CLOUD[kind] - b.cloud) * k;
     rain.current += (RAIN[kind] - rain.current) * k;
     snow.current += ((kind === "SNOW" ? 1 : 0) - snow.current) * k;
+    b.murk += (MURK[kind] - b.murk) * k;
 
     // Lying snow builds and melts at the sim's rates.
     const c = cover.current;
@@ -290,6 +293,12 @@ export function Environment() {
       starsGroup.current.position.copy(camera.position);
       starsGroup.current.visible = night > 0.6 && b.cloud < 0.4;
     }
+
+    // Lamps: their plain colour by day, well past white (so they bloom) at night or in murk.
+    const lampLevel = 0.9 + 2.6 * Math.max(night, b.murk);
+    setLampLevel(sceneLight.hdr ? lampLevel : Math.min(lampLevel, 1.4));
+    sceneLight.night = night;
+    sceneLight.flash = b.flash;
 
     terminalGlass.emissiveIntensity = 0.9 * night;
     towerGlass.emissiveIntensity = 0.25 * night;
