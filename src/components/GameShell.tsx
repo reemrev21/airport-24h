@@ -1,6 +1,7 @@
 "use client";
 import dynamic from "next/dynamic";
 import { useEffect } from "react";
+import { useSoundSystem } from "@/client/audio/useSoundSystem";
 import { useGame } from "@/client/store";
 import { AircraftTags } from "./scene/AircraftTags";
 import { AircraftPanel } from "./ui/AircraftPanel";
@@ -19,6 +20,7 @@ const Scene = dynamic(() => import("./scene/Scene"), {
 export function GameShell() {
   const connect = useGame((s) => s.connect);
   const ready = useGame((s) => s.snapshot !== null);
+  useSoundSystem();
 
   useEffect(() => connect(Math.floor(Math.random() * 1e9)), [connect]);
 

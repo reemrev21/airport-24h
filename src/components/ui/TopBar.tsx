@@ -1,6 +1,7 @@
 "use client";
 import { useShallow } from "zustand/react/shallow";
 import { clock, simClock, weatherLine } from "@/client/format";
+import { useSoundSettings } from "@/client/audio/settings";
 import { useGame } from "@/client/store";
 
 const SPEEDS = [1, 2, 4, 8] as const;
@@ -22,6 +23,9 @@ export function TopBar() {
   );
   const setTimeScale = useGame((st) => st.setTimeScale);
   const togglePause = useGame((st) => st.togglePause);
+  const sound = useSoundSettings(useShallow((st) => ({ enabled: st.enabled, radio: st.radio })));
+  const toggleSound = useSoundSettings((st) => st.toggle);
+  const toggleRadio = useSoundSettings((st) => st.toggleRadio);
   const st = s.stats;
   const onTime = st && st.completedMovements > 0 ? Math.round((st.onTimeMovements / st.completedMovements) * 100) : null;
   const incidents = st ? st.collisions + st.runwayIncursions + st.separationLosses + st.emergencyFailures : 0;
@@ -94,6 +98,28 @@ export function TopBar() {
             ×{v}
           </button>
         ))}
+      </div>
+
+      <div className="speed" role="group" aria-label="소리">
+        <button
+          type="button"
+          className={sound.enabled ? "on" : ""}
+          aria-pressed={sound.enabled}
+          onClick={toggleSound}
+          title="엔진음·환경음·교신 전체"
+        >
+          소리
+        </button>
+        <button
+          type="button"
+          className={sound.enabled && sound.radio ? "on" : ""}
+          aria-pressed={sound.radio}
+          disabled={!sound.enabled}
+          onClick={toggleRadio}
+          title="관제사·조종사 무전 음성"
+        >
+          교신
+        </button>
       </div>
     </header>
   );

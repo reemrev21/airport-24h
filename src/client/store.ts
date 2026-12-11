@@ -21,6 +21,8 @@ interface GameState {
   camera: CameraMode;
   radarExpanded: boolean;
   toast: Toast | null;
+  /** Last command the simulation accepted (drives the radio readback). */
+  ack: { seq: number; command: Command } | null;
   connect: (seed: number) => () => void;
   send: (command: Command) => void;
   setTimeScale: (value: number) => void;
@@ -32,6 +34,7 @@ interface GameState {
 
 let worker: Worker | null = null;
 let toastSeq = 0;
+let ackSeq = 0;
 
 function post(msg: ToWorker): void {
   worker?.postMessage(msg);
@@ -47,6 +50,7 @@ export const useGame = create<GameState>((set, get) => ({
   camera: "airport",
   radarExpanded: false,
   toast: null,
+  ack: null,
 
   connect: (seed) => {
     const w = new Worker(new URL("../sim/worker.ts", import.meta.url), { type: "module" });
@@ -66,7 +70,9 @@ export const useGame = create<GameState>((set, get) => ({
           events: merged,
           selectedId: stillThere ? selectedId : null,
         });
-      } else if (!msg.result.ok) {
+      } else if (msg.result.ok) {
+        set({ ack: { seq: ++ackSeq, command: msg.command } });
+      } else {
         set({ toast: { id: ++toastSeq, message: msg.result.reason ?? "지시를 수행할 수 없습니다" } });
       }
     };

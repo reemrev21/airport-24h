@@ -5,6 +5,7 @@ import { AirportModel } from "./AirportModel";
 import { CameraRig } from "./CameraRig";
 import { Environment } from "./Environment";
 import { GroundVehicles } from "./GroundVehicles";
+import { SoundStage } from "./SoundStage";
 import { LabelProjector, Traffic } from "./Traffic";
 
 export default function Scene() {
@@ -23,6 +24,7 @@ export default function Scene() {
       </Suspense>
       <CameraRig />
       <LabelProjector />
+      <SoundStage />
     </Canvas>
   );
 }

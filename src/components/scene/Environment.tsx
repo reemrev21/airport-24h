@@ -9,6 +9,7 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { useMemo, useRef } from "react";
 import * as THREE from "three";
 import type { Sky as SkyImpl } from "three-stdlib";
+import { sound } from "@/client/audio/soundSystem";
 import { useGame } from "@/client/store";
 import type { WeatherKind } from "@/sim/types";
 import { SNOW_BUILDUP, SNOW_MELT } from "@/sim/constants";
@@ -231,7 +232,10 @@ export function Environment() {
     const night = 1 - day;
 
     // Lightning in thunderstorms.
-    if (kind === "STORM" && Math.random() < dt * 0.25) b.flash = 1;
+    if (kind === "STORM" && Math.random() < dt * 0.25) {
+      b.flash = 1;
+      sound.thunder();
+    }
     b.flash = Math.max(0, b.flash - dt * 5);
 
     if (sky.current) {
