@@ -211,6 +211,10 @@ h2 {
   color: #ff8a8f;
 }
 
+.metric-runway.changing dd {
+  color: #f0c36a;
+}
+
 .metric-runway.closed dd {
   color: #fff;
   background: var(--sign-red);

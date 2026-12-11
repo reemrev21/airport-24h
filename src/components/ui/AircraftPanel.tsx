@@ -34,6 +34,8 @@ export function AircraftPanel() {
   const gates = useGame((s) => s.snapshot?.gates ?? NO_GATES);
   const now = useGame((s) => s.snapshot?.time ?? 0);
   const closure = useGame((s) => s.snapshot?.runwayClosure ?? null);
+  const runway = useGame((s) => s.snapshot?.runway ?? "09");
+  const runwayChange = useGame((s) => s.snapshot?.runwayChange ?? null);
   const send = useGame((s) => s.send);
   const select = useGame((s) => s.select);
   const camera = useGame((s) => s.camera);
@@ -56,8 +58,11 @@ export function AircraftPanel() {
   const commands = a.available.filter((c): c is Exclude<CommandType, "ASSIGN_GATE"> => c !== "ASSIGN_GATE");
   const canGate = a.available.includes("ASSIGN_GATE");
   const perf = AIRCRAFT_TYPES[a.type];
-  const closureNote =
-    closure !== null && ["APPROACH", "HOLDING", "GO_AROUND", "HOLD_SHORT", "AWAITING_TAXI", "TAXI_OUT"].includes(a.phase);
+  const waitsForRunway = ["APPROACH", "HOLDING", "GO_AROUND", "HOLD_SHORT", "AWAITING_TAXI", "TAXI_OUT"].includes(a.phase);
+  const closureNote = closure !== null && waitsForRunway;
+  const changeNote = !closureNote && runwayChange !== null && waitsForRunway;
+  const closureWork =
+    closure?.kind === "SNOW_REMOVAL" ? "제설하고" : closure?.kind === "BIRD_STRIKE" ? "잔해를 치우고" : "점검하고";
 
   return (
     <aside className="panel" aria-label={`${a.callsign} 정보`}>
@@ -119,18 +124,26 @@ export function AircraftPanel() {
 
       {a.emergency && (
         <p className="panel-emergency" role="alert">
-          <b>MAYDAY · 연료 비상</b>
-          {a.emergency.overdue
+          <b>MAYDAY · {a.emergency.kind === "FUEL" ? "연료 비상" : "엔진 고장"}</b>
+          {a.emergency.inspectUntil !== null
+            ? `활주로에 정지해 소방대가 점검 중입니다. ${simClock(a.emergency.inspectUntil)}에 끝납니다.`
+            : a.emergency.overdue
             ? "제한 시간을 넘겼습니다. 즉시 착륙시키세요."
             : `${simClock(a.emergency.deadline)}까지 착륙해야 합니다 (남은 ${Math.max(0, gameMinutes(a.emergency.deadline - now))}분). 다른 항공기보다 먼저 착륙 허가를 주세요.`}
         </p>
       )}
       {closureNote && (
         <p className="panel-hint panel-hint-warn">
-          {closure.reason}로 활주로 09를 점검 중입니다. {simClock(closure.until)}에 다시 열립니다.
+          {closure.reason} — 활주로 {runway}를 {closureWork} 있습니다. {simClock(closure.until)}에 다시 열립니다.
         </p>
       )}
-      {!closureNote && HINT[a.phase] && <p className="panel-hint">{HINT[a.phase]}</p>}
+      {changeNote && (
+        <p className="panel-hint panel-hint-warn">
+          배풍이 강해 활주로 {runwayChange}(으)로 바꾸는 중입니다. 착륙·이륙 중인 항공기가 모두 빠지면 전환되고, 그때 새
+          방향으로 허가를 줄 수 있습니다.
+        </p>
+      )}
+      {!closureNote && !changeNote && HINT[a.phase] && <p className="panel-hint">{HINT[a.phase]}</p>}
       {a.trafficHold && <p className="panel-hint">앞쪽 교통 때문에 정지해 있습니다. 앞 항공기가 움직이면 자동으로 이어갑니다.</p>}
 
       {commands.length > 0 && (
@@ -142,7 +155,7 @@ export function AircraftPanel() {
               className={STOP_COMMANDS.has(c) ? "sign sign-stop" : "sign sign-go"}
               onClick={() => send({ type: c, aircraftId: a.id })}
             >
-              {COMMAND_LABEL[c]}
+              {c === "TAXI_TO_RUNWAY" ? `${COMMAND_LABEL[c]} ${runway}` : COMMAND_LABEL[c]}
             </button>
           ))}
         </div>

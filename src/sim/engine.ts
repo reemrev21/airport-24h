@@ -11,13 +11,11 @@ import {
   APPROACH,
   ARRIVAL_SPAWN_DISTANCE,
   DEPARTURE_HANDOFF_RADIUS,
-  EXITS,
   GATE_IDS,
   GATES,
-  HOLD_SHORT_NODE,
-  LINE_UP_NODE,
   RUNWAY,
-  WAIT_NODE,
+  RUNWAYS,
+  type RunwayOps,
   buildAirportGraph,
   isOnRunway,
 } from "./airport";
@@ -25,8 +23,11 @@ import {
   AIRCRAFT_TYPES,
   AIR_SEP_HORIZONTAL,
   AIR_SEP_VERTICAL,
+  ARFF_INSPECTION,
   CLOCK_FACTOR,
+  DEICE_TIME,
   DESCENT_RATE,
+  ENGINE_FAILURE_WINDOW,
   EVENT_INTERVAL,
   FUEL_EMERGENCY_WINDOW,
   GLIDE_SLOPE,
@@ -34,9 +35,13 @@ import {
   GROUND_FOLLOW_DISTANCE,
   ON_TIME_TOLERANCE,
   PUSHBACK_SPEED,
+  RUNWAY_CHANGE_MIN,
   SCORE,
   SHORT_FINAL,
   SIM_STEP,
+  SNOW_BUILDUP,
+  SNOW_CLEARING_AT,
+  SNOW_MELT,
   START_CLOCK_MINUTES,
   TAXI_ACCEL,
   TAXI_DECEL,
@@ -58,7 +63,7 @@ import {
   wrapAngle,
 } from "./motion";
 import { Rng } from "./rng";
-import { generateSchedule, type ScheduledFlight } from "./schedule";
+import { APPROACH_DURATION, generateSchedule, makeFlight, type ScheduledFlight } from "./schedule";
 import type {
   AircraftPerformance,
   AircraftSnapshot,
@@ -71,6 +76,7 @@ import type {
   IncidentKind,
   Phase,
   RunwayClosure,
+  RunwayId,
   SimEvent,
   SimSnapshot,
   Stats,
@@ -79,15 +85,19 @@ import type {
   WeatherKind,
 } from "./types";
 import {
+  STRONG_WIND,
+  TAILWIND_LIMIT,
   WEATHER_LABEL,
   brakingFactor,
   finalRisk,
+  headwind,
   makeWeather,
   nextWeatherKind,
   takeoffFactor,
   taxiFactor,
   weatherDuration,
   weatherNotice,
+  windLabel,
 } from "./weather";
 
 interface Waypoint {
@@ -133,6 +143,12 @@ export interface Aircraft {
   emergency: Emergency | null;
   crashTimer: number;
   departureFix: { x: number; y: number };
+  /** Direction of the runway it took off from (+1 east, -1 west). */
+  climbDir: 1 | -1;
+  /** De-icing added to this turnaround, sim seconds (0 = none). */
+  deiceTime: number;
+  /** Bird strike: debris check due when it vacates the runway, then an airframe check at the gate. */
+  birdStrike: "RUNWAY" | "GATE" | null;
 }
 
 const TURNAROUND_PLAN: ReadonlyArray<{ key: TurnaroundTask["key"]; label: string; from: number; to: number }> = [
@@ -157,7 +173,29 @@ export interface SimulationOptions {
 }
 
 /** Operational events the engine can throw at the controller. */
-export type RandomEventKind = "FUEL_EMERGENCY" | "GATE_FAILURE" | "MAINTENANCE" | "RUNWAY_INSPECTION" | "ORIGIN_DELAY";
+export type RandomEventKind =
+  | "FUEL_EMERGENCY"
+  | "ENGINE_FAILURE"
+  | "GATE_FAILURE"
+  | "MAINTENANCE"
+  | "RUNWAY_INSPECTION"
+  | "BIRD_STRIKE"
+  | "STRONG_WIND"
+  | "ORIGIN_DELAY"
+  | "DIVERSION";
+
+/** Phases that keep a runway change from happening yet. */
+const BLOCKS_RUNWAY_CHANGE: ReadonlySet<Phase> = new Set([
+  "FINAL",
+  "LANDING",
+  "TAXI_IN",
+  "AWAITING_GATE",
+  "LINE_UP",
+  "TAKEOFF_ROLL",
+]);
+
+/** Clearances that use the runway. */
+const NEEDS_RUNWAY: ReadonlySet<CommandType> = new Set(["CLEAR_TO_LAND", "LINE_UP_AND_WAIT", "CLEARED_FOR_TAKEOFF"]);
 
 export interface CommandResult {
   ok: boolean;
@@ -165,7 +203,15 @@ export interface CommandResult {
 }
 
 export class Simulation {
-  readonly graph: TaxiGraph;
+  /** Taxi graph per direction of operations; `graph` is the one in use. */
+  private readonly graphs: Record<RunwayId, TaxiGraph>;
+  runway: RunwayId = "09";
+  /** Announced change of direction, waiting for the field to clear. */
+  runwayChange: { to: RunwayId; since: number } | null = null;
+  /** Snow cover on the runway, 0..1. */
+  runwaySnow = 0;
+  private snowClearRate = 0;
+  private diversionSeq = 0;
   time = 0;
   timeScale = 2;
   paused = false;
@@ -202,7 +248,7 @@ export class Simulation {
 
   constructor(options: SimulationOptions = {}) {
     const seed = options.seed ?? 24;
-    this.graph = buildAirportGraph();
+    this.graphs = { "09": buildAirportGraph("09"), "27": buildAirportGraph("27") };
     this.rng = new Rng(seed ^ 0x9e3779b9);
     this.schedule = (options.schedule ?? generateSchedule(seed)).map((f) => ({ ...f }));
     this.eventRng = new Rng(seed ^ 0x5bd1e995);
@@ -214,6 +260,25 @@ export class Simulation {
     }
     this.spawnDue();
     this.log("info", `공항 운영을 시작합니다. 사용 활주로 09, ${WEATHER_LABEL[this.weather.kind]}.`, []);
+  }
+
+  get graph(): TaxiGraph {
+    return this.graphs[this.runway];
+  }
+
+  /** Operations data of the runway in use. */
+  get rw(): RunwayOps {
+    return RUNWAYS[this.runway];
+  }
+
+  /** World x → position along the runway in use (09 frame). */
+  private u(x: number): number {
+    return this.rw.dir * x;
+  }
+
+  /** Position along the runway in use (09 frame) → world x. */
+  private wx(u: number): number {
+    return this.rw.dir * u;
   }
 
   // ── Public API ────────────────────────────────────────────────────────────
@@ -238,7 +303,7 @@ export class Simulation {
 
   step(dt: number): void {
     this.time += dt;
-    this.updateEnvironment();
+    this.updateEnvironment(dt);
     this.spawnDue();
     for (const ac of this.aircraft.values()) this.updateAircraft(ac, dt);
     this.updateTrafficHolds();
@@ -273,7 +338,7 @@ export class Simulation {
       case "CLEAR_TO_LAND":
         ac.clearedToLand = true;
         if (ac.phase === "HOLDING") ac.phase = "APPROACH";
-        this.log("info", `${ac.callsign}, runway 09 cleared to land.`, [ac.id]);
+        this.log("info", `${ac.callsign}, runway ${this.runway} cleared to land.`, [ac.id]);
         return { ok: true };
       case "HOLD":
         this.enterHold(ac);
@@ -301,25 +366,25 @@ export class Simulation {
       }
       case "TAXI_TO_RUNWAY": {
         const from = GATES[ac.gate ?? "G1"].laneNode;
-        const path = this.graph.findPath(from, HOLD_SHORT_NODE);
+        const path = this.graph.findPath(from, this.rw.holdShort);
         if (!path) return { ok: false, reason: "경로 없음" };
         ac.route = path.slice(1);
         ac.phase = "TAXI_OUT";
-        this.log("info", `${ac.callsign}, taxi to holding point runway 09.`, [ac.id]);
+        this.log("info", `${ac.callsign}, taxi to holding point runway ${this.runway}.`, [ac.id]);
         return { ok: true };
       }
       case "LINE_UP_AND_WAIT":
-        ac.route = this.graph.findPath(HOLD_SHORT_NODE, LINE_UP_NODE)!.slice(1);
+        ac.route = this.graph.findPath(this.rw.holdShort, this.rw.lineUp)!.slice(1);
         ac.phase = "LINE_UP";
-        this.log("info", `${ac.callsign}, runway 09 line up and wait.`, [ac.id]);
+        this.log("info", `${ac.callsign}, runway ${this.runway} line up and wait.`, [ac.id]);
         return { ok: true };
       case "CLEARED_FOR_TAKEOFF":
         ac.clearedTakeoff = true;
         if (ac.phase === "HOLD_SHORT") {
-          ac.route = this.graph.findPath(HOLD_SHORT_NODE, LINE_UP_NODE)!.slice(1);
+          ac.route = this.graph.findPath(this.rw.holdShort, this.rw.lineUp)!.slice(1);
           ac.phase = "LINE_UP";
         }
-        this.log("info", `${ac.callsign}, runway 09 cleared for takeoff.`, [ac.id]);
+        this.log("info", `${ac.callsign}, runway ${this.runway} cleared for takeoff.`, [ac.id]);
         return { ok: true };
     }
   }
@@ -358,9 +423,10 @@ export class Simulation {
         break;
     }
     if (canAssignGate.includes(ac.phase)) out.push("ASSIGN_GATE");
-    if (this.runwayClosure) {
-      const needsRunway: ReadonlySet<CommandType> = new Set(["CLEAR_TO_LAND", "LINE_UP_AND_WAIT", "CLEARED_FOR_TAKEOFF"]);
-      return out.filter((c) => !needsRunway.has(c));
+    if (this.runwayClosure || this.runwayChange) {
+      // While the field turns around, one already lined up may still go.
+      const lastOut = !this.runwayClosure && ac.phase === "LINE_UP";
+      return out.filter((c) => !NEEDS_RUNWAY.has(c) || (lastOut && c === "CLEARED_FOR_TAKEOFF"));
     }
     return out;
   }
@@ -370,7 +436,8 @@ export class Simulation {
     return this.list().filter(
       (ac) =>
         ac.phase !== "CRASHED" &&
-        ((ac.onGround && isOnRunway(ac.x, ac.y)) || (ac.phase === "CLIMB" && ac.x < RUNWAY.endX && ac.alt < 300)),
+        ((ac.onGround && isOnRunway(ac.x, ac.y)) ||
+          (ac.phase === "CLIMB" && ac.climbDir * ac.x < RUNWAY.endX && ac.alt < 300)),
     );
   }
 
@@ -395,6 +462,9 @@ export class Simulation {
       }),
       runwayOccupiedBy: occupants,
       runwayClosure: this.runwayClosure ? { ...this.runwayClosure } : null,
+      runway: this.runway,
+      runwayChange: this.runwayChange?.to ?? null,
+      runwaySnow: this.runwaySnow,
       weather: { ...this.weather },
       stats: { ...this.stats },
       events: this.events.filter((e) => e.id > sinceEventId),
@@ -466,9 +536,13 @@ export class Simulation {
       emergency: null,
       crashTimer: 0,
       departureFix: {
-        x: RUNWAY.endX + 7000,
+        // Beyond the handoff radius, so a departure is handed off before it reaches the fix.
+        x: RUNWAY.endX + 12000,
         y: this.rng.range(-5000, 5000),
       },
+      climbDir: 1,
+      deiceTime: 0,
+      birdStrike: null,
     };
 
     if (f.startGate) {
@@ -483,12 +557,14 @@ export class Simulation {
       ac.turnaroundElapsed = (f.startProgress ?? 0) * perf.turnaround;
       this.gateOwner.set(f.startGate, ac.id);
     } else {
-      const theta = this.rng.range(0.05, 1.1); // from the west / north-west, clear of the hold
-      ac.x = APPROACH.ifX - Math.cos(theta) * ARRIVAL_SPAWN_DISTANCE;
+      // From beyond the approach end and north of it, clear of the hold.
+      const theta = this.rng.range(0.05, 1.1);
+      const ifX = this.wx(APPROACH.ifX);
+      ac.x = ifX - this.rw.dir * Math.cos(theta) * ARRIVAL_SPAWN_DISTANCE;
       ac.y = Math.sin(theta) * ARRIVAL_SPAWN_DISTANCE;
       ac.alt = 1500;
       ac.speed = perf.vApproach + 15;
-      ac.heading = Math.atan2(-ac.y, APPROACH.ifX - ac.x);
+      ac.heading = Math.atan2(-ac.y, ifX - ac.x);
       this.log("info", `${ac.callsign} (${perf.code}, ${f.origin}발) 접근 관제 구역 진입.`, [ac.id]);
     }
     this.aircraft.set(ac.id, ac);
@@ -527,7 +603,7 @@ export class Simulation {
       case "TAXI_OUT":
         if (this.followRoute(ac, dt)) {
           ac.phase = "HOLD_SHORT";
-          this.log("info", `${ac.callsign}, 활주로 09 정지선 대기 중.`, [ac.id]);
+          this.log("info", `${ac.callsign}, 활주로 ${this.runway} 정지선 대기 중.`, [ac.id]);
         }
         return;
       case "LINE_UP":
@@ -547,34 +623,41 @@ export class Simulation {
 
   private updateApproach(ac: Aircraft, dt: number): void {
     // Vector toward a lead point on the extended centreline: intercepts the localizer.
-    const tx = clamp(ac.x + 3000, APPROACH.ifX, APPROACH.fafX);
-    steerTo(ac, tx, 0, dt);
-    speedTo(ac, ac.perf.vApproach + (ac.x < APPROACH.ifX - 3000 ? 15 : 0), dt);
+    const u = this.u(ac.x);
+    // On the far side after the runway was turned around: downwind south of the field, then in.
+    const outbound = Math.cos(ac.heading - this.rw.heading) < 0;
+    const downwind = u > RUNWAY.thresholdX || (outbound && u > APPROACH.fafX - 1500);
+    if (downwind) {
+      steerTo(ac, this.wx(APPROACH.fafX - 2500), APPROACH.hold.y, dt);
+    } else {
+      const tu = clamp(u + 3000, APPROACH.ifX, APPROACH.fafX);
+      steerTo(ac, this.wx(tu), 0, dt);
+    }
+    speedTo(ac, ac.perf.vApproach + (u < APPROACH.ifX - 3000 ? 15 : 0), dt);
     // Stay at holding level until clear of the holding area.
     const nearHold =
       ac.holdAlt !== null &&
-      dist2d(ac.x, ac.y, APPROACH.hold.x, APPROACH.hold.y) < APPROACH.hold.radius + 1200;
+      dist2d(ac.x, ac.y, this.wx(APPROACH.hold.x), APPROACH.hold.y) < APPROACH.hold.radius + 1200;
     if (!nearHold) ac.holdAlt = null;
     altitudeTo(ac, ac.holdAlt ?? APPROACH.ifAlt, dt, DESCENT_RATE);
     advance(ac, dt);
     ac.pitch = 0;
 
-    const aligned = Math.cos(ac.heading) > 0.3;
-    const inCorridor =
-      ac.x >= APPROACH.ifX - 1500 && ac.x <= RUNWAY.thresholdX - 2500 && Math.abs(ac.y) < 2500;
+    const aligned = Math.cos(ac.heading - this.rw.heading) > 0.3;
+    const inCorridor = u >= APPROACH.ifX - 1500 && u <= RUNWAY.thresholdX - 2500 && Math.abs(ac.y) < 2500;
     if (ac.clearedToLand && aligned && inCorridor) {
-      const d0 = RUNWAY.touchdownX - ac.x;
+      const d0 = RUNWAY.touchdownX - u;
       ac.final = { d0, e0: ac.y, a0: ac.alt };
       ac.phase = "FINAL";
       ac.finalRiskChecked = false;
       ac.holdAlt = null;
       return;
     }
-    if (ac.clearedToLand && ac.x > RUNWAY.thresholdX - 2500) {
+    if (ac.clearedToLand && !downwind && u > RUNWAY.thresholdX - 2500) {
       this.goAround(ac, "불안정 접근");
       return;
     }
-    if (!ac.clearedToLand && ac.x >= APPROACH.ifX - 800 && Math.abs(ac.y) < 3000) {
+    if (!ac.clearedToLand && u >= APPROACH.ifX - 800 && Math.abs(ac.y) < 3000) {
       this.enterHold(ac);
       this.log("warn", `${ac.callsign} 착륙 허가 없음 — 체공 대기 진입.`, [ac.id]);
     }
@@ -594,7 +677,8 @@ export class Simulation {
   }
 
   private updateHolding(ac: Aircraft, dt: number): void {
-    const { x: cx, y: cy, radius } = APPROACH.hold;
+    const { y: cy, radius } = APPROACH.hold;
+    const cx = this.wx(APPROACH.hold.x);
     const phi = Math.atan2(ac.y - cy, ac.x - cx);
     const lead = phi + 0.4; // counter-clockwise pursuit
     steerTo(ac, cx + Math.cos(lead) * radius, cy + Math.sin(lead) * radius, dt);
@@ -610,8 +694,8 @@ export class Simulation {
     const prevX = ac.x;
     const prevY = ac.y;
     const prevAlt = ac.alt;
-    ac.x += ac.speed * dt;
-    const d = Math.max(0, RUNWAY.touchdownX - ac.x);
+    ac.x += this.rw.dir * ac.speed * dt;
+    const d = Math.max(0, RUNWAY.touchdownX - this.u(ac.x));
     const k = f.d0 > 0 ? (d / f.d0) ** 2 : 0;
     ac.y = f.e0 * k;
     const glide = d * Math.tan(GLIDE_SLOPE);
@@ -630,16 +714,17 @@ export class Simulation {
       ]);
     }
 
-    const risk = finalRisk(this.weather.kind);
+    const risk = finalRisk(this.weather);
     if (risk && !ac.finalRiskChecked && ac.alt < risk.height) {
       ac.finalRiskChecked = true;
-      if (this.eventRng.next() < risk.chance) {
+      // An emergency lands whatever the weather.
+      if (!ac.emergency && this.eventRng.next() < risk.chance) {
         this.goAround(ac, risk.reason);
         return;
       }
     }
 
-    if (ac.x >= RUNWAY.touchdownX) this.touchdown(ac, others);
+    if (this.u(ac.x) >= RUNWAY.touchdownX) this.touchdown(ac, others);
   }
 
   private touchdown(ac: Aircraft, runwayOthers: Aircraft[]): void {
@@ -647,7 +732,7 @@ export class Simulation {
     ac.onGround = true;
     ac.alt = 0;
     ac.y = 0;
-    ac.heading = 0;
+    ac.heading = this.rw.heading;
     ac.pitch = 0;
     ac.verticalSpeed = 0;
     ac.final = null;
@@ -661,43 +746,79 @@ export class Simulation {
     }
     const delay = this.recordMovement(ac.flight.sta, this.time);
     this.log("info", `${ac.callsign} 착륙.${delay}`, [ac.id]);
+    ac.exitNode = null;
     if (ac.emergency) {
       if (!ac.emergency.overdue) {
         this.stats.score += SCORE.emergencyLanded;
         this.log("info", `${ac.callsign} 비상 착륙 완료 — 신속 처리 (+${SCORE.emergencyLanded}).`, [ac.id]);
       }
+      // An engine failure stops on the runway for the fire crews (updateLanding).
+      if (ac.emergency.kind === "ENGINE") return;
       ac.emergency = null;
     }
     this.chooseExit(ac);
   }
 
+  /** First exit ahead the aircraft can make at its current speed (else the last one). */
   private chooseExit(ac: Aircraft): void {
-    for (const exit of EXITS) {
-      const node = this.graph.node(exit.runwayNode);
-      const stopDist = (ac.speed ** 2 - exit.maxSpeed ** 2) / (2 * this.landingDecel(ac));
-      if (node.x - ac.x >= stopDist + 50 || exit === EXITS[EXITS.length - 1]) {
-        ac.exitNode = exit.runwayNode;
-        ac.exitSpeed = exit.maxSpeed;
-        return;
+    const exits = this.rw.exits;
+    const decel = this.landingDecel(ac);
+    let pick = exits[exits.length - 1]!;
+    for (const exit of exits) {
+      const ahead = this.u(this.graph.node(exit.runwayNode).x) - this.u(ac.x);
+      if (ahead <= 1) continue;
+      const stopDist = (ac.speed ** 2 - exit.maxSpeed ** 2) / (2 * decel);
+      if (ahead >= stopDist + 50) {
+        pick = exit;
+        break;
       }
     }
+    ac.exitNode = pick.runwayNode;
+    ac.exitSpeed = pick.maxSpeed;
   }
 
   private updateLanding(ac: Aircraft, dt: number): void {
-    const node = this.graph.node(ac.exitNode!);
-    const remaining = node.x - ac.x;
+    const dir = this.rw.dir;
+    if (!ac.exitNode) {
+      // Engine failure: brake to a stop on the runway and wait for the fire crews.
+      ac.speed = approach(ac.speed, 0, this.landingDecel(ac) * dt);
+      ac.x += dir * ac.speed * dt;
+      if (ac.speed > 0) return;
+      const e = ac.emergency;
+      if (e && e.kind === "ENGINE" && e.inspectUntil === null) {
+        e.inspectUntil = this.time + ARFF_INSPECTION;
+        this.log(
+          "warn",
+          `${ac.callsign} 활주로 정지 — 소방대 기체 점검 중. ${simClock(e.inspectUntil)}까지 활주로를 점유합니다.`,
+          [ac.id],
+        );
+      }
+      if (e && e.inspectUntil !== null && this.time < e.inspectUntil) return;
+      if (e) {
+        ac.emergency = null;
+        this.log("info", `${ac.callsign} 소방 점검 완료 — 이상 없음, 자력으로 활주로 이탈.`, [ac.id]);
+      }
+      this.chooseExit(ac);
+      return;
+    }
+    const node = this.graph.node(ac.exitNode);
+    const remaining = this.u(node.x) - this.u(ac.x);
     const decel = this.landingDecel(ac);
     const vMax = Math.sqrt(ac.exitSpeed ** 2 + 2 * decel * Math.max(0, remaining));
     ac.speed = Math.min(vMax, approach(ac.speed, ac.exitSpeed * 0.9, decel * dt));
     ac.speed = Math.max(ac.speed, 3);
-    ac.x += ac.speed * dt;
-    if (ac.x >= node.x) {
+    ac.x += dir * ac.speed * dt;
+    if (this.u(ac.x) >= this.u(node.x)) {
       ac.x = node.x;
-      const goal = ac.gate ? GATES[ac.gate].node : WAIT_NODE;
-      const path = this.graph.findPath(ac.exitNode!, goal)!;
+      const goal = ac.gate ? GATES[ac.gate].node : this.rw.wait;
+      const path = this.graph.findPath(ac.exitNode, goal)!;
       ac.route = path.slice(1);
       ac.phase = "TAXI_IN";
       ac.exitNode = null;
+      if (ac.birdStrike === "RUNWAY") {
+        ac.birdStrike = "GATE";
+        this.closeRunway("BIRD_STRIKE", "조류 충돌 잔해 수거", this.time + this.eventRng.range(60, 90));
+      }
     }
   }
 
@@ -706,9 +827,21 @@ export class Simulation {
       ac.phase = "TURNAROUND";
       ac.turnaroundElapsed = 0;
       ac.turnaroundTotal = ac.perf.turnaround;
+      ac.deiceTime = 0;
       ac.callsign = ac.flight.departureCallsign;
       ac.speed = 0;
       this.log("info", `${ac.flight.arrivalCallsign} ${ac.gate} 주기 완료 → 지상 조업 시작 (${ac.callsign}).`, [ac.id]);
+      if (ac.birdStrike === "GATE") {
+        ac.birdStrike = null;
+        ac.maintenanceDone = true;
+        const extra = Math.round(this.eventRng.range(50, 90));
+        ac.turnaroundTotal += extra;
+        this.log(
+          "warn",
+          `${ac.callsign} 조류 충돌 기체 점검 — 지상 조업 +${Math.round((extra * CLOCK_FACTOR) / 60)}분.`,
+          [ac.id],
+        );
+      }
     } else {
       ac.phase = "AWAITING_GATE";
       ac.speed = 0;
@@ -720,6 +853,15 @@ export class Simulation {
     ac.speed = 0;
     groundTurnToward(ac, Math.PI / 2, dt);
     ac.turnaroundElapsed += dt;
+    if (this.weather.kind === "SNOW" && ac.deiceTime === 0 && ac.turnaroundElapsed < ac.turnaroundTotal) {
+      ac.deiceTime = DEICE_TIME;
+      ac.turnaroundTotal += DEICE_TIME;
+      this.log(
+        "info",
+        `${ac.callsign} 강설 — 출발 전 제빙 작업 추가 (+${Math.round((DEICE_TIME * CLOCK_FACTOR) / 60)}분).`,
+        [ac.id],
+      );
+    }
     if (ac.turnaroundElapsed >= ac.turnaroundTotal) {
       ac.phase = "READY";
       this.log("info", `${ac.callsign} 지상 조업 완료 — 푸시백 요청.`, [ac.id]);
@@ -739,9 +881,11 @@ export class Simulation {
     ac.x = lane.x;
     ac.y = lane.y;
     ac.speed = 0;
-    turnToward(ac, Math.PI, dt, (25 * Math.PI) / 180);
-    if (Math.abs(wrapAngle(ac.heading - Math.PI)) < 0.01) {
-      ac.heading = Math.PI;
+    // Nose toward the runway in use along the one-way lane.
+    const facing = wrapAngle(this.rw.heading + Math.PI);
+    turnToward(ac, facing, dt, (25 * Math.PI) / 180);
+    if (Math.abs(wrapAngle(ac.heading - facing)) < 0.01) {
+      ac.heading = facing;
       ac.phase = "AWAITING_TAXI";
       this.releaseGate(ac);
       this.log("info", `${ac.callsign} 푸시백 완료 — 지상 이동 허가 대기.`, [ac.id]);
@@ -754,9 +898,9 @@ export class Simulation {
       return;
     }
     ac.speed = 0;
-    groundTurnToward(ac, 0, dt);
-    if (ac.clearedTakeoff && Math.abs(ac.heading) < 0.05) {
-      ac.heading = 0;
+    groundTurnToward(ac, this.rw.heading, dt);
+    if (ac.clearedTakeoff && Math.abs(wrapAngle(ac.heading - this.rw.heading)) < 0.05) {
+      ac.heading = this.rw.heading;
       ac.phase = "TAKEOFF_ROLL";
       const others = this.runwayOccupants().filter((o) => o !== ac);
       if (others.length > 0) {
@@ -767,11 +911,13 @@ export class Simulation {
 
   private updateTakeoffRoll(ac: Aircraft, dt: number): void {
     ac.speed += ac.perf.takeoffAccel * takeoffFactor(this.weather.kind) * dt;
-    ac.x += ac.speed * dt;
+    ac.x += this.rw.dir * ac.speed * dt;
     ac.y = approach(ac.y, 0, 2 * dt);
     if (ac.speed >= ac.perf.vRotate) {
       ac.phase = "CLIMB";
       ac.onGround = false;
+      ac.climbDir = this.rw.dir;
+      ac.departureFix.x = this.rw.dir * (RUNWAY.endX + 12000);
       ac.flight.atd = this.time;
       this.stats.departures++;
       this.log("info", `${ac.callsign} 이륙 → ${ac.flight.destination}.`, [ac.id]);
@@ -779,7 +925,7 @@ export class Simulation {
   }
 
   private updateClimb(ac: Aircraft, dt: number): void {
-    if (ac.x > RUNWAY.endX + 1500) steerTo(ac, ac.departureFix.x, ac.departureFix.y, dt);
+    if (ac.climbDir * ac.x > RUNWAY.endX + 1500) steerTo(ac, ac.departureFix.x, ac.departureFix.y, dt);
     speedTo(ac, ac.perf.vClimb, dt, 2);
     ac.verticalSpeed = approach(ac.verticalSpeed, ac.perf.climbRate, 4 * dt);
     ac.alt += ac.verticalSpeed * dt;
@@ -797,7 +943,7 @@ export class Simulation {
     ac.final = null;
     ac.shortFinalWarned = false;
     ac.finalRiskChecked = false;
-    ac.waypoints = APPROACH.missed.map((w) => ({ ...w }));
+    ac.waypoints = APPROACH.missed.map((w) => ({ x: this.wx(w.x), y: w.y, alt: w.alt }));
     this.log("warn", `${ac.callsign} 복행 (${reason}).`, [ac.id]);
   }
 
@@ -818,7 +964,7 @@ export class Simulation {
   // ── Environment & random events ───────────────────────────────────────────
 
   private landingDecel(ac: Aircraft): number {
-    return ac.perf.landingDecel * brakingFactor(this.weather.kind);
+    return ac.perf.landingDecel * brakingFactor(this.weather.kind, this.runwaySnow);
   }
 
   /** Forces a weather condition now (tests, scenarios). */
@@ -828,12 +974,22 @@ export class Simulation {
     if (this.randomEvents) this.nextWeatherAt = this.time + weatherDuration(this.eventRng, kind);
   }
 
-  private updateEnvironment(): void {
+  private updateEnvironment(dt: number): void {
     if (this.time >= this.nextWeatherAt) this.setWeather(nextWeatherKind(this.eventRng, this.weather.kind));
 
-    if (this.runwayClosure && this.time >= this.runwayClosure.until) {
+    this.updateSnow(dt);
+
+    const closure = this.runwayClosure;
+    if (closure && this.time >= closure.until) {
       this.runwayClosure = null;
-      this.log("info", "활주로 09 점검 완료 — 운영 재개.", []);
+      if (closure.kind === "SNOW_REMOVAL") this.runwaySnow = 0;
+      const done =
+        closure.kind === "SNOW_REMOVAL"
+          ? "제설 완료"
+          : closure.kind === "BIRD_STRIKE"
+            ? "잔해 수거 완료"
+            : "점검 완료";
+      this.log("info", `활주로 ${this.runway} ${done} — 운영 재개.`, []);
     }
     for (const [gate, until] of this.gateOutOfService) {
       if (this.time >= until) {
@@ -845,9 +1001,12 @@ export class Simulation {
       const e = ac.emergency;
       if (e && !e.overdue && !ac.onGround && this.time >= e.deadline) {
         e.overdue = true;
-        this.incident("EMERGENCY_DELAY", `${ac.callsign} 연료 비상 — 제한 시간 내 착륙 실패! 연료 고갈 위험.`, [ac]);
+        const what = e.kind === "FUEL" ? "연료 비상 — 제한 시간 내 착륙 실패! 연료 고갈 위험." : "엔진 고장 — 제한 시간 내 착륙 실패!";
+        this.incident("EMERGENCY_DELAY", `${ac.callsign} ${what}`, [ac]);
       }
     }
+
+    this.updateRunwayDirection();
 
     if (this.time >= this.nextEventAt) {
       const options = this.eventCandidates();
@@ -856,21 +1015,138 @@ export class Simulation {
     }
   }
 
+  /** Snow builds on the runway while it snows and melts after; deep snow closes it for clearing. */
+  private updateSnow(dt: number): void {
+    if (this.runwayClosure?.kind === "SNOW_REMOVAL") {
+      this.runwaySnow = Math.max(0, this.runwaySnow - this.snowClearRate * dt);
+      return;
+    }
+    if (this.weather.kind === "SNOW") this.runwaySnow = Math.min(1, this.runwaySnow + dt / SNOW_BUILDUP);
+    else this.runwaySnow = Math.max(0, this.runwaySnow - dt / SNOW_MELT);
+    if (this.runwaySnow >= SNOW_CLEARING_AT && this.runwayInspectionPossible()) {
+      const duration = this.eventRng.range(50, 80);
+      this.snowClearRate = this.runwaySnow / duration;
+      this.closeRunway("SNOW_REMOVAL", "활주로 적설", this.time + duration);
+    }
+  }
+
+  /** Closes the runway in use and sends approaching traffic around. */
+  private closeRunway(kind: RunwayClosure["kind"], reason: string, until: number): void {
+    this.runwayClosure = { kind, reason, until };
+    const work = kind === "SNOW_REMOVAL" ? "제설" : kind === "BIRD_STRIKE" ? "잔해 수거" : "점검";
+    this.log("alert", `${reason} — 활주로 ${this.runway} ${work}, ${simClock(until)}까지 폐쇄.`, []);
+    for (const ac of this.list()) {
+      if (ac.phase === "FINAL") this.goAround(ac, "활주로 폐쇄");
+      else if (ac.clearedToLand) {
+        ac.clearedToLand = false;
+        this.log("warn", `${ac.callsign}, 착륙 허가 취소 — 활주로 폐쇄.`, [ac.id]);
+      }
+    }
+  }
+
+  // ── Runway direction ──────────────────────────────────────────────────────
+
+  /** 09 unless its tailwind is over the limit. */
+  private preferredRunway(): RunwayId {
+    return headwind(this.weather, RUNWAYS["09"].course) >= -TAILWIND_LIMIT ? "09" : "27";
+  }
+
+  /**
+   * Announces a change of direction when the wind turns, holds new landings,
+   * and turns the field around once nothing is using the runway.
+   */
+  private updateRunwayDirection(): void {
+    const want = this.preferredRunway();
+    if (want === this.runway) {
+      if (this.runwayChange) {
+        this.runwayChange = null;
+        this.log("info", `바람이 잦아들었습니다 — 활주로 ${this.runway} 계속 사용.`, []);
+      }
+      return;
+    }
+    if (!this.runwayChange) {
+      this.runwayChange = { to: want, since: this.time };
+      this.log(
+        "alert",
+        `바람 ${windLabel(this.weather)} — 배풍 한계 초과. 활주로 ${want}(으)로 방향 전환을 준비합니다. 착륙·이륙 허가 보류.`,
+        [],
+      );
+      for (const ac of this.list()) {
+        if (ac.clearedToLand && ac.phase === "APPROACH") {
+          ac.clearedToLand = false;
+          this.log("warn", `${ac.callsign}, 착륙 허가 취소 — 사용 활주로 변경.`, [ac.id]);
+        }
+      }
+      return;
+    }
+    if (this.time - this.runwayChange.since < RUNWAY_CHANGE_MIN) return;
+    if (this.list().some((a) => BLOCKS_RUNWAY_CHANGE.has(a.phase))) return;
+    if (this.runwayOccupants().length > 0) return;
+
+    const next = RUNWAYS[want];
+    const graph = this.graphs[want];
+    const reroutes = new Map<Aircraft, string[]>();
+    for (const ac of this.list()) {
+      if (ac.phase !== "TAXI_OUT" && ac.phase !== "HOLD_SHORT") continue;
+      const route = this.rerouteFrom(graph, ac, next.holdShort);
+      if (!route) return;
+      reroutes.set(ac, route);
+    }
+
+    this.runway = want;
+    this.runwayChange = null;
+    for (const [ac, route] of reroutes) {
+      ac.route = route;
+      ac.phase = "TAXI_OUT";
+    }
+    this.log("alert", `사용 활주로 ${want}(으)로 변경 완료 — 접근·출발 방향이 바뀌었습니다.`, []);
+  }
+
+  /** Cheapest way to `goal` in `graph` from somewhere near the aircraft. */
+  private rerouteFrom(graph: TaxiGraph, ac: Aircraft, goal: string): string[] | null {
+    let best: string[] | null = null;
+    let bestCost = Infinity;
+    for (const node of graph.nodes.values()) {
+      const d = dist2d(ac.x, ac.y, node.x, node.y);
+      if (d > 400) continue;
+      const path = node.id === goal ? [goal] : graph.findPath(node.id, goal);
+      if (!path) continue;
+      let len = 0;
+      for (let i = 1; i < path.length; i++) {
+        const a = graph.node(path[i - 1]!);
+        const b = graph.node(path[i]!);
+        len += dist2d(a.x, a.y, b.x, b.y);
+      }
+      const cost = d * 1.5 + len;
+      if (cost < bestCost) {
+        bestCost = cost;
+        best = path;
+      }
+    }
+    return best;
+  }
+
+  // ── Random events ─────────────────────────────────────────────────────────
+
   private emergencyActive(): boolean {
-    return this.list().some((a) => a.emergency && !a.onGround);
+    return this.list().some((a) => a.emergency && (!a.onGround || a.phase === "LANDING"));
   }
 
   private eventCandidates(): Array<readonly [RandomEventKind, number]> {
     const out: Array<readonly [RandomEventKind, number]> = [];
-    if (this.fuelEmergencyCandidates().length > 0) out.push(["FUEL_EMERGENCY", 2]);
+    const emergencyPool = this.emergencyCandidates().length > 0;
+    if (emergencyPool) out.push(["FUEL_EMERGENCY", 1.5], ["ENGINE_FAILURE", 1]);
     if (this.freeGates().length > 0 && this.gateOutOfService.size === 0) out.push(["GATE_FAILURE", 1.5]);
     if (this.maintenanceCandidates().length > 0) out.push(["MAINTENANCE", 2]);
-    if (this.runwayInspectionPossible()) out.push(["RUNWAY_INSPECTION", 1.5]);
+    if (this.runwayInspectionPossible()) out.push(["RUNWAY_INSPECTION", 1]);
+    if (this.birdStrikeCandidates().length > 0) out.push(["BIRD_STRIKE", 1]);
+    if (this.strongWindPossible()) out.push(["STRONG_WIND", 0.8]);
     if (this.originDelayCandidates().length > 0) out.push(["ORIGIN_DELAY", 1]);
+    if (this.diversionPossible()) out.push(["DIVERSION", 0.7]);
     return out;
   }
 
-  private fuelEmergencyCandidates(): Aircraft[] {
+  private emergencyCandidates(): Aircraft[] {
     if (this.emergencyActive()) return [];
     return this.list().filter((a) => (a.phase === "APPROACH" || a.phase === "HOLDING") && !a.emergency);
   }
@@ -886,9 +1162,24 @@ export class Simulation {
   }
 
   private runwayInspectionPossible(): boolean {
-    if (this.runwayClosure || this.emergencyActive()) return false;
+    if (this.runwayClosure || this.runwayChange || this.emergencyActive()) return false;
     if (this.runwayOccupants().length > 0) return false;
     return !this.list().some((a) => a.phase === "LINE_UP" || a.phase === "TAKEOFF_ROLL" || a.phase === "LANDING");
+  }
+
+  /** An arrival low on final with nothing else unusual going on. */
+  private birdStrikeCandidates(): Aircraft[] {
+    if (this.runwayClosure || this.list().some((a) => a.birdStrike)) return [];
+    return this.list().filter((a) => a.phase === "FINAL" && !a.emergency && a.alt < 250);
+  }
+
+  private strongWindPossible(): boolean {
+    return (
+      this.runway === "09" &&
+      !this.runwayChange &&
+      (this.weather.kind === "CLEAR" || this.weather.kind === "CLOUDY") &&
+      this.list().some((a) => !a.onGround)
+    );
   }
 
   private originDelayCandidates(): ScheduledFlight[] {
@@ -897,22 +1188,37 @@ export class Simulation {
       .filter((f) => f.sta !== null && f.spawnTime - this.time > 20 && f.spawnTime - this.time < 600);
   }
 
+  private diversionPossible(): boolean {
+    return this.diversionSeq < 6 && this.time > 120 && this.list().filter((a) => !a.onGround).length < 5;
+  }
+
+  /** Puts flights back into spawn order after one was added or moved. */
+  private resortSchedule(): void {
+    const rest = this.schedule.splice(this.scheduleIndex);
+    rest.sort((a, b) => a.spawnTime - b.spawnTime);
+    this.schedule.push(...rest);
+  }
+
   /** Fires one operational event now. Returns false when nothing qualifies. */
   triggerEvent(kind: RandomEventKind): boolean {
     switch (kind) {
-      case "FUEL_EMERGENCY": {
-        const pool = this.fuelEmergencyCandidates();
+      case "FUEL_EMERGENCY":
+      case "ENGINE_FAILURE": {
+        const pool = this.emergencyCandidates();
         if (pool.length === 0) return false;
         const ac = this.eventRng.pick(pool);
+        const fuel = kind === "FUEL_EMERGENCY";
         ac.emergency = {
-          kind: "FUEL",
+          kind: fuel ? "FUEL" : "ENGINE",
           declaredAt: this.time,
-          deadline: this.time + FUEL_EMERGENCY_WINDOW,
+          deadline: this.time + (fuel ? FUEL_EMERGENCY_WINDOW : ENGINE_FAILURE_WINDOW),
           overdue: false,
+          inspectUntil: null,
         };
+        const what = fuel ? "연료 비상 선언" : "엔진 1기 고장 선언 — 소방대 출동 대기";
         this.log(
           "alert",
-          `MAYDAY — ${ac.callsign} 연료 비상 선언. ${simClock(ac.emergency.deadline)}까지 착륙시켜야 합니다.`,
+          `MAYDAY — ${ac.callsign} ${what}. ${simClock(ac.emergency.deadline)}까지 착륙시켜야 합니다.`,
           [ac.id],
         );
         return true;
@@ -944,17 +1250,31 @@ export class Simulation {
       }
       case "RUNWAY_INSPECTION": {
         if (!this.runwayInspectionPossible()) return false;
-        const reason = this.eventRng.next() < 0.6 ? "조류 충돌 신고" : "활주로 이물질(FOD) 신고";
-        const until = this.time + this.eventRng.range(60, 100);
-        this.runwayClosure = { reason, until };
-        this.log("alert", `${reason} — 활주로 09 점검, ${simClock(until)}까지 폐쇄.`, []);
-        for (const ac of this.list()) {
-          if (ac.phase === "FINAL") this.goAround(ac, "활주로 폐쇄");
-          else if (ac.clearedToLand) {
-            ac.clearedToLand = false;
-            this.log("warn", `${ac.callsign}, 착륙 허가 취소 — 활주로 폐쇄.`, [ac.id]);
-          }
-        }
+        const reason = this.eventRng.next() < 0.5 ? "활주로 주변 조류 떼 출현" : "활주로 이물질(FOD) 신고";
+        this.closeRunway("INSPECTION", reason, this.time + this.eventRng.range(60, 100));
+        return true;
+      }
+      case "BIRD_STRIKE": {
+        const pool = this.birdStrikeCandidates();
+        if (pool.length === 0) return false;
+        const ac = this.eventRng.pick(pool);
+        ac.birdStrike = "RUNWAY";
+        this.log(
+          "alert",
+          `${ac.callsign} 조류 충돌 보고 — 착륙 후 활주로 잔해 수거, 게이트에서 기체 점검이 필요합니다.`,
+          [ac.id],
+        );
+        return true;
+      }
+      case "STRONG_WIND": {
+        if (!this.strongWindPossible()) return false;
+        this.weather = {
+          ...this.weather,
+          windFrom: Math.round(this.eventRng.range(250, 290) / 10) * 10,
+          windSpeed: Math.round(this.eventRng.range(STRONG_WIND, 34)),
+        };
+        if (this.randomEvents) this.nextWeatherAt = Math.max(this.nextWeatherAt, this.time + 240);
+        this.log("warn", `강풍 주의보 — 서풍 ${windLabel(this.weather)}, 돌풍 동반.`, []);
         return true;
       }
       case "ORIGIN_DELAY": {
@@ -966,14 +1286,27 @@ export class Simulation {
         f.sta = before + extra;
         f.std += extra;
         f.spawnTime += extra;
-        const rest = this.schedule.splice(this.scheduleIndex);
-        rest.sort((a, b) => a.spawnTime - b.spawnTime);
-        this.schedule.push(...rest);
+        this.resortSchedule();
         this.log(
           "info",
           `${f.arrivalCallsign} 출발지(${f.origin}) 지연 — 도착 예정 ${simClock(before)} → ${simClock(f.sta)}.`,
           [],
         );
+        return true;
+      }
+      case "DIVERSION": {
+        if (!this.diversionPossible()) return false;
+        const count = this.eventRng.int(2, 3);
+        const names: string[] = [];
+        const used = new Set(this.schedule.flatMap((f) => [f.arrivalCallsign, f.departureCallsign]));
+        for (let i = 0; i < count; i++) {
+          const spawnTime = this.time + 15 + i * this.eventRng.range(35, 60);
+          const f = makeFlight(this.eventRng, used, 900 + ++this.diversionSeq, spawnTime + APPROACH_DURATION);
+          this.schedule.push(f);
+          names.push(f.arrivalCallsign);
+        }
+        this.resortSchedule();
+        this.log("warn", `인근 공항 기상 악화 — 회항기 ${count}편 추가 접수 (${names.join(", ")}).`, []);
         return true;
       }
     }
@@ -1092,7 +1425,7 @@ export class Simulation {
       return { ok: false, reason: `${gate} 사용 중 (${this.aircraft.get(owner)?.callsign ?? owner})` };
     }
     if (ac.phase === "TAXI_IN" || ac.phase === "AWAITING_GATE") {
-      const from = ac.phase === "AWAITING_GATE" ? WAIT_NODE : ac.route[0];
+      const from = ac.phase === "AWAITING_GATE" ? this.rw.wait : ac.route[0];
       if (!from) return { ok: false, reason: "경로 계산 불가" };
       const path = this.graph.findPath(from, GATES[gate].node);
       if (!path) return { ok: false, reason: `${gate}까지 경로 없음 (이미 지나침)` };
@@ -1204,14 +1537,24 @@ export class Simulation {
         route.push([n.x, n.y]);
       }
     }
-    const turnaround =
-      ac.phase === "TURNAROUND" || ac.phase === "READY"
-        ? TURNAROUND_PLAN.map((t) => ({
-            key: t.key,
-            label: t.label,
-            progress: clamp((ac.turnaroundElapsed / ac.turnaroundTotal - t.from) / (t.to - t.from), 0, 1),
-          }))
-        : null;
+    let turnaround: TurnaroundTask[] | null = null;
+    if (ac.phase === "TURNAROUND" || ac.phase === "READY") {
+      // Base services fill the time before de-icing, which comes last.
+      const base = ac.turnaroundTotal - ac.deiceTime;
+      const f = ac.turnaroundElapsed / base;
+      turnaround = TURNAROUND_PLAN.map((t) => ({
+        key: t.key,
+        label: t.label,
+        progress: clamp((f - t.from) / (t.to - t.from), 0, 1),
+      }));
+      if (ac.deiceTime > 0) {
+        turnaround.push({
+          key: "DEICE",
+          label: "제빙",
+          progress: clamp((ac.turnaroundElapsed - base) / ac.deiceTime, 0, 1),
+        });
+      }
+    }
     return {
       id: ac.id,
       callsign: ac.callsign,

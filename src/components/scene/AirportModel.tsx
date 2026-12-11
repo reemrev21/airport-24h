@@ -7,11 +7,12 @@
 import { Suspense, useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { ControlTower, JetBridges, Terminal } from "./Buildings";
+import { SURFACES } from "./materials";
+import { STATION, STATION_ROAD } from "@/client/airsideOps";
+import { useGame } from "@/client/store";
 import { GATES, RUNWAY, buildAirportGraph, drawableEdges } from "@/sim/airport";
 import { Rng } from "@/sim/rng";
 
-const ASPHALT = "#34373a";
-const TAXI_ASPHALT = "#3e4144";
 const CONCRETE = "#a3a39c";
 const MARK_WHITE = "#f1f1ec";
 const MARK_YELLOW = "#e8b923";
@@ -25,6 +26,7 @@ function Flat({
   h = 0.2,
   rot = 0,
   color,
+  material,
   elevation = 0,
 }: {
   x: number;
@@ -33,13 +35,15 @@ function Flat({
   d: number;
   h?: number;
   rot?: number;
-  color: string;
+  color?: string;
+  /** Shared material (snow-covered surfaces) in place of `color`. */
+  material?: THREE.Material;
   elevation?: number;
 }) {
   return (
-    <mesh position={[x, elevation + h / 2, -y]} rotation={[0, rot, 0]} receiveShadow>
+    <mesh position={[x, elevation + h / 2, -y]} rotation={[0, rot, 0]} receiveShadow material={material}>
       <boxGeometry args={[w, h, d]} />
-      <meshStandardMaterial color={color} roughness={0.95} />
+      {!material && <meshStandardMaterial color={color} roughness={0.95} />}
     </mesh>
   );
 }
@@ -49,11 +53,14 @@ function Boxes({
   items,
   color,
   emissive,
+  material,
   castShadow = false,
 }: {
   items: Array<{ p: [number, number, number]; s: [number, number, number]; r?: number; c?: string }>;
-  color: string;
+  color?: string;
   emissive?: string;
+  /** Shared material in place of `color`/`emissive`. */
+  material?: THREE.Material;
   castShadow?: boolean;
 }) {
   const ref = useRef<THREE.InstancedMesh>(null);
@@ -73,14 +80,21 @@ function Boxes({
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
   }, [items]);
   return (
-    <instancedMesh ref={ref} args={[undefined, undefined, items.length]} castShadow={castShadow} receiveShadow>
+    <instancedMesh
+      ref={ref}
+      args={[undefined, material, items.length]}
+      castShadow={castShadow}
+      receiveShadow
+    >
       <boxGeometry />
-      <meshStandardMaterial
-        color={items.some((i) => i.c) ? "#ffffff" : color}
-        emissive={emissive ?? "#000000"}
-        emissiveIntensity={emissive ? 1.5 : 0}
-        roughness={0.8}
-      />
+      {!material && (
+        <meshStandardMaterial
+          color={items.some((i) => i.c) ? "#ffffff" : color}
+          emissive={emissive ?? "#000000"}
+          emissiveIntensity={emissive ? 1.5 : 0}
+          roughness={0.8}
+        />
+      )}
     </instancedMesh>
   );
 }
@@ -138,28 +152,37 @@ function Runway() {
     return out;
   }, []);
 
-  const lights = useMemo(() => {
-    const out: Array<{ p: [number, number, number]; s: [number, number, number]; c: string }> = [];
+  const edgeLights = useMemo(() => {
+    const out: Array<{ p: [number, number, number]; s: [number, number, number] }> = [];
     for (let x = RUNWAY.thresholdX; x <= RUNWAY.endX; x += 60) {
-      for (const z of [RUNWAY.width / 2 + 1.5, -RUNWAY.width / 2 - 1.5]) {
-        out.push({ p: [x, 0.5, z], s: [0.8, 0.8, 0.8], c: "#fff6dc" });
-      }
+      for (const z of [RUNWAY.width / 2 + 1.5, -RUNWAY.width / 2 - 1.5]) out.push({ p: [x, 0.5, z], s: [0.8, 0.8, 0.8] });
     }
-    // Approach lighting: centre bars west of the threshold, crossbar at 300 m.
-    for (let d = 60; d <= 900; d += 30) out.push({ p: [RUNWAY.thresholdX - d, 0.9, 0], s: [1, 1, 8], c: "#fff6dc" });
-    out.push({ p: [RUNWAY.thresholdX - 300, 0.9, 0], s: [1, 1, 30], c: "#fff6dc" });
-    for (let z = -20; z <= 20; z += 4) out.push({ p: [RUNWAY.thresholdX - 3, 0.5, z], s: [0.8, 0.8, 0.8], c: "#5dff8a" });
-    for (let z = -20; z <= 20; z += 4) out.push({ p: [RUNWAY.endX + 3, 0.5, z], s: [0.8, 0.8, 0.8], c: "#ff4a4a" });
     return out;
   }, []);
+
+  // Approach and threshold lighting follow the runway in use.
+  const runway = useGame((s) => s.snapshot?.runway ?? "09");
+  const endLights = useMemo(() => {
+    const dir = runway === "27" ? -1 : 1;
+    const threshold = dir * RUNWAY.thresholdX;
+    const far = dir * RUNWAY.endX;
+    const out: Array<{ p: [number, number, number]; s: [number, number, number]; c: string }> = [];
+    // Centre bars before the threshold, crossbar at 300 m.
+    for (let d = 60; d <= 900; d += 30) out.push({ p: [threshold - dir * d, 0.9, 0], s: [1, 1, 8], c: "#fff6dc" });
+    out.push({ p: [threshold - dir * 300, 0.9, 0], s: [1, 1, 30], c: "#fff6dc" });
+    for (let z = -20; z <= 20; z += 4) out.push({ p: [threshold - dir * 3, 0.5, z], s: [0.8, 0.8, 0.8], c: "#5dff8a" });
+    for (let z = -20; z <= 20; z += 4) out.push({ p: [far + dir * 3, 0.5, z], s: [0.8, 0.8, 0.8], c: "#ff4a4a" });
+    return out;
+  }, [runway]);
 
   const length = RUNWAY.endX - RUNWAY.thresholdX;
   return (
     <group>
-      <Flat x={0} y={0} w={length + 120} d={RUNWAY.width + 14} h={0.1} color="#5c6157" />
-      <Flat x={0} y={0} w={length} d={RUNWAY.width} color={ASPHALT} />
+      <Flat x={0} y={0} w={length + 120} d={RUNWAY.width + 14} h={0.1} material={SURFACES.shoulder.material} />
+      <Flat x={0} y={0} w={length} d={RUNWAY.width} material={SURFACES.runway.material} />
       <Boxes items={marks} color={MARK_WHITE} />
-      <Boxes items={lights} color="#fff6dc" emissive="#fff1c4" />
+      <Boxes items={edgeLights} color="#fff6dc" emissive="#fff1c4" />
+      <Boxes key={runway} items={endLights} color="#fff6dc" emissive="#fff1c4" />
       <RunwayNumber text="09" x={RUNWAY.thresholdX + 75} rot={-Math.PI / 2} />
       <RunwayNumber text="27" x={RUNWAY.endX - 75} rot={Math.PI / 2} />
     </group>
@@ -171,7 +194,7 @@ function Taxiways() {
   const { pavement, centre, joints } = useMemo(() => {
     const pavement: Array<{ p: [number, number, number]; s: [number, number, number]; r: number }> = [];
     const centre: typeof pavement = [];
-    for (const [[ax, ay], [bx, by]] of drawableEdges(graph)) {
+    for (const [[ax, ay], [bx, by]] of drawableEdges()) {
       const len = Math.hypot(bx - ax, by - ay);
       const r = Math.atan2(by - ay, bx - ax);
       const mid: [number, number] = [(ax + bx) / 2, (ay + by) / 2];
@@ -184,7 +207,7 @@ function Taxiways() {
 
   const edgeLights = useMemo(() => {
     const out: Array<{ p: [number, number, number]; s: [number, number, number]; c: string }> = [];
-    for (const [[ax, ay], [bx, by]] of drawableEdges(graph)) {
+    for (const [[ax, ay], [bx, by]] of drawableEdges()) {
       const len = Math.hypot(bx - ax, by - ay);
       const nx = -(by - ay) / len;
       const ny = (bx - ax) / len;
@@ -197,22 +220,23 @@ function Taxiways() {
       }
     }
     return out;
-  }, [graph]);
+  }, []);
 
-  // Hold-short bars across the taxiway at HS09.
-  const hs = graph.node("HS09");
-  const holdBars: Array<{ p: [number, number, number]; s: [number, number, number] }> = [-1.5, 1.5, 4.5, 7.5].map((o) => ({
-    p: [hs.x, 0.22, -(hs.y + o)],
-    s: [23, 0.05, 0.4],
-  }));
+  // Hold-short bars across the taxiway at each runway entry.
+  const holdBars = ["HS09", "HS27"].flatMap((id) => {
+    const hs = graph.node(id);
+    return [-1.5, 1.5, 4.5, 7.5].map((o) => ({
+      p: [hs.x, 0.22, -(hs.y + o)] as [number, number, number],
+      s: [23, 0.05, 0.4] as [number, number, number],
+    }));
+  });
 
   return (
     <group>
-      <Boxes items={pavement} color={TAXI_ASPHALT} />
+      <Boxes items={pavement} material={SURFACES.taxi.material} />
       {joints.map((n) => (
-        <mesh key={n.id} position={[n.x, 0.075, -n.y]} receiveShadow>
+        <mesh key={n.id} position={[n.x, 0.075, -n.y]} receiveShadow material={SURFACES.taxi.material}>
           <cylinderGeometry args={[11.5, 11.5, 0.15, 24]} />
-          <meshStandardMaterial color={TAXI_ASPHALT} roughness={0.95} />
         </mesh>
       ))}
       <Boxes items={centre} color={MARK_YELLOW} />
@@ -227,7 +251,7 @@ function TerminalArea() {
   return (
     <group>
       {/* Apron */}
-      <Flat x={0} y={355} w={1120} d={250} h={0.12} color={CONCRETE} />
+      <Flat x={0} y={355} w={1120} d={250} h={0.12} material={SURFACES.apron.material} />
       {/* Stand stop bars and lead-in lines */}
       {gates.map(([id, g]) => (
         <group key={id}>
@@ -260,6 +284,44 @@ function CarPark() {
   return <Boxes items={cars} color="#ffffff" castShadow />;
 }
 
+/** Fire station and airside ops base, south of the runway at midfield (client/airsideOps). */
+function FireStation() {
+  const { x, doorY, width, depth } = STATION;
+  const cy = doorY - depth / 2;
+  const doors = [-18, -6, 6, 18, 30, 42, 54];
+  return (
+    <group>
+      <Flat x={x} y={doorY + 14} w={width + 10} d={28} h={0.12} material={SURFACES.apron.material} />
+      <Flat
+        x={STATION_ROAD.x}
+        y={(doorY - 30) / 2}
+        w={STATION_ROAD.width}
+        d={-doorY - 30}
+        h={0.1}
+        material={SURFACES.apron.material}
+      />
+      <mesh position={[x, 5, -cy]} castShadow receiveShadow>
+        <boxGeometry args={[width, 10, depth]} />
+        <meshStandardMaterial color="#d9d6cf" roughness={0.8} />
+      </mesh>
+      <mesh position={[x - width / 2 + 10, 8, -(cy - 2)]} castShadow>
+        <boxGeometry args={[14, 16, 18]} />
+        <meshStandardMaterial color="#c9c5bc" roughness={0.8} />
+      </mesh>
+      <mesh position={[x, 9.2, -(doorY + 0.15)]}>
+        <boxGeometry args={[width, 1.2, 0.3]} />
+        <meshStandardMaterial color="#b3261e" roughness={0.6} />
+      </mesh>
+      {doors.map((dx) => (
+        <mesh key={dx} position={[x + dx, 3.4, -(doorY + 0.1)]}>
+          <boxGeometry args={[9, 6.8, 0.2]} />
+          <meshStandardMaterial color={dx < 12 ? "#a3241d" : "#7d8489"} roughness={0.5} metalness={0.3} />
+        </mesh>
+      ))}
+    </group>
+  );
+}
+
 function Hangar() {
   return (
     <group position={[-900, 0, -440]}>
@@ -286,7 +348,7 @@ function Surroundings() {
       const x = rng.range(-7000, 7000);
       const y = rng.range(-3500, 4500);
       const insideField = x > -2300 && x < 2000 && y > -350 && y < 800;
-      const onApproach = x < -1200 && Math.abs(y) < 250;
+      const onApproach = Math.abs(x) > 1200 && Math.abs(y) < 250;
       if (insideField || onApproach) continue;
       const h = rng.range(9, 20);
       out.push({ p: [x, h / 2, -y], s: [h * 0.55, h, h * 0.55], c: rng.pick(greens) });
@@ -358,13 +420,16 @@ export function AirportModel() {
   return (
     <group>
       {/* Ground: open country, with the mown airfield slightly lighter */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.05, 0]} receiveShadow>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.05, 0]} receiveShadow material={SURFACES.ground.material}>
         <planeGeometry args={[120000, 120000]} />
-        <meshStandardMaterial color="#6b7a4f" roughness={1} />
       </mesh>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[-150, -0.02, -230]} receiveShadow>
+      <mesh
+        rotation={[-Math.PI / 2, 0, 0]}
+        position={[-150, -0.02, -230]}
+        receiveShadow
+        material={SURFACES.airfield.material}
+      >
         <planeGeometry args={[4200, 1200]} />
-        <meshStandardMaterial color="#7d8c5c" roughness={1} />
       </mesh>
       <Runway />
       <Taxiways />
@@ -375,6 +440,7 @@ export function AirportModel() {
         <ControlTower />
       </Suspense>
       <Hangar />
+      <FireStation />
       <Surroundings />
     </group>
   );

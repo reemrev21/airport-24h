@@ -11,15 +11,16 @@ import * as THREE from "three";
 import type { Sky as SkyImpl } from "three-stdlib";
 import { useGame } from "@/client/store";
 import type { WeatherKind } from "@/sim/types";
-import { NAV_LIGHTS, terminalGlass, towerGlass } from "./materials";
+import { SNOW_BUILDUP, SNOW_MELT } from "@/sim/constants";
+import { NAV_LIGHTS, applySnow, terminalGlass, towerGlass } from "./materials";
 
 /** Sunrise and sunset, game hours. */
 const SUNRISE = 5;
 const SUNSET = 20;
 const MAX_ELEVATION = (62 * Math.PI) / 180;
 
-const CLOUD: Record<WeatherKind, number> = { CLEAR: 0, CLOUDY: 0.55, RAIN: 0.85, FOG: 0.92, STORM: 1 };
-const RAIN: Record<WeatherKind, number> = { CLEAR: 0, CLOUDY: 0, RAIN: 0.55, FOG: 0, STORM: 1 };
+const CLOUD: Record<WeatherKind, number> = { CLEAR: 0, CLOUDY: 0.55, RAIN: 0.85, FOG: 0.92, STORM: 1, SNOW: 0.8 };
+const RAIN: Record<WeatherKind, number> = { CLEAR: 0, CLOUDY: 0, RAIN: 0.55, FOG: 0, STORM: 1, SNOW: 0 };
 
 function fogFar(kind: WeatherKind, visibility: number): number {
   switch (kind) {
@@ -33,6 +34,8 @@ function fogFar(kind: WeatherKind, visibility: number): number {
       return 6000;
     case "FOG":
       return Math.max(700, visibility * 3);
+    case "SNOW":
+      return Math.max(2500, visibility * 4);
   }
 }
 
@@ -107,6 +110,71 @@ function Rain({ amount }: { amount: React.RefObject<number> }) {
   );
 }
 
+const FLAKES = 4000;
+const SNOW_BOX = 260;
+const SNOW_HEIGHT = 160;
+
+/** Slow, drifting snowflakes in a box that follows the camera. */
+function Snow({ amount }: { amount: React.RefObject<number> }) {
+  const group = useRef<THREE.Group>(null);
+  const { geometry, material, seeds } = useMemo(() => {
+    const pos = new Float32Array(FLAKES * 3);
+    const seeds = new Float32Array(FLAKES * 3);
+    for (let i = 0; i < FLAKES; i++) {
+      seeds[i * 3] = (Math.random() - 0.5) * SNOW_BOX;
+      seeds[i * 3 + 1] = Math.random() * SNOW_HEIGHT;
+      seeds[i * 3 + 2] = (Math.random() - 0.5) * SNOW_BOX;
+      pos.set([seeds[i * 3]!, seeds[i * 3 + 1]!, seeds[i * 3 + 2]!], i * 3);
+    }
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+    const material = new THREE.PointsMaterial({
+      color: "#ffffff",
+      size: 0.9,
+      sizeAttenuation: true,
+      transparent: true,
+      opacity: 0,
+      depthWrite: false,
+      fog: false,
+    });
+    return { geometry, material, seeds };
+  }, []);
+  const t = useRef(0);
+
+  useFrame(({ camera }, dt) => {
+    const g = group.current;
+    const a = amount.current ?? 0;
+    if (!g) return;
+    g.visible = a > 0.02;
+    if (!g.visible) return;
+    t.current += Math.min(dt, 0.05);
+    const time = t.current;
+    g.position.set(camera.position.x, camera.position.y - SNOW_HEIGHT / 2, camera.position.z);
+    const pos = geometry.attributes.position as THREE.BufferAttribute;
+    const arr = pos.array as Float32Array;
+    const n = Math.floor(FLAKES * a);
+    for (let i = 0; i < n; i++) {
+      const sx = seeds[i * 3]!;
+      const sz = seeds[i * 3 + 2]!;
+      // Each flake falls at about 2 m/s and sways on its own phase.
+      let h = (seeds[i * 3 + 1]! - time * (1.6 + (i % 7) * 0.12)) % SNOW_HEIGHT;
+      if (h < 0) h += SNOW_HEIGHT;
+      arr[i * 3] = sx + Math.sin(time * 0.7 + i) * 1.5;
+      arr[i * 3 + 1] = h;
+      arr[i * 3 + 2] = sz + Math.cos(time * 0.5 + i * 1.3) * 1.5;
+    }
+    pos.needsUpdate = true;
+    geometry.setDrawRange(0, n);
+    material.opacity = 0.55 + 0.35 * a;
+  });
+
+  return (
+    <group ref={group}>
+      <points geometry={geometry} material={material} frustumCulled={false} />
+    </group>
+  );
+}
+
 export function Environment() {
   const { scene } = useThree();
   const sky = useRef<SkyImpl>(null);
@@ -117,6 +185,9 @@ export function Environment() {
   const flood = useRef<THREE.SpotLight>(null);
   const dome = useRef<THREE.Mesh<THREE.SphereGeometry, THREE.MeshBasicMaterial>>(null);
   const rain = useRef(0);
+  const snow = useRef(0);
+  /** Snow lying on grass and pavement; the runway's own cover comes from the sim. */
+  const cover = useRef({ ground: -1, simTime: 0 });
   const blend = useRef({ cloud: -1, far: 60000, flash: 0, beacon: 0 });
   const tmp = useMemo(() => ({ dir: new THREE.Vector3(), fog: new THREE.Color(), c: new THREE.Color() }), []);
 
@@ -132,6 +203,20 @@ export function Environment() {
     if (b.cloud < 0) b.cloud = 0;
     b.cloud += (CLOUD[kind] - b.cloud) * k;
     rain.current += (RAIN[kind] - rain.current) * k;
+    snow.current += ((kind === "SNOW" ? 1 : 0) - snow.current) * k;
+
+    // Lying snow builds and melts at the sim's rates.
+    const c = cover.current;
+    const simTime = snap?.time ?? 0;
+    if (c.ground < 0) c.ground = snap?.runwaySnow ?? 0;
+    const simDt = Math.max(0, Math.min(5, simTime - c.simTime));
+    c.simTime = simTime;
+    c.ground = THREE.MathUtils.clamp(
+      c.ground + (kind === "SNOW" ? simDt / SNOW_BUILDUP : -simDt / SNOW_MELT),
+      0,
+      1,
+    );
+    applySnow(Math.min(1, c.ground * 1.4), Math.min(1, (snap?.runwaySnow ?? 0) * 1.4));
     b.far += (fogFar(kind, snap?.weather.visibility ?? 10000) - b.far) * k;
 
     // Sun path: rises in the east, crosses the south, sets in the west.
@@ -250,6 +335,7 @@ export function Environment() {
         target-position={[0, 0, -360]}
       />
       <Rain amount={rain} />
+      <Snow amount={snow} />
     </>
   );
 }

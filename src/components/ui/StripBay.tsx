@@ -42,7 +42,7 @@ function Strip({ a, now, selected }: { a: AircraftSnapshot; now: number; selecte
         <span className="strip-phase">
           {a.emergency ? (
             <b className="strip-mayday">
-              MAYDAY 연료 {a.emergency.overdue ? "초과" : `${Math.max(0, gameMinutes(a.emergency.deadline - now))}분`}
+              MAYDAY {a.emergency.kind === "FUEL" ? "연료" : "엔진"} {a.emergency.overdue ? "초과" : `${Math.max(0, gameMinutes(a.emergency.deadline - now))}분`}
             </b>
           ) : (
             <>

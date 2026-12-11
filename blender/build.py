@@ -14,6 +14,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import aircraft  # noqa: E402
 import buildings  # noqa: E402
 import lib  # noqa: E402
+import vehicles  # noqa: E402
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "public", "models")
 
@@ -24,6 +25,7 @@ MODELS = {
     "terminal": buildings.terminal,
     "tower": buildings.tower,
     "jetbridge": buildings.jet_bridge,
+    "vehicles": vehicles.all_vehicles,
 }
 
 

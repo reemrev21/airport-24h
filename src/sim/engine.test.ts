@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { GATES, HOLD_SHORT_NODE, buildAirportGraph } from "./airport";
+import { GATES, HOLD_SHORT_NODE, RUNWAYS, buildAirportGraph } from "./airport";
 import { Simulation } from "./engine";
 import { AIRLINES, generateSchedule, type ScheduledFlight } from "./schedule";
 import type { Phase } from "./types";
@@ -341,6 +341,145 @@ describe("random events", () => {
       return { weather: snap.weather, events: snap.events.map((e) => e.message), stats: snap.stats };
     };
     expect(run()).toEqual(run());
+  });
+});
+
+describe("runway 27 layout", () => {
+  const g = buildAirportGraph("27");
+  const rw = RUNWAYS["27"];
+
+  it("routes every runway 27 exit to every gate and every gate lane to HS27", () => {
+    for (const exit of rw.exits) {
+      for (const gate of Object.values(GATES)) {
+        expect(g.findPath(exit.runwayNode, gate.node), `${exit.runwayNode}→${gate.node}`).not.toBeNull();
+      }
+    }
+    for (const gate of Object.values(GATES)) expect(g.findPath(gate.laneNode, rw.holdShort)).not.toBeNull();
+    expect(g.findPath(rw.holdShort, rw.lineUp)).not.toBeNull();
+  });
+});
+
+describe("operational events", () => {
+  it("a westerly gale turns the field to runway 27 once it is clear, and traffic uses it", () => {
+    const sim = new Simulation({ schedule: [arrival("A", 180), parked("D", "G1", 400)] });
+    sim.run(1);
+    expect(sim.triggerEvent("STRONG_WIND")).toBe(true);
+    sim.run(1);
+    expect(sim.runwayChange?.to).toBe("27");
+    expect(sim.availableCommands(sim.get("A")!)).not.toContain("CLEAR_TO_LAND");
+    runUntil(sim, () => sim.runway === "27", 120);
+    expect(sim.runwayChange).toBeNull();
+
+    sim.command({ type: "ASSIGN_GATE", aircraftId: "A", gate: "G3" });
+    expect(sim.command({ type: "CLEAR_TO_LAND", aircraftId: "A" }).ok).toBe(true);
+    runUntil(sim, () => phaseOf(sim, "A") === "LANDING", 1200);
+    const a = sim.get("A")!;
+    expect(Math.cos(a.heading)).toBeLessThan(-0.99);
+    expect(a.x).toBeGreaterThan(0);
+    runUntil(sim, () => phaseOf(sim, "A") === "TURNAROUND", 600);
+
+    sim.command({ type: "PUSHBACK", aircraftId: "D" });
+    runUntil(sim, () => phaseOf(sim, "D") === "AWAITING_TAXI");
+    sim.command({ type: "TAXI_TO_RUNWAY", aircraftId: "D" });
+    runUntil(sim, () => phaseOf(sim, "D") === "HOLD_SHORT", 600);
+    expect(sim.get("D")!.x).toBeGreaterThan(1000);
+    sim.command({ type: "CLEARED_FOR_TAKEOFF", aircraftId: "D" });
+    runUntil(sim, () => phaseOf(sim, "D") === "CLIMB");
+    // Rolled west from the 27 threshold.
+    expect(sim.get("D")!.x).toBeLessThan(500);
+    expect(Math.cos(sim.get("D")!.heading)).toBeLessThan(-0.99);
+    runUntil(sim, () => sim.get("D") === undefined, 900);
+    expect(sim.stats.departures).toBe(1);
+    expect(sim.stats.runwayIncursions).toBe(0);
+  });
+
+  it("sends a departure already taxiing to the new runway's holding point", () => {
+    const sim = new Simulation({ schedule: [parked("D", "G2", 100), arrival("A", 400)] });
+    sim.run(1);
+    sim.command({ type: "PUSHBACK", aircraftId: "D" });
+    runUntil(sim, () => phaseOf(sim, "D") === "AWAITING_TAXI");
+    sim.command({ type: "TAXI_TO_RUNWAY", aircraftId: "D" });
+    runUntil(sim, () => sim.list().some((a) => !a.onGround));
+    expect(sim.triggerEvent("STRONG_WIND")).toBe(true);
+    runUntil(sim, () => sim.runway === "27", 200);
+    runUntil(sim, () => phaseOf(sim, "D") === "HOLD_SHORT", 900);
+    expect(sim.get("D")!.x).toBeGreaterThan(1000);
+  });
+
+  it("an engine failure stops on the runway for the fire crews, then vacates", () => {
+    const sim = new Simulation({ schedule: [arrival("E", 180)] });
+    sim.run(1);
+    expect(sim.triggerEvent("ENGINE_FAILURE")).toBe(true);
+    expect(sim.get("E")!.emergency?.kind).toBe("ENGINE");
+    sim.command({ type: "CLEAR_TO_LAND", aircraftId: "E" });
+    runUntil(sim, () => sim.get("E")!.emergency?.inspectUntil != null, 900);
+    expect(phaseOf(sim, "E")).toBe("LANDING");
+    expect(sim.get("E")!.speed).toBe(0);
+    expect(sim.snapshot().runwayOccupiedBy).toContain("E");
+    sim.run(20);
+    expect(phaseOf(sim, "E")).toBe("LANDING");
+    runUntil(sim, () => phaseOf(sim, "E") === "TAXI_IN", 120);
+    expect(sim.get("E")!.emergency).toBeNull();
+    expect(sim.stats.emergencyFailures).toBe(0);
+  });
+
+  it("a bird strike closes the runway after the aircraft vacates and lengthens its turnaround", () => {
+    const sim = new Simulation({ schedule: [arrival("B", 180)] });
+    sim.run(1);
+    sim.command({ type: "ASSIGN_GATE", aircraftId: "B", gate: "G2" });
+    sim.command({ type: "CLEAR_TO_LAND", aircraftId: "B" });
+    runUntil(sim, () => phaseOf(sim, "B") === "FINAL" && sim.get("B")!.alt < 200, 900);
+    expect(sim.triggerEvent("BIRD_STRIKE")).toBe(true);
+    expect(sim.runwayClosure).toBeNull();
+    runUntil(sim, () => phaseOf(sim, "B") === "TAXI_IN");
+    expect(sim.runwayClosure?.kind).toBe("BIRD_STRIKE");
+    runUntil(sim, () => phaseOf(sim, "B") === "TURNAROUND", 600);
+    const b = sim.get("B")!;
+    expect(b.turnaroundTotal).toBeGreaterThan(b.perf.turnaround);
+  });
+
+  it("snow builds on the runway until it is closed for clearing, then reopens bare", () => {
+    const sim = new Simulation({ schedule: [], weather: "SNOW" });
+    runUntil(sim, () => sim.runwayClosure?.kind === "SNOW_REMOVAL", 200);
+    expect(sim.runwaySnow).toBeGreaterThan(0.5);
+    runUntil(sim, () => sim.runwayClosure === null, 120);
+    expect(sim.runwaySnow).toBe(0);
+  });
+
+  it("snow on the runway lengthens the landing roll", () => {
+    const roll = (snow: number) => {
+      const sim = new Simulation({ schedule: [arrival("R", 180)] });
+      sim.command({ type: "CLEAR_TO_LAND", aircraftId: "R" });
+      runUntil(sim, () => phaseOf(sim, "R") === "FINAL" && sim.get("R")!.alt < 20);
+      sim.runwaySnow = snow;
+      runUntil(sim, () => phaseOf(sim, "R") === "LANDING");
+      const t0 = sim.time;
+      runUntil(sim, () => phaseOf(sim, "R") === "TAXI_IN");
+      return sim.time - t0;
+    };
+    expect(roll(0.5)).toBeGreaterThan(roll(0) + 3);
+  });
+
+  it("adds de-icing to a turnaround while it snows", () => {
+    const sim = new Simulation({ schedule: [{ ...parked("D", "G2", 600), startProgress: 0.3 }], weather: "SNOW" });
+    sim.run(1);
+    const d = sim.get("D")!;
+    expect(d.deiceTime).toBeGreaterThan(0);
+    const tasks = sim.snapshot().aircraft[0]!.turnaround!;
+    expect(tasks.at(-1)!.key).toBe("DEICE");
+    expect(tasks.at(-1)!.progress).toBe(0);
+    runUntil(sim, () => phaseOf(sim, "D") === "READY", 600);
+    expect(sim.snapshot().aircraft[0]!.turnaround!.every((t) => t.progress === 1)).toBe(true);
+  });
+
+  it("a diversion adds extra arrivals with their own callsigns", () => {
+    const sim = new Simulation({ schedule: [arrival("A", 2000)] });
+    sim.run(130);
+    expect(sim.triggerEvent("DIVERSION")).toBe(true);
+    runUntil(sim, () => sim.list().length >= 2, 300);
+    const callsigns = sim.list().map((a) => a.callsign);
+    expect(new Set(callsigns).size).toBe(callsigns.length);
+    expect(sim.list().every((a) => a.phase === "APPROACH" || a.phase === "HOLDING")).toBe(true);
   });
 });
 

@@ -77,7 +77,7 @@ export type Command =
   | { type: "ASSIGN_GATE"; aircraftId: string; gate: GateId };
 
 export interface TurnaroundTask {
-  key: "DEBOARD" | "BAGGAGE" | "FUEL" | "CLEAN" | "BOARD";
+  key: "DEBOARD" | "BAGGAGE" | "FUEL" | "CLEAN" | "BOARD" | "DEICE";
   label: string;
   /** 0..1 */
   progress: number;
@@ -130,15 +130,21 @@ export interface AircraftSnapshot {
 }
 
 export interface Emergency {
-  kind: "FUEL";
+  /** FUEL: low fuel, land soon. ENGINE: engine failure — fire crews meet it and it stops on the runway. */
+  kind: "FUEL" | "ENGINE";
   declaredAt: number;
   /** Must be on the ground by this sim time. */
   deadline: number;
   /** Deadline passed while still airborne (already penalised). */
   overdue: boolean;
+  /** ENGINE only: fire crews inspecting the stopped aircraft on the runway until this sim time. */
+  inspectUntil: number | null;
 }
 
-export type WeatherKind = "CLEAR" | "CLOUDY" | "RAIN" | "FOG" | "STORM";
+export type WeatherKind = "CLEAR" | "CLOUDY" | "RAIN" | "FOG" | "STORM" | "SNOW";
+
+/** Runway direction in use: 09 lands and departs eastbound, 27 westbound. */
+export type RunwayId = "09" | "27";
 
 export interface Weather {
   kind: WeatherKind;
@@ -151,6 +157,7 @@ export interface Weather {
 }
 
 export interface RunwayClosure {
+  kind: "INSPECTION" | "BIRD_STRIKE" | "SNOW_REMOVAL";
   reason: string;
   until: number;
 }
@@ -204,6 +211,12 @@ export interface SimSnapshot {
   gates: GateStatus[];
   runwayOccupiedBy: string[];
   runwayClosure: RunwayClosure | null;
+  /** Active runway direction. */
+  runway: RunwayId;
+  /** Change of direction announced and waiting for the field to clear. */
+  runwayChange: RunwayId | null;
+  /** Snow on the runway, 0 (bare) … 1 (needs clearing now). */
+  runwaySnow: number;
   weather: Weather;
   stats: Stats;
   events: SimEvent[];

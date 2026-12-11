@@ -1,8 +1,10 @@
 "use client";
 import { Canvas } from "@react-three/fiber";
+import { Suspense } from "react";
 import { AirportModel } from "./AirportModel";
 import { CameraRig } from "./CameraRig";
 import { Environment } from "./Environment";
+import { GroundVehicles } from "./GroundVehicles";
 import { LabelProjector, Traffic } from "./Traffic";
 
 export default function Scene() {
@@ -16,6 +18,9 @@ export default function Scene() {
       <Environment />
       <AirportModel />
       <Traffic />
+      <Suspense fallback={null}>
+        <GroundVehicles />
+      </Suspense>
       <CameraRig />
       <LabelProjector />
     </Canvas>

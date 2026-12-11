@@ -2,9 +2,9 @@
 import { useEffect, useRef } from "react";
 import { interpolatedPose } from "@/client/interpolate";
 import { useGame } from "@/client/store";
-import { APPROACH, RUNWAY, buildAirportGraph, drawableEdges } from "@/sim/airport";
+import { APPROACH, RUNWAY, drawableEdges } from "@/sim/airport";
 
-const EDGES = drawableEdges(buildAirportGraph());
+const EDGES = drawableEdges();
 
 /** Top-down scope centred between the approach fixes and the field. */
 export function Radar() {
@@ -33,6 +33,8 @@ export function Radar() {
       // Range: about 17 km across.
       const scale = Math.min(w, h) / 17000;
       view.current.scale = scale;
+      // Centred between the field and the approach in use.
+      view.current.cx = useGame.getState().snapshot?.runway === "27" ? 3500 : -3500;
       const { cx, cy } = view.current;
       const sx = (x: number) => w / 2 + (x - cx) * scale;
       const sy = (y: number) => h / 2 - (y - cy) * scale;
@@ -49,24 +51,25 @@ export function Radar() {
         ctx.arc(sx(0), sy(0), r * scale, 0, Math.PI * 2);
         ctx.stroke();
       }
-      // Extended centreline and fixes.
+      // Extended centreline and fixes of the runway in use.
+      const dir = useGame.getState().snapshot?.runway === "27" ? -1 : 1;
       ctx.setLineDash([4, 5]);
       ctx.strokeStyle = "rgba(143, 184, 222, 0.35)";
       ctx.beginPath();
-      ctx.moveTo(sx(APPROACH.ifX), sy(0));
-      ctx.lineTo(sx(RUNWAY.thresholdX), sy(0));
+      ctx.moveTo(sx(dir * APPROACH.ifX), sy(0));
+      ctx.lineTo(sx(dir * RUNWAY.thresholdX), sy(0));
       ctx.stroke();
       ctx.setLineDash([]);
       ctx.strokeStyle = "rgba(143, 184, 222, 0.25)";
       ctx.beginPath();
-      ctx.arc(sx(APPROACH.hold.x), sy(APPROACH.hold.y), APPROACH.hold.radius * scale, 0, Math.PI * 2);
+      ctx.arc(sx(dir * APPROACH.hold.x), sy(APPROACH.hold.y), APPROACH.hold.radius * scale, 0, Math.PI * 2);
       ctx.stroke();
       ctx.fillStyle = "rgba(143, 184, 222, 0.7)";
       ctx.font = "10px var(--font-mono), monospace";
       for (const [name, x, y] of [
-        ["IF", APPROACH.ifX, 0],
-        ["FAF", APPROACH.fafX, 0],
-        ["HOLD", APPROACH.hold.x, APPROACH.hold.y],
+        ["IF", dir * APPROACH.ifX, 0],
+        ["FAF", dir * APPROACH.fafX, 0],
+        ["HOLD", dir * APPROACH.hold.x, APPROACH.hold.y],
       ] as const) {
         ctx.beginPath();
         ctx.moveTo(sx(x), sy(y) - 4);

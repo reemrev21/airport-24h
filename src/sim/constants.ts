@@ -114,3 +114,21 @@ export const SCORE = {
 export const EVENT_INTERVAL: readonly [number, number] = [150, 300];
 /** A fuel emergency must be on the ground within this many sim seconds (45 game min). */
 export const FUEL_EMERGENCY_WINDOW = 270;
+/** An engine-failure emergency must be on the ground within this many sim seconds (55 game min). */
+export const ENGINE_FAILURE_WINDOW = 330;
+/** Fire crews inspect an engine-failure aircraft stopped on the runway for this long, sim seconds. */
+export const ARFF_INSPECTION = 45;
+
+// ── Snow ────────────────────────────────────────────────────────────────────
+/** Sim seconds of snowfall for the runway to go from bare to fully covered. */
+export const SNOW_BUILDUP = 150;
+/** Sim seconds for full cover to melt once it stops snowing. */
+export const SNOW_MELT = 300;
+/** Snow cover at which the runway is closed for clearing. */
+export const SNOW_CLEARING_AT = 0.6;
+/** De-icing added to a departure's turnaround while it snows, sim seconds. */
+export const DEICE_TIME = 30;
+
+// ── Runway direction ────────────────────────────────────────────────────────
+/** Minimum sim seconds between announcing a change of runway and making it. */
+export const RUNWAY_CHANGE_MIN = 30;

@@ -73,7 +73,7 @@ function flightNumbers(rng: Rng, airline: Airline, used: Set<string>): [string, 
   }
 }
 
-function makeFlight(
+export function makeFlight(
   rng: Rng,
   used: Set<string>,
   index: number,

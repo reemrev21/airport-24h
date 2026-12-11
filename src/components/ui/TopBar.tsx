@@ -14,6 +14,9 @@ export function TopBar() {
       stats: st.snapshot?.stats,
       runwayBusy: (st.snapshot?.runwayOccupiedBy.length ?? 0) > 0,
       closure: st.snapshot?.runwayClosure ?? null,
+      runway: st.snapshot?.runway ?? "09",
+      change: st.snapshot?.runwayChange ?? null,
+      snow: st.snapshot?.runwaySnow ?? 0,
       weather: st.snapshot?.weather ?? null,
     })),
   );
@@ -22,7 +25,19 @@ export function TopBar() {
   const st = s.stats;
   const onTime = st && st.completedMovements > 0 ? Math.round((st.onTimeMovements / st.completedMovements) * 100) : null;
   const incidents = st ? st.collisions + st.runwayIncursions + st.separationLosses + st.emergencyFailures : 0;
-  const severe = s.weather && (s.weather.kind === "FOG" || s.weather.kind === "STORM" || s.weather.kind === "RAIN");
+  const severe = s.weather && s.weather.kind !== "CLEAR" && s.weather.kind !== "CLOUDY";
+  const closureWork =
+    s.closure?.kind === "SNOW_REMOVAL" ? "제설" : s.closure?.kind === "BIRD_STRIKE" ? "잔해 수거" : "폐쇄";
+  const runwayState = s.closure
+    ? `${closureWork} ~${simClock(s.closure.until)}`
+    : s.change
+      ? `${s.change}(으)로 전환 대기`
+      : s.runwayBusy
+        ? "사용 중"
+        : s.snow >= 0.15
+          ? `적설 ${Math.round(s.snow * 100)}%`
+          : "비어 있음";
+  const runwayClass = s.closure ? " closed" : s.change ? " changing" : s.runwayBusy ? " busy" : "";
   const day = Math.floor(s.minutes / (24 * 60)) + 1;
 
   return (
@@ -59,9 +74,9 @@ export function TopBar() {
           <dt>점수</dt>
           <dd>{st?.score ?? 0}</dd>
         </div>
-        <div className={`metric-runway${s.closure ? " closed" : s.runwayBusy ? " busy" : ""}`} title={s.closure?.reason}>
-          <dt>활주로 09</dt>
-          <dd>{s.closure ? `폐쇄 ~${simClock(s.closure.until)}` : s.runwayBusy ? "사용 중" : "비어 있음"}</dd>
+        <div className={`metric-runway${runwayClass}`} title={s.closure?.reason}>
+          <dt>활주로 {s.runway}</dt>
+          <dd>{runwayState}</dd>
         </div>
       </dl>
 
