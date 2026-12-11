@@ -16,6 +16,8 @@ const MODELS: Record<AircraftTypeCode, string> = {
   A320: "/models/a320.glb",
   B737: "/models/b737.glb",
   B777: "/models/b777.glb",
+  B787: "/models/b787.glb",
+  A380: "/models/a380.glb",
 };
 for (const path of Object.values(MODELS)) useGLTF.preload(path, false, false);
 

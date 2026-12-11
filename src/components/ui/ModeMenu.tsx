@@ -1,10 +1,13 @@
 "use client";
 import { useEffect, useState } from "react";
+import { loadCareer, resetCareer, saveCareer } from "@/client/careerSave";
 import { type EndlessRecord, hoursMinutes, loadBest } from "@/client/records";
 import { newSeed, useGame } from "@/client/store";
+import { type CareerProfile, planShift } from "@/sim/career";
 import { DEFAULT_SANDBOX, SCENARIOS, type SandboxSettings, type ScenarioId } from "@/sim/modes";
 import type { ModeId, WeatherKind } from "@/sim/types";
 import { WEATHER_LABEL } from "@/sim/weather";
+import { CareerPanel } from "./CareerPanel";
 
 /**
  * The mode menu is a cluster of airfield signs over the live field. Yellow
@@ -13,6 +16,7 @@ import { WEATHER_LABEL } from "@/sim/weather";
  */
 const MODES: Array<{ id: ModeId; title: string; arrow: string; line: string }> = [
   { id: "endless", title: "무한 관제", arrow: "↖", line: "교통량이 계속 늘어납니다. 얼마나 버틸 수 있을까요?" },
+  { id: "career", title: "커리어", arrow: "↑", line: "지방 공항에서 시작해 국제공항으로 키웁니다." },
   { id: "scenario", title: "시나리오", arrow: "←", line: "정해진 상황과 목표, 제한 시간." },
   { id: "sandbox", title: "샌드박스", arrow: "→", line: "시각·날씨·교통량을 직접 정합니다." },
   { id: "observe", title: "관찰", arrow: "↗", line: "자동 관제가 공항을 운영합니다." },
@@ -58,13 +62,26 @@ function pad(h: number): string {
 
 export function ModeMenu() {
   const start = useGame((s) => s.start);
-  const [mode, setMode] = useState<ModeId>("endless");
+  const [mode, setMode] = useState<ModeId>(() => useGame.getState().lastMode);
   const [scenario, setScenario] = useState<ScenarioId>("snow");
   const [sandbox, setSandbox] = useState<SandboxSettings>(DEFAULT_SANDBOX);
   const [observeHour, setObserveHour] = useState(8);
   const [best, setBest] = useState<EndlessRecord | null>(null);
+  const [career, setCareer] = useState<CareerProfile | null>(null);
 
-  useEffect(() => setBest(loadBest()), []);
+  useEffect(() => {
+    let live = true;
+    void loadBest().then((r) => live && setBest(r));
+    void loadCareer(newSeed()).then((p) => live && setCareer(p));
+    return () => {
+      live = false;
+    };
+  }, []);
+
+  const changeCareer = (p: CareerProfile) => {
+    setCareer(p);
+    void saveCareer(p);
+  };
 
   const sc = SCENARIOS.find((s) => s.id === scenario)!;
   const patch = (p: Partial<SandboxSettings>) => setSandbox((s) => ({ ...s, ...p }));
@@ -74,7 +91,12 @@ export function ModeMenu() {
     if (mode === "endless") start({ mode, seed });
     else if (mode === "scenario") start({ mode, seed, scenario });
     else if (mode === "sandbox") start({ mode, seed, sandbox });
-    else start({ mode, seed, startHour: observeHour });
+    else if (mode === "career") {
+      if (!career) return;
+      // Saved before the shift, so a new career exists on disk once it has been played.
+      void saveCareer(career);
+      start({ mode, seed, plan: planShift(career), facilities: [...career.facilities] });
+    } else start({ mode, seed, startHour: observeHour });
   };
 
   return (
@@ -242,6 +264,17 @@ export function ModeMenu() {
           </>
         )}
 
+        {mode === "career" &&
+          (career ? (
+            <CareerPanel
+              profile={career}
+              onChange={changeCareer}
+              onReset={() => void resetCareer(newSeed()).then(setCareer)}
+            />
+          ) : (
+            <p>저장된 커리어를 불러오는 중…</p>
+          ))}
+
         {mode === "observe" && (
           <>
             <h2>관찰</h2>
@@ -268,8 +301,21 @@ export function ModeMenu() {
           </>
         )}
 
-        <button type="button" className="sign sign-go menu-start" onClick={go}>
-          <span>{mode === "observe" ? "관찰 시작" : mode === "scenario" ? `${sc.title} 시작` : "관제 시작"}</span>
+        <button
+          type="button"
+          className="sign sign-go menu-start"
+          onClick={go}
+          disabled={mode === "career" && !career}
+        >
+          <span>
+            {mode === "observe"
+              ? "관찰 시작"
+              : mode === "scenario"
+                ? `${sc.title} 시작`
+                : mode === "career"
+                  ? `${career ? planShift(career).day : 1}일차 근무 시작`
+                  : "관제 시작"}
+          </span>
           <span aria-hidden>→</span>
         </button>
       </section>

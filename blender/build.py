@@ -22,9 +22,12 @@ MODELS = {
     "a320": lambda: aircraft.build("A320"),
     "b737": lambda: aircraft.build("B737"),
     "b777": lambda: aircraft.build("B777"),
+    "b787": lambda: aircraft.build("B787"),
+    "a380": lambda: aircraft.build("A380"),
     "terminal": buildings.terminal,
     "tower": buildings.tower,
     "jetbridge": buildings.jet_bridge,
+    "jetbridge_upper": buildings.jet_bridge_upper,
     "vehicles": vehicles.all_vehicles,
 }
 

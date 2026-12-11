@@ -7,7 +7,7 @@
  * The renderer maps (x, alt, y) to three.js (x, alt, -y).
  */
 
-export type AircraftTypeCode = "A320" | "B737" | "B777";
+export type AircraftTypeCode = "A320" | "B737" | "B777" | "B787" | "A380";
 
 export interface AircraftPerformance {
   code: AircraftTypeCode;
@@ -58,7 +58,7 @@ export type Phase =
   // terminal failure
   | "CRASHED";
 
-export type GateId = "G1" | "G2" | "G3" | "G4";
+export type GateId = "G1" | "G2" | "G3" | "G4" | "G5" | "G6";
 
 export type CommandType =
   | "CLEAR_TO_LAND"
@@ -203,7 +203,7 @@ export interface GateStatus {
   outOfServiceUntil: number | null;
 }
 
-export type ModeId = "endless" | "scenario" | "sandbox" | "observe";
+export type ModeId = "endless" | "scenario" | "sandbox" | "observe" | "career";
 
 export interface SessionGoal {
   label: string;
@@ -233,7 +233,34 @@ export interface SessionStatus {
   /** Endless: incidents so far against the number that ends the run. */
   strikes: { used: number; max: number } | null;
   result: SessionResult | null;
+  /** The controller's grade, once the session has ended. */
+  evaluation: Evaluation | null;
 }
+
+export type Grade = "S" | "A" | "B" | "C" | "D";
+
+export interface EvaluationPart {
+  key: "safety" | "punctuality" | "throughput" | "emergency";
+  label: string;
+  /** 0–100. */
+  score: number;
+  note: string;
+}
+
+export interface Evaluation {
+  grade: Grade;
+  /** Weighted total, 0–100. */
+  total: number;
+  parts: EvaluationPart[];
+}
+
+/**
+ * Airport facilities bought in career mode (or switched on in a scenario).
+ * EXTRA_GATES: gates G5 and G6. HEAVY_GATE: a code F stand for the A380.
+ * RAPID_EXITS: high-speed exits. CAT3: low-visibility landing system.
+ * SNOW_FLEET: more ploughs and de-icing rigs. GROUND_CREW: faster turnarounds.
+ */
+export type FacilityId = "EXTRA_GATES" | "HEAVY_GATE" | "RAPID_EXITS" | "CAT3" | "SNOW_FLEET" | "GROUND_CREW";
 
 export interface SimSnapshot {
   time: number;
@@ -255,6 +282,8 @@ export interface SimSnapshot {
   /** Snow on the runway, 0 (bare) … 1 (needs clearing now). */
   runwaySnow: number;
   weather: Weather;
+  /** Facilities of this airport (layout and equipment). */
+  facilities: FacilityId[];
   stats: Stats;
   events: SimEvent[];
   upcoming: UpcomingFlight[];

@@ -2,9 +2,9 @@
 import { useEffect, useRef } from "react";
 import { interpolatedPose } from "@/client/interpolate";
 import { useGame } from "@/client/store";
-import { APPROACH, RUNWAY, drawableEdges } from "@/sim/airport";
+import { edgesFor, layoutFor } from "@/client/layout";
+import { APPROACH, RUNWAY } from "@/sim/airport";
 
-const EDGES = drawableEdges();
 
 /** Top-down scope centred between the approach fixes and the field. */
 export function Radar() {
@@ -80,16 +80,16 @@ export function Radar() {
         ctx.fillText(name, sx(x) + 6, sy(y) - 4);
       }
 
+      const { snapshot, selectedId } = useGame.getState();
       // Field.
       ctx.strokeStyle = "rgba(232, 217, 168, 0.35)";
       ctx.lineWidth = 1;
-      for (const [[ax, ay], [bx, by]] of EDGES) {
+      for (const [[ax, ay], [bx, by]] of edgesFor(layoutFor(snapshot?.facilities))) {
         ctx.beginPath();
         ctx.moveTo(sx(ax), sy(ay));
         ctx.lineTo(sx(bx), sy(by));
         ctx.stroke();
       }
-      const { snapshot, selectedId } = useGame.getState();
       const busy = (snapshot?.runwayOccupiedBy.length ?? 0) > 0;
       ctx.strokeStyle = busy ? "#e2545b" : "#e8eef2";
       ctx.lineWidth = Math.max(2, RUNWAY.width * scale);

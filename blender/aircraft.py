@@ -1,5 +1,5 @@
 """
-Airliners: A320, B737-800 and B777-300ER.
+Airliners: A320, B737-800, B777-300ER, B787-9 and A380-800.
 
 Nose along +x, port wing along +y, wheels on z = 0 and the origin under the
 main gear, so ground turns pivot where a real aircraft's do.
@@ -51,6 +51,31 @@ SPECS = {
         gear=dict(nose_s=0.075, main_s=0.497, track=10.97, wheel=0.66, nose_wheel=0.6, bogie=True),
         windows=dict(start=0.13, end=0.86, pitch=0.62),
     ),
+    "B787": dict(
+        length=62.8, span=60.1, radius=2.88, clearance=2.1,
+        nose=0.14, nose_power=2.3, tail=0.23,
+        wing_s=0.41, root_chord=11.2, tip_chord=1.9, kink=0.3, sweep=32.2, dihedral=7.5, wing_z=-0.55,
+        winglet="raked",
+        stab_s=0.875, stab_span=19.8, stab_root=5.9, stab_tip=1.8, stab_sweep=35,
+        fin_s=0.83, fin_height=8.6, fin_root=8.8, fin_tip=2.7, fin_sweep=40, dorsal=0.0,
+        engine=dict(y=9.9, length=7.0, radius=1.62, forward=3.4, drop=0.35, flatten=1.0),
+        gear=dict(nose_s=0.085, main_s=0.5, track=9.8, wheel=0.64, nose_wheel=0.55, bogie=True, axles=2),
+        windows=dict(start=0.14, end=0.85, pitch=0.66),
+    ),
+    # Double deck: an oval section 8.4 m tall, two rows of windows, four engines,
+    # wing gear plus a six-wheel body gear.
+    "A380": dict(
+        length=72.7, span=79.8, radius=3.57, height=1.18, clearance=1.9,
+        nose=0.12, nose_power=2.4, tail=0.22,
+        wing_s=0.38, root_chord=17.6, tip_chord=4.0, kink=0.34, sweep=33.5, dihedral=5.6, wing_z=-0.62,
+        winglet="fence",
+        stab_s=0.86, stab_span=30.4, stab_root=10.2, stab_tip=3.0, stab_sweep=36,
+        fin_s=0.80, fin_height=12.8, fin_root=13.2, fin_tip=4.4, fin_sweep=41, dorsal=0.0,
+        engine=dict(y=(14.4, 25.6), length=6.4, radius=1.62, forward=3.6, drop=0.25, flatten=1.0),
+        gear=dict(nose_s=0.08, main_s=0.5, track=12.5, wheel=0.7, nose_wheel=0.6, bogie=True, axles=2,
+                  body=dict(dx=-2.6, track=6.4, axles=3)),
+        windows=dict(start=0.11, end=0.86, pitch=0.6, rows=(-0.2, 0.56), upper=(0.2, 0.84), cockpit=36),
+    ),
 }
 
 RING = 32
@@ -93,7 +118,8 @@ class Airliner:
         self.m = mats
         self.L = spec["length"]
         self.R = spec["radius"]
-        self.zc = self.R + spec["clearance"]
+        self.H = spec.get("height", 1.0)
+        self.zc = self.R * self.H + spec["clearance"]
         self.b = spec["span"] / 2
 
     # Stations are measured from the nose tip; x = 0 is the main gear.
@@ -123,6 +149,9 @@ class Airliner:
 
     def surface(self, st, theta, offset=0.0):
         w, top, bottom = self.section(st)
+        if self.H != 1.0:
+            mid = (top + bottom) / 2
+            top, bottom = self.zc + (top - mid) * self.H + (mid - self.zc), self.zc + (bottom - mid) * self.H + (mid - self.zc)
         cz, hh = (top + bottom) / 2, (top - bottom) / 2
         y, z = w * math.cos(theta), cz + hh * math.sin(theta)
         n = Vector((0, math.cos(theta) / max(w, 1e-3), math.sin(theta) / max(hh, 1e-3))).normalized()
@@ -143,12 +172,12 @@ class Airliner:
         root = self.x_at(s["wing_s"] * L)
         sphere(
             part,
-            (root - s["root_chord"] * 0.45, 0, self.zc - 0.62 * self.R),
+            (root - s["root_chord"] * 0.45, 0, self.zc - 0.62 * self.R * self.H),
             1.0,
             self.m["body"],
             segments=20,
             rings=10,
-            scale=(s["root_chord"] * 0.78, self.R * 0.93, self.R * 0.48),
+            scale=(s["root_chord"] * 0.78, self.R * 0.93, self.R * 0.48 * self.H),
         )
 
     # --------------------------------------------------------------- wings
@@ -186,6 +215,9 @@ class Airliner:
         elif s["winglet"] == "raked":
             tip = self.wing_le(b) + Vector((-3.2, 0, 0))
             out.append(wing_section(tip, 0.9, 0.08, 0))
+        elif s["winglet"] == "fence":
+            for dx, dz, ch in ((0.1, 0.9, 3.4), (-0.9, 2.0, 1.6)):
+                out.append(wing_section(le + Vector((dx, 0.12, dz)), ch, 0.07, 88))
         self.tip = out[4][len(out[4]) // 2]  # leading edge of the main tip section
         return out
 
@@ -212,7 +244,7 @@ class Airliner:
 
         # Fin, thickness across y.
         fin_le = self.x_at(s["fin_s"] * L)
-        z0, z1 = zc + 0.5 * R, zc + R + s["fin_height"]
+        z0, z1 = zc + 0.5 * R, zc + R * self.H + s["fin_height"]
         fsweep = math.tan(math.radians(s["fin_sweep"]))
         rings = []
         if s["dorsal"]:
@@ -232,8 +264,12 @@ class Airliner:
 
     def engines(self, part):
         e = self.s["engine"]
+        for y in (e["y"] if isinstance(e["y"], tuple) else (e["y"],)):
+            self.engine_pair(part, e, y)
+
+    def engine_pair(self, part, e, y):
         Le, Re = e["length"], e["radius"]
-        le = self.wing_le(e["y"])
+        le = self.wing_le(y)
         front = le.x + e["forward"]
         axis_z = le.z - 0.3 - e["drop"] - Re
         profile = [(0.09, 0), (0.09, 0.74), (0.01, 0.8), (0, 0.86), (0.02, 0.95), (0.1, 1.0), (0.45, 1.0), (0.78, 0.86),
@@ -242,13 +278,14 @@ class Airliner:
         band_mats = [m["dark"], m["engine"], m["metal"], m["engine"], m["engine"], m["engine"], m["engine"], m["engine"],
                      m["dark"], m["metal"]]
         for side in (1, -1):
-            centre = (front, side * e["y"], axis_z)
+            centre = (front, side * y, axis_z)
             lathe(part, [(a * Le, r * Re) for a, r in profile], centre, segments=28, z_scale_below=e["flatten"],
                   mats=band_mats)
             # Pylon from the nacelle top to the wing.
-            bottom = wing_section((front - 0.25 * Le, side * e["y"], axis_z + 0.75 * Re), 0.85 * Le, 0.1, 90, camber=0)
-            top_le = self.wing_le(e["y"])
-            top = wing_section((top_le.x + 0.3, side * e["y"], top_le.z), 0.35 * self.s["root_chord"], 0.1, 90, camber=0)
+            bottom = wing_section((front - 0.25 * Le, side * y, axis_z + 0.75 * Re), 0.85 * Le, 0.1, 90, camber=0)
+            top_le = self.wing_le(y)
+            chord = min(0.35 * self.s["root_chord"], 0.75 * Le)
+            top = wing_section((top_le.x + 0.3, side * y, top_le.z), chord, 0.1, 90, camber=0)
             loft(part, [bottom, top], m["engine"])
 
     # ------------------------------------------------------------- decals
@@ -257,19 +294,26 @@ class Airliner:
         s, L, R = self.s, self.L, self.R
         nose_len = s["nose"] * L
         w = s["windows"]
-        theta = math.asin(0.3)
-        half_h = math.radians(6.5) * (1.98 / R) ** 0.3
-        st = w["start"] * L
-        while st < w["end"] * L:
-            for th in (theta, math.pi - theta):
-                self.patch(part, st - 0.13, st + 0.13, th - half_h, th + half_h, self.m["window"], 1, 1)
-            st += w["pitch"]
+        half_h = math.radians(6.5) * (1.98 / R) ** 0.3 / self.H
+        rows = w.get("rows", (0.3,))
+        for k, row in enumerate(rows):
+            theta = math.asin(row)
+            # The upper deck of a double-decker runs a shorter stretch of the fuselage.
+            start, end = w.get("upper", (w["start"], w["end"])) if k > 0 else (w["start"], w["end"])
+            st = start * L
+            while st < end * L:
+                for th in (theta, math.pi - theta):
+                    self.patch(part, st - 0.13, st + 0.13, th - half_h, th + half_h, self.m["window"], 1, 1)
+                st += w["pitch"]
         # Flight deck: windscreen across the top, side windows aft of it.
-        self.patch(part, nose_len * 0.56, nose_len * 0.72, math.radians(48), math.radians(132), self.m["window"], 3, 6)
-        for a, b in ((32, 45), (135, 148)):
+        a = w.get("cockpit", 48)
+        self.patch(part, nose_len * 0.56, nose_len * 0.72, math.radians(a), math.radians(180 - a), self.m["window"], 3,
+                   max(6, round((180 - 2 * a) / 8)), offset=0.02 * self.H ** 4)
+        for a, b in ((a - 16, a - 3), (183 - a, 196 - a)):
             self.patch(part, nose_len * 0.71, nose_len * 0.81, math.radians(a), math.radians(b), self.m["window"], 2, 2)
-        # Cheatline below the windows, nose to tail.
-        for a, b in ((-13, -5), (185, 193)):
+        # Cheatline below the (lowest) windows, nose to tail.
+        lo = math.degrees(math.asin(min(rows)))
+        for a, b in ((lo - 30.5, lo - 22.5), (202.5 - lo, 210.5 - lo)):
             self.patch(part, nose_len * 0.75, L * (1 - s["tail"] * 0.45), math.radians(a), math.radians(b),
                        self.m["stripe"], 40, 1)
 
@@ -304,16 +348,24 @@ class Airliner:
                      m["tire"], 14)
         # Main gear.
         rw = g["wheel"]
+        self.main_gear(part, 0.0, g["track"], g["bogie"], g.get("axles", 3), rw, lambda y: self.wing_le(abs(y)).z - 0.2)
+        if "body" in g:
+            b = g["body"]
+            self.main_gear(part, b["dx"], b["track"], True, b["axles"], rw, lambda y: self.zc - 0.7 * self.R * self.H)
+
+    def main_gear(self, part, x0, track, bogie, n_axles, rw, top_at):
+        m = self.m
         for side in (1, -1):
-            y = side * g["track"] / 2
-            top = self.wing_le(abs(y)).z - 0.2
-            cylinder(part, (0, y, top), (0, y, rw), 0.22 if not g["bogie"] else 0.32, m["gear"], 10)
-            if g["bogie"]:
-                cylinder(part, (1.9, y, rw), (-1.9, y, rw), 0.2, m["gear"], 8)
-                axles = (-1.45, 0, 1.45)
+            y = side * track / 2
+            top = top_at(y)
+            cylinder(part, (x0, y, top), (x0, y, rw), 0.22 if not bogie else 0.32, m["gear"], 10)
+            if bogie:
+                half = 0.725 * (n_axles - 1)
+                cylinder(part, (x0 + half + 0.45, y, rw), (x0 - half - 0.45, y, rw), 0.2, m["gear"], 8)
+                axles = [x0 - half + 1.45 * i for i in range(n_axles)]
                 offsets = (-0.72, 0.72)
             else:
-                axles = (0,)
+                axles = (x0,)
                 offsets = (-0.46, 0.46)
             for ax in axles:
                 for oy in offsets:
@@ -329,8 +381,8 @@ class Airliner:
             sphere(p, (tip.x - 0.3, side * (tip.y + 0.05), tip.z), 0.35, light, segments=8, rings=6)
             p.build()
         beacon = Part("Beacon")
-        sphere(beacon, (0, 0, self.zc + self.R + 0.1), 0.3, light, segments=8, rings=6)
-        sphere(beacon, (0, 0, self.zc - self.R - 0.08), 0.3, light, segments=8, rings=6)
+        sphere(beacon, (0, 0, self.zc + self.R * self.H + 0.1), 0.3, light, segments=8, rings=6)
+        sphere(beacon, (0, 0, self.zc - self.R * self.H - 0.08), 0.3, light, segments=8, rings=6)
         beacon.build()
 
 

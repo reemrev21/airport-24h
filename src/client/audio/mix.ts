@@ -58,6 +58,8 @@ export const ENGINE_CHARACTER: Record<AircraftTypeCode, { loudness: number; pitc
   A320: { loudness: 1, pitch: 1 },
   B737: { loudness: 1, pitch: 1.08 },
   B777: { loudness: 1.5, pitch: 0.78 },
+  B787: { loudness: 1.2, pitch: 0.86 },
+  A380: { loudness: 1.7, pitch: 0.7 },
 };
 
 /** Distance within which a source is at full level, metres (matches the panner's refDistance). */

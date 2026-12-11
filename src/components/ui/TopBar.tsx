@@ -20,6 +20,7 @@ export function TopBar() {
       change: st.snapshot?.runwayChange ?? null,
       snow: st.snapshot?.runwaySnow ?? 0,
       weather: st.snapshot?.weather ?? null,
+      careerDay: st.setup?.mode === "career" ? st.setup.plan.day : null,
     })),
   );
   const setTimeScale = useGame((st) => st.setTimeScale);
@@ -46,7 +47,8 @@ export function TopBar() {
           ? `적설 ${Math.round(s.snow * 100)}%`
           : "비어 있음";
   const runwayClass = s.closure ? " closed" : s.change ? " changing" : s.runwayBusy ? " busy" : "";
-  const day = Math.floor(s.minutes / (24 * 60)) + 1;
+  // A career shift counts the career's days, not the hours on this shift's clock.
+  const day = s.careerDay ?? Math.floor(s.minutes / (24 * 60)) + 1;
 
   return (
     <header className="topbar">

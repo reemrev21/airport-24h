@@ -6,13 +6,22 @@
  *   scenario  a fixed situation with goals to meet before the clock runs out
  *   sandbox   the player picks the hour, weather, traffic and events
  *   observe   the automatic controller runs the field; the player watches
- *
- * Career (growing the airport) comes with airport expansion.
+ *   career    one shift a day; the grade pays for facilities (see career.ts)
  */
+import type { ShiftPlan } from "./career";
 import { CLOCK_FACTOR } from "./constants";
 import type { RandomEventKind, SimulationOptions } from "./engine";
-import { endlessRate, generateSchedule } from "./schedule";
-import type { ModeId, SessionGoal, SessionResult, SessionStatus, Stats, WeatherKind } from "./types";
+import { endlessRate, fleetFor, generateSchedule } from "./schedule";
+import type {
+  Evaluation,
+  FacilityId,
+  ModeId,
+  SessionGoal,
+  SessionResult,
+  SessionStatus,
+  Stats,
+  WeatherKind,
+} from "./types";
 
 /** Sim seconds in one game minute. */
 const GAME_MINUTE = 60 / CLOCK_FACTOR;
@@ -46,7 +55,8 @@ export type GameSetup =
   | { mode: "endless"; seed: number }
   | { mode: "scenario"; seed: number; scenario: ScenarioId }
   | { mode: "sandbox"; seed: number; sandbox: SandboxSettings }
-  | { mode: "observe"; seed: number; startHour: number };
+  | { mode: "observe"; seed: number; startHour: number }
+  | { mode: "career"; seed: number; plan: ShiftPlan; facilities: FacilityId[] };
 
 /** A scripted event: fired at `at` (sim seconds), retried until it can happen. */
 export interface ScriptedEvent {
@@ -157,6 +167,7 @@ export const MODE_TITLE: Record<ModeId, string> = {
   scenario: "시나리오",
   sandbox: "샌드박스",
   observe: "관찰",
+  career: "커리어",
 };
 
 /** Incidents that end an endless run. */
@@ -234,6 +245,27 @@ export function buildSession(setup: GameSetup): Session {
           autopilot: sb.autopilot,
         },
         rules: openRules("sandbox"),
+      };
+    }
+    case "career": {
+      const { plan, facilities } = setup;
+      const heavyGate = facilities.includes("HEAVY_GATE");
+      return {
+        options: {
+          // The plan fixes the day's traffic; the setup's seed only varies a restart.
+          seed: setup.seed,
+          startHour: plan.startHour,
+          schedule: generateSchedule(plan.seed, plan.startHour, {
+            density: plan.density,
+            hours: Math.ceil(plan.minutes / 60) + 2,
+            fleet: fleetFor({ growth: plan.growth, heavyGate }),
+          }),
+          weather: plan.weather,
+          randomEvents: plan.events,
+          weatherChanges: plan.events,
+          facilities,
+        },
+        rules: careerRules(plan),
       };
     }
     case "observe":
@@ -367,12 +399,43 @@ function scenarioRules(sc: ScenarioDef): SessionRules {
   };
 }
 
+function careerRules(plan: ShiftPlan): SessionRules {
+  const endsAt = plan.minutes * GAME_MINUTE;
+  return {
+    mode: "career",
+    title: `${plan.day}일차 근무`,
+    endsAt,
+    strikesMax: null,
+    evaluate(st, time) {
+      const done = st.completedMovements;
+      const n = incidents(st);
+      const goals: SessionGoal[] = [
+        { label: "처리 편수", value: `${done}편`, target: "", state: "open" },
+        { label: "정시율", value: done > 0 ? `${Math.round((st.onTimeMovements / done) * 100)}%` : "–", target: "", state: "open" },
+        { label: "사고·위반", value: `${n}회`, target: "", state: n > 0 ? "failed" : "open" },
+      ];
+      if (st.collisions > 0) {
+        return {
+          goals,
+          result: { outcome: "lost", title: "근무 중단", reason: "충돌 사고로 공항이 폐쇄됐습니다. 오늘 보수는 없습니다." },
+        };
+      }
+      if (time < endsAt) return { goals, result: null };
+      return {
+        goals,
+        result: { outcome: "over", title: "근무 종료", reason: `${plan.day}일차 근무를 마쳤습니다. ${done}편을 처리했습니다.` },
+      };
+    },
+  };
+}
+
 /** The session status the snapshot carries. */
 export function sessionStatus(
   rules: SessionRules,
   autopilot: boolean,
   evaluated: { goals: SessionGoal[]; result: SessionResult | null },
   stats: Stats,
+  evaluation: Evaluation | null = null,
 ): SessionStatus {
   return {
     mode: rules.mode,
@@ -382,5 +445,6 @@ export function sessionStatus(
     goals: evaluated.goals,
     strikes: rules.strikesMax === null ? null : { used: Math.min(incidents(stats), rules.strikesMax), max: rules.strikesMax },
     result: evaluated.result,
+    evaluation,
   };
 }

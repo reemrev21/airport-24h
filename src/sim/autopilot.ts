@@ -14,10 +14,10 @@
  *   - an arrival close in with the runway still occupied is sent around.
  * Emergencies are cleared first and never wait for a departure.
  */
-import { APPROACH, GATES, GATE_IDS, RUNWAY } from "./airport";
+import { APPROACH, RUNWAY } from "./airport";
 import type { Aircraft, Simulation } from "./engine";
 import { dist2d } from "./motion";
-import type { CommandType, Phase } from "./types";
+import type { CommandType, GateId, Phase } from "./types";
 
 /** Sim seconds between decisions. */
 const DECISION_INTERVAL = 1;
@@ -178,7 +178,7 @@ export class AutoController {
   private landingFits(all: Aircraft[], next: { ac: Aircraft; eta: number }): boolean {
     if (!this.timingFits(all, next)) return false;
     // An arrival with nowhere to park blocks the taxiway, so it waits up here.
-    return next.ac.emergency !== null || next.ac.gate !== null || this.gateFreeBy(all, next.eta + TAXI_IN_TIME);
+    return next.ac.emergency !== null || next.ac.gate !== null || this.gateFreeBy(all, next.eta + TAXI_IN_TIME, next.ac);
   }
 
   /** Whether the runway has room for this arrival at its estimated time. */
@@ -204,11 +204,13 @@ export class AutoController {
    * Whether a gate will be free for one more arrival by `time` seconds from
    * now, after the arrivals already on their way without a gate take theirs.
    */
-  private gateFreeBy(all: Aircraft[], time: number): boolean {
+  private gateFreeBy(all: Aircraft[], time: number, ac?: Aircraft): boolean {
     const freeIn: number[] = [];
     // A full taxiway keeps the ready ones at their gates a while longer.
     const queueWait = Math.max(0, all.filter((a) => OUTBOUND.has(a.phase)).length - DEPARTURE_QUEUE + 1) * 90;
-    for (const gate of GATE_IDS) {
+    // The A380 only fits the code F stand, so only that one counts for it.
+    const heavy = ac?.perf.code === "A380";
+    for (const gate of this.standsFor(ac)) {
       if (this.sim.gateUsable(gate)) {
         freeIn.push(0);
         continue;
@@ -221,7 +223,10 @@ export class AutoController {
     }
     freeIn.sort((a, b) => a - b);
     const without = all.filter(
-      (a) => a.gate === null && (GATE_TIME.has(a.phase) || (a.phase === "APPROACH" && a.clearedToLand)),
+      (a) =>
+        a.gate === null &&
+        (!heavy || a.perf.code === "A380") &&
+        (GATE_TIME.has(a.phase) || (a.phase === "APPROACH" && a.clearedToLand)),
     ).length;
     const slot = freeIn[without];
     return slot !== undefined && slot <= time;
@@ -246,11 +251,22 @@ export class AutoController {
       .sort((a, b) => order(a) - order(b));
     for (const ac of needing) {
       if (!this.can(ac, "ASSIGN_GATE")) continue;
-      for (const gate of GATE_IDS) {
+      for (const gate of this.standsFor(ac)) {
         if (!this.sim.gateUsable(gate)) continue;
         if (this.sim.command({ type: "ASSIGN_GATE", aircraftId: ac.id, gate }).ok) break;
       }
     }
+  }
+
+  /**
+   * Gates an aircraft may take, best first: the A380 only the code F stand;
+   * everyone else the ordinary gates first, keeping the code F stand free.
+   */
+  private standsFor(ac?: Aircraft): GateId[] {
+    const { gateIds, heavyGate } = this.sim.layout;
+    if (ac?.perf.code === "A380") return heavyGate ? [heavyGate] : [];
+    if (!heavyGate) return gateIds;
+    return [...gateIds.filter((g) => g !== heavyGate), heavyGate];
   }
 
   private pushbacks(all: Aircraft[]): void {
@@ -262,7 +278,7 @@ export class AutoController {
       .filter((a) => a.phase === "READY" && a.gate !== null)
       .sort((a, b) => a.flight.std - b.flight.std);
     for (const ac of ready) {
-      const lane = GATES[ac.gate!].laneNode;
+      const lane = this.sim.layout.gates[ac.gate!].laneNode;
       const node = this.sim.graph.node(lane);
       const busy = all.some(
         (o) =>

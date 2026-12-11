@@ -8,7 +8,7 @@
  * fixed spot around the aircraft and goes back when the task ends. Vehicles
  * parked nose-in to the fuselage back out first.
  */
-import { GATES, GATE_IDS } from "@/sim/airport";
+import { BASE_LAYOUT, airportLayout } from "@/sim/airport";
 import type { AircraftSnapshot, AircraftTypeCode, GateId, SimSnapshot, TurnaroundTask } from "@/sim/types";
 import { angleDiff, endPose, poseOn, segment, type Point, type Pose2, type Segment } from "./paths";
 
@@ -56,6 +56,8 @@ const GEOMETRY: Record<
   A320: { length: 37.6, mainS: 0.47, noseS: 0.135, wingS: 0.37, radius: 1.98, sweep: 27, engineY: 5.75 },
   B737: { length: 39.5, mainS: 0.51, noseS: 0.115, wingS: 0.4, radius: 1.88, sweep: 27, engineY: 4.9 },
   B777: { length: 73.9, mainS: 0.497, noseS: 0.075, wingS: 0.4, radius: 3.1, sweep: 31.6, engineY: 9.65 },
+  B787: { length: 62.8, mainS: 0.5, noseS: 0.085, wingS: 0.41, radius: 2.88, sweep: 32.2, engineY: 9.9 },
+  A380: { length: 72.7, mainS: 0.5, noseS: 0.08, wingS: 0.38, radius: 3.57, sweep: 33.5, engineY: 14.4 },
 };
 
 /**
@@ -99,16 +101,21 @@ function worldSpot(role: Role, ac: { type: AircraftTypeCode; x: number; y: numbe
   return { x: ac.x + c * x + n * s, y: ac.y + n * x - c * s, h: ac.heading + h };
 }
 
+/** Every gate the terminal can have: a gate sits at the same place whatever else is built. */
+const ALL_GATES = airportLayout({ extraGates: true }).gates;
+/** East end of the terminal podium the service doors are in. */
+const PODIUM_EAST = 456;
+
 /** Where a gate's vehicles come from and go back to: a service door in the podium. */
 export function depot(gate: GateId, role: Role): Point {
   const lane = ROLES.find((r) => r.role === role)!.lane;
-  return { x: GATES[gate].x + 45 + lane, y: 486 };
+  return { x: Math.min(ALL_GATES[gate].x + 45, PODIUM_EAST) + lane, y: 486 };
 }
 
 // ------------------------------------------------------------------ fleet
 
-export function createFleet(): Vehicle[] {
-  return GATE_IDS.flatMap((gate) =>
+export function createFleet(gateIds: readonly GateId[] = BASE_LAYOUT.gateIds): Vehicle[] {
+  return gateIds.flatMap((gate) =>
     ROLES.map(({ role, kind }) => {
       const d = depot(gate, role);
       return {

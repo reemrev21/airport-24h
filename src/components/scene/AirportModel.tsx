@@ -10,7 +10,8 @@ import { ControlTower, JetBridges, Terminal } from "./Buildings";
 import { LAMPS, SURFACES } from "./materials";
 import { STATION, STATION_ROAD } from "@/client/airsideOps";
 import { useGame } from "@/client/store";
-import { GATES, RUNWAY, buildAirportGraph, drawableEdges } from "@/sim/airport";
+import { RUNWAY } from "@/sim/airport";
+import { edgesFor, useLayout } from "@/client/layout";
 import { Rng } from "@/sim/rng";
 
 const CONCRETE = "#a3a39c";
@@ -183,11 +184,12 @@ function Runway() {
 }
 
 function Taxiways() {
-  const graph = useMemo(() => buildAirportGraph(), []);
+  const layout = useLayout();
+  const graph = layout.graphs["09"];
   const { pavement, centre, joints } = useMemo(() => {
     const pavement: Array<{ p: [number, number, number]; s: [number, number, number]; r: number }> = [];
     const centre: typeof pavement = [];
-    for (const [[ax, ay], [bx, by]] of drawableEdges()) {
+    for (const [[ax, ay], [bx, by]] of edgesFor(layout)) {
       const len = Math.hypot(bx - ax, by - ay);
       const r = Math.atan2(by - ay, bx - ax);
       const mid: [number, number] = [(ax + bx) / 2, (ay + by) / 2];
@@ -196,11 +198,11 @@ function Taxiways() {
     }
     const joints = [...graph.nodes.values()].filter((n) => n.y !== 0);
     return { pavement, centre, joints };
-  }, [graph]);
+  }, [layout, graph]);
 
   const edgeLights = useMemo(() => {
     const out: Array<{ p: [number, number, number]; s: [number, number, number] }> = [];
-    for (const [[ax, ay], [bx, by]] of drawableEdges()) {
+    for (const [[ax, ay], [bx, by]] of edgesFor(layout)) {
       const len = Math.hypot(bx - ax, by - ay);
       const nx = -(by - ay) / len;
       const ny = (bx - ax) / len;
@@ -213,7 +215,7 @@ function Taxiways() {
       }
     }
     return out;
-  }, []);
+  }, [layout]);
 
   // Hold-short bars across the taxiway at each runway entry.
   const holdBars = ["HS09", "HS27"].flatMap((id) => {
@@ -240,7 +242,7 @@ function Taxiways() {
 }
 
 function TerminalArea() {
-  const gates = Object.entries(GATES);
+  const gates = Object.entries(useLayout().gates);
   return (
     <group>
       {/* Apron */}

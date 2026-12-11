@@ -48,7 +48,7 @@ export function SessionHud() {
 
   const left = session.endsAt !== null ? Math.max(0, gameMinutes(session.endsAt - s.time)) : null;
   return (
-    <aside className="hud" aria-label="시나리오 목표">
+    <aside className="hud" aria-label={session.mode === "career" ? "근무 목표" : "시나리오 목표"}>
       <header className="hud-head">
         <h2>{session.title}</h2>
         {left !== null && session.endsAt !== null && (
@@ -75,7 +75,13 @@ export function SessionHud() {
 
 function EndlessHud({ used, max, moves }: { used: number; max: number; moves: number }) {
   const [best, setBest] = useState<EndlessRecord | null>(null);
-  useEffect(() => setBest(loadBest()), []);
+  useEffect(() => {
+    let live = true;
+    void loadBest().then((r) => live && setBest(r));
+    return () => {
+      live = false;
+    };
+  }, []);
   return (
     <aside className="hud" aria-label="무한 관제">
       <header className="hud-head">

@@ -122,8 +122,10 @@ export function takeoffFactor(kind: WeatherKind): number {
 }
 
 /** Taxi speed limit factor (low-visibility procedures, slippery taxiways). */
-export function taxiFactor(kind: WeatherKind): number {
-  return kind === "FOG" ? 0.55 : kind === "SNOW" ? 0.7 : 1;
+/** Taxi speed factor; surface movement guidance (CAT III) keeps traffic moving in fog. */
+export function taxiFactor(kind: WeatherKind, cat3 = false): number {
+  if (kind === "FOG") return cat3 ? 0.8 : 0.55;
+  return kind === "SNOW" ? 0.7 : 1;
 }
 
 /** Wind strong enough to make short final rough, knots. */
@@ -133,10 +135,14 @@ export const STRONG_WIND = 22;
  * Chance that an approach is abandoned close in, with the height it happens at
  * and the reason given on frequency.
  */
-export function finalRisk(w: Weather): { chance: number; height: number; reason: string } | null {
-  if (w.kind === "FOG") return { chance: 0.2, height: 60, reason: "결심고도에서 활주로 미확인" };
+export function finalRisk(w: Weather, cat3 = false): { chance: number; height: number; reason: string } | null {
+  // A CAT III landing system brings the decision height down to almost nothing.
+  const lowVis = cat3 ? 0.25 : 1;
+  if (w.kind === "FOG") return { chance: 0.2 * lowVis, height: 60, reason: "결심고도에서 활주로 미확인" };
   if (w.kind === "STORM") return { chance: 0.3, height: 250, reason: "윈드시어 경보" };
-  if (w.kind === "SNOW" && w.visibility < 1200) return { chance: 0.15, height: 60, reason: "강설로 활주로 미확인" };
+  if (w.kind === "SNOW" && w.visibility < 1200) {
+    return { chance: 0.15 * lowVis, height: 60, reason: "강설로 활주로 미확인" };
+  }
   if (w.windSpeed >= STRONG_WIND) return { chance: 0.15, height: 120, reason: "돌풍" };
   return null;
 }

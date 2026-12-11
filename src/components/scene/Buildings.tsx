@@ -8,13 +8,14 @@
 import { useGLTF } from "@react-three/drei";
 import { useMemo } from "react";
 import * as THREE from "three";
-import { GATES } from "@/sim/airport";
+import { useLayout } from "@/client/layout";
 import { NAV_LIGHTS, terminalGlass, towerGlass } from "./materials";
 
 const TERMINAL = "/models/terminal.glb";
 const TOWER = "/models/tower.glb";
 const JET_BRIDGE = "/models/jetbridge.glb";
-for (const path of [TERMINAL, TOWER, JET_BRIDGE]) useGLTF.preload(path, false, false);
+const JET_BRIDGE_UPPER = "/models/jetbridge_upper.glb";
+for (const path of [TERMINAL, TOWER, JET_BRIDGE, JET_BRIDGE_UPPER]) useGLTF.preload(path, false, false);
 
 /** Materials the app drives itself (day/night), keyed by Blender material name. */
 const SHARED: Record<string, THREE.Material> = {
@@ -53,17 +54,26 @@ export function ControlTower() {
 }
 
 /** One bridge per gate, against the terminal facade, its cab beside the parked nose. */
-function JetBridge({ x }: { x: number }) {
-  const scene = useModel(JET_BRIDGE, false, true);
+function JetBridge({ x, upper = false }: { x: number; upper?: boolean }) {
+  const scene = useModel(upper ? JET_BRIDGE_UPPER : JET_BRIDGE, false, true);
   return <primitive object={scene} position={[x, 0, -480]} />;
 }
 
 export function JetBridges() {
+  const { gates } = useLayout();
   return (
     <group>
-      {Object.entries(GATES).map(([id, g]) => (
-        <JetBridge key={id} x={g.x - 8} />
-      ))}
+      {Object.values(gates).map((g) =>
+        g.heavy ? (
+          // A code F stand: a second bridge from further along the facade up to the A380's upper deck.
+          <group key={g.id}>
+            <JetBridge x={g.x - 8} />
+            <JetBridge x={g.x - 22} upper />
+          </group>
+        ) : (
+          <JetBridge key={g.id} x={g.x - 8} />
+        ),
+      )}
     </group>
   );
 }

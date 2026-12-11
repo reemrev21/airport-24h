@@ -5,7 +5,7 @@
  */
 import { AIRCRAFT_TYPES, CLOCK_FACTOR } from "./constants";
 import { Rng } from "./rng";
-import type { AircraftTypeCode } from "./types";
+import type { AircraftTypeCode, GateId } from "./types";
 
 export interface Airline {
   code: string;
@@ -53,7 +53,7 @@ export interface ScheduledFlight {
   /** When the aircraft enters the simulation. */
   spawnTime: number;
   /** Gate for aircraft that start the day parked. */
-  startGate?: "G1" | "G2" | "G3" | "G4";
+  startGate?: GateId;
   /** Turnaround already complete fraction for parked starters. */
   startProgress?: number;
 }
@@ -73,21 +73,40 @@ function flightNumbers(rng: Rng, airline: Airline, used: Set<string>): [string, 
   }
 }
 
+/** Opening-day traffic mix: type and weight. */
+export const BASE_FLEET: ReadonlyArray<[AircraftTypeCode, number]> = [
+  ["A320", 4],
+  ["B737", 4],
+  ["B777", 2],
+];
+
+/** A grown airport: wide-bodies on more routes, the A380 once a code F stand exists. */
+export function fleetFor(options: { growth?: number; heavyGate?: boolean }): Array<[AircraftTypeCode, number]> {
+  const g = Math.max(0, Math.min(1, options.growth ?? 0));
+  const fleet: Array<[AircraftTypeCode, number]> = [
+    ["A320", 4],
+    ["B737", 4 - g],
+    ["B777", 2],
+    ["B787", 0.5 + 1.5 * g],
+  ];
+  if (options.heavyGate) fleet.push(["A380", 0.8]);
+  return fleet;
+}
+
+const LONG_HAUL_TYPES: ReadonlySet<AircraftTypeCode> = new Set(["B777", "B787", "A380"]);
+
 export function makeFlight(
   rng: Rng,
   used: Set<string>,
   index: number,
   sta: number | null,
   stdOverride?: number,
+  fleet: ReadonlyArray<[AircraftTypeCode, number]> = BASE_FLEET,
 ): ScheduledFlight {
-  const type = rng.weighted<AircraftTypeCode>([
-    ["A320", 4],
-    ["B737", 4],
-    ["B777", 2],
-  ]);
+  const type = rng.weighted(fleet);
   const airline = rng.pick(AIRLINES);
   const [arrivalCallsign, departureCallsign] = flightNumbers(rng, airline, used);
-  const pool = type === "B777" ? LONG_HAUL : SHORT_HAUL;
+  const pool = LONG_HAUL_TYPES.has(type) ? LONG_HAUL : SHORT_HAUL;
   const origin = rng.pick(pool);
   let destination = rng.pick(pool);
   if (destination === origin) destination = pool[(pool.indexOf(origin) + 1) % pool.length]!;
@@ -115,6 +134,8 @@ export interface ScheduleOptions {
   hours?: number;
   /** Arrivals for game hour `h` since the start, overriding the daily curve (endless mode). */
   rate?: (h: number) => number;
+  /** Traffic mix; the opening-day mix by default. */
+  fleet?: ReadonlyArray<[AircraftTypeCode, number]>;
 }
 
 /** Endless mode: traffic starts light and keeps building to what one runway can just about take. */
@@ -127,17 +148,22 @@ export function endlessRate(h: number): number {
  * default, following the daily traffic curve.
  */
 export function generateSchedule(seed: number, startHour = 6, options: ScheduleOptions = {}): ScheduledFlight[] {
-  const { density = 1, hours = 24, rate } = options;
+  const { density = 1, hours = 24, rate, fleet = BASE_FLEET } = options;
   const rng = new Rng(seed);
   const used = new Set<string>();
   const flights: ScheduledFlight[] = [];
 
   // Two aircraft start the day parked, with early departures.
-  const g1 = makeFlight(rng, used, flights.length, null, 100);
+  // The A380 only fits the code F stand, so a parked starter never is one.
+  const parked = (f: ScheduledFlight) => {
+    if (f.type === "A380") f.type = "B777";
+    return f;
+  };
+  const g1 = parked(makeFlight(rng, used, flights.length, null, 100, fleet));
   g1.startGate = "G1";
   g1.startProgress = 0.6;
   flights.push(g1);
-  const g3 = makeFlight(rng, used, flights.length, null, 190);
+  const g3 = parked(makeFlight(rng, used, flights.length, null, 190, fleet));
   g3.startGate = "G3";
   g3.startProgress = 0.3;
   flights.push(g3);
@@ -157,7 +183,7 @@ export function generateSchedule(seed: number, startHour = 6, options: ScheduleO
     for (const t of times) {
       const sta = Math.round(Math.max(t, lastSta + MIN_ARRIVAL_SPACING, APPROACH_DURATION + 20));
       lastSta = sta;
-      flights.push(makeFlight(rng, used, flights.length, sta));
+      flights.push(makeFlight(rng, used, flights.length, sta, undefined, fleet));
     }
   }
   return flights.sort((a, b) => a.spawnTime - b.spawnTime);

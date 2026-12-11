@@ -4,7 +4,7 @@ import { clockStart, setClockStart } from "@/sim/clock";
 import type { RandomEventKind } from "@/sim/engine";
 import type { GameSetup } from "@/sim/modes";
 import type { FromWorker, ToWorker } from "@/sim/protocol";
-import type { Command, SimEvent, SimSnapshot, WeatherKind } from "@/sim/types";
+import type { Command, ModeId, SimEvent, SimSnapshot, WeatherKind } from "@/sim/types";
 
 export type CameraMode = "airport" | "tower" | "follow";
 
@@ -43,6 +43,14 @@ interface GameState {
   screen: Screen;
   /** What the current game was started with (null on the menu). */
   setup: GameSetup | null;
+  /**
+   * The setup the shown snapshot was simulated from. Right after a start the
+   * previous session's last snapshot is still up, so this lags behind setup
+   * until the new session reports in.
+   */
+  snapshotSetup: GameSetup | null;
+  /** The mode last started: the menu opens on it. */
+  lastMode: ModeId;
   /** The pause menu is open. */
   menuOpen: boolean;
   connect: () => () => void;
@@ -98,6 +106,8 @@ export const useGame = create<GameState>((set, get) => ({
   ack: null,
   screen: "menu",
   setup: null,
+  snapshotSetup: null,
+  lastMode: "endless",
   menuOpen: false,
 
   connect: () => {
@@ -115,6 +125,7 @@ export const useGame = create<GameState>((set, get) => ({
         set({
           prev: snapshot,
           snapshot: msg.snapshot,
+          snapshotSetup: get().setup,
           receivedAt: now,
           interval: receivedAt ? Math.min(120, Math.max(16, now - receivedAt)) : 50,
           events: merged,
@@ -139,12 +150,13 @@ export const useGame = create<GameState>((set, get) => ({
     };
   },
   start: (setup) => {
-    set({ ...FRESH, screen: "game", setup });
+    set({ ...FRESH, screen: "game", setup, lastMode: setup.mode });
     post({ type: "init", session: ++session, setup });
   },
   restart: () => {
     const setup = get().setup;
-    if (setup) get().start({ ...setup, seed: newSeed() });
+    // A career shift replays as planned; the other modes get new traffic.
+    if (setup) get().start(setup.mode === "career" ? setup : { ...setup, seed: newSeed() });
   },
   returnToMenu: () => {
     set({ ...FRESH, screen: "menu", setup: null });

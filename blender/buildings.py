@@ -6,6 +6,8 @@ Terminal, control tower and jet bridge, modelled in simulation metres
   tower      sim (650, 520); controller eye height 62 m (TOWER_CAB)
   jetbridge  terminal facade beside a gate, at sim (gate.x - 8, 480); runs south
              to the port door of the parked aircraft (cab at y = 421)
+  jetbridge_upper  second bridge of the code F stand, at sim (gate.x - 22, 480);
+             angles east and up to the A380's upper-deck door (cab at y = 418)
 
 Materials the app swaps by name: TerminalGlass, TowerGlass. The tower's
 mast-top light is the object ObstructionLight.
@@ -170,3 +172,34 @@ def jet_bridge():
                  m["tire"], 12)
     p.build(smooth_angle=30)
 
+
+def _ring_at(x, y, z, w, h):
+    return [Vector((x - w / 2, y, z - h / 2)), Vector((x + w / 2, y, z - h / 2)),
+            Vector((x + w / 2, y, z + h / 2)), Vector((x - w / 2, y, z + h / 2))]
+
+
+def jet_bridge_upper():
+    """Upper-deck bridge of the code F stand: a taller rotunda west of the
+    gate and tunnels angled back east to the A380's upper deck door."""
+    m = _mats()
+    p = Part("JetBridgeUpper")
+    cylinder(p, (0, -3, 0), (0, -3, 11.2), 1.6, m["bridge"], 12)
+    box(p, (0, -3, 9.4), (5.6, 5.6, 3.8), m["bridge"])
+    # Tunnel centre line: (x, y, z) at each end, telescoping like the low bridge.
+    segments = [((0.0, -5.7, 9.5), (4.9, -25, 9.3), 3.8, 3.5),
+                ((4.7, -24, 9.25), (9.4, -43, 9.0), 3.5, 3.2),
+                ((9.2, -42, 8.95), (13.0, -57.5, 8.7), 3.2, 2.9)]
+    for (x0, y0, z0), (x1, y1, z1), w, h in segments:
+        loft(p, [_ring_at(x0, y0, z0, w, h), _ring_at(x1, y1, z1, w, h)], m["bridge"])
+    box(p, (2.4, -15, 10.15), (0.06, 17, 0.7), m["window"])
+    box(p, (-1.5, -15, 10.15), (0.06, 17, 0.7), m["window"])
+    box(p, (14.0, -59.2, 8.6), (5.0, 3.8, 3.4), m["bridge"])
+    box(p, (16.55, -59.2, 8.5), (0.3, 3.2, 2.8), m["window"])
+    # Tall drive column and bogie under the outer tunnel.
+    for x in (10.6, 12.6):
+        box(p, (x, -52, 3.7), (0.5, 0.5, 7.4), m["gear"])
+    box(p, (11.6, -52, 0.75), (3.6, 1.4, 0.7), m["gear"])
+    for x in (10.1, 13.1):
+        d = 0.25 if x > 11.6 else -0.25
+        cylinder(p, (x - d, -52, 0.5), (x + d, -52, 0.5), 0.5, m["tire"], 12)
+    p.build(smooth_angle=30)

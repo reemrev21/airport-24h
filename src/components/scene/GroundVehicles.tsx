@@ -11,6 +11,7 @@ import { useMemo } from "react";
 import * as THREE from "three";
 import { createOpsFleet, updateOpsFleet } from "@/client/airsideOps";
 import { CART_OFFSETS, createFleet, trailPose, updateFleet, type Pose2 } from "@/client/groundService";
+import { useLayout } from "@/client/layout";
 import { interpolatedPose } from "@/client/interpolate";
 import { useGame } from "@/client/store";
 import { GSE_LIGHTS } from "./materials";
@@ -50,7 +51,8 @@ function place(obj: THREE.Object3D, p: Pose2) {
 
 export function GroundVehicles() {
   const { scene } = useGLTF(VEHICLES, false, false);
-  const fleet = useMemo(() => createFleet(), []);
+  const { gateIds } = useLayout();
+  const fleet = useMemo(() => createFleet(gateIds), [gateIds]);
   const ops = useMemo(() => createOpsFleet(), []);
   const { root, items, opsItems } = useMemo(() => {
     const root = new THREE.Group();

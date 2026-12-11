@@ -10,12 +10,12 @@ import {
   isArrivalSide,
   simClock,
 } from "@/client/format";
+import { useLayout } from "@/client/layout";
 import { useGame } from "@/client/store";
 import { AIRCRAFT_TYPES } from "@/sim/constants";
-import type { CommandType, GateId, GateStatus } from "@/sim/types";
+import type { CommandType, GateStatus } from "@/sim/types";
 
 const NO_GATES: GateStatus[] = [];
-const GATE_IDS: GateId[] = ["G1", "G2", "G3", "G4"];
 
 /** What the selected aircraft is waiting for, in plain words. */
 const HINT: Partial<Record<string, string>> = {
@@ -42,6 +42,7 @@ export function AircraftPanel() {
   const setCamera = useGame((s) => s.setCamera);
   const mode = useGame((s) => s.snapshot?.session.mode ?? "endless");
   const autopilot = useGame((s) => s.snapshot?.session.autopilot ?? false);
+  const layout = useLayout();
 
   if (!a) {
     return (
@@ -176,18 +177,30 @@ export function AircraftPanel() {
       {canGate && (
         <div className="gates" role="group" aria-label="게이트 배정">
           <span className="gates-label">게이트 배정</span>
-          {GATE_IDS.map((g) => {
+          {layout.gateIds.map((g) => {
             const st = gates.find((x) => x.id === g);
             const owner = st?.occupiedBy ?? st?.reservedBy ?? null;
             const mine = owner === a.id;
             const broken = st?.outOfServiceUntil ?? null;
+            // An A380 only fits the code F stand.
+            const tooSmall = a.type === "A380" && !layout.gates[g]?.heavy;
             return (
               <button
                 key={g}
                 type="button"
-                className={`sign sign-location${mine ? " mine" : ""}${broken !== null ? " broken" : ""}`}
-                disabled={(owner !== null && !mine) || broken !== null}
-                title={broken !== null ? `탑승교 고장 — ${simClock(broken)}까지` : owner && !mine ? "사용 중" : undefined}
+                className={`sign sign-location${mine ? " mine" : ""}${broken !== null ? " broken" : ""}${layout.gates[g]?.heavy ? " heavy" : ""}`}
+                disabled={(owner !== null && !mine) || broken !== null || tooSmall}
+                title={
+                  broken !== null
+                    ? `탑승교 고장 — ${simClock(broken)}까지`
+                    : tooSmall
+                      ? "A380은 대형기 게이트에만 댈 수 있습니다"
+                      : owner && !mine
+                        ? "사용 중"
+                        : layout.gates[g]?.heavy
+                          ? "대형기(A380) 게이트"
+                          : undefined
+                }
                 onClick={() => send({ type: "ASSIGN_GATE", aircraftId: a.id, gate: g })}
               >
                 {g}
