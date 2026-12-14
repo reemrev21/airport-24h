@@ -16,7 +16,6 @@ import { Radar } from "./ui/Radar";
 import { ResultOverlay } from "./ui/ResultOverlay";
 import { SessionHud } from "./ui/SessionHud";
 import { StripBay } from "./ui/StripBay";
-import { Toast } from "./ui/Toast";
 import { TopBar } from "./ui/TopBar";
 
 const Scene = dynamic(() => import("./scene/Scene"), {
@@ -91,7 +90,6 @@ export function GameShell() {
       <CameraBar />
       <Callouts key={epoch} />
       <SessionHud />
-      <Toast />
       <PauseMenu />
       <ResultOverlay />
       {!ready && <div className="scene-loading">{t("ui.loading.connect")}</div>}

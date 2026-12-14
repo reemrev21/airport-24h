@@ -12,6 +12,7 @@ import {
 import { useT } from "@/client/lang";
 import { useLayout } from "@/client/layout";
 import { useGame } from "@/client/store";
+import { Refusal } from "./Refusal";
 import { AIRCRAFT_TYPES } from "@/sim/constants";
 import type { CommandType, GateStatus, Phase } from "@/sim/types";
 
@@ -219,6 +220,8 @@ export function AircraftPanel() {
           })}
         </div>
       )}
+
+      <Refusal aircraftId={a.id} />
 
       <div className="panel-views" role="group" aria-label={t("ui.panel.views")}>
         <button type="button" className={camera === "follow" ? "on" : ""} onClick={() => setCamera("follow")}>

@@ -134,6 +134,13 @@ describe("aircraft lifecycle", () => {
     expect(res.ok).toBe(false);
   });
 
+  it("names the phase in words when refusing a command out of turn", () => {
+    const sim = new Simulation({ schedule: [parked("P", "G1", 500)] });
+    const res = sim.command({ type: "CLEAR_TO_LAND", aircraftId: "P" });
+    expect(res.ok).toBe(false);
+    expect(res.reason).toMatchObject({ k: "sim.cmd.notNow", p: { phase: { k: "ui.phase.TURNAROUND" } } });
+  });
+
   it("goes around on command and returns to the hold", () => {
     const sim = new Simulation({ schedule: [arrival("G", 180)] });
     sim.command({ type: "CLEAR_TO_LAND", aircraftId: "G" });

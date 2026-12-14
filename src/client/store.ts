@@ -34,6 +34,8 @@ function attractSetup(): GameSetup {
 interface Toast {
   id: number;
   message: Words;
+  /** The aircraft a refused command was for; null for a sandbox notice. */
+  aircraftId: string | null;
 }
 
 interface GameState {
@@ -154,11 +156,17 @@ export const useGame = create<GameState>((set, get) => ({
           selectedId: stillThere ? selectedId : null,
         });
       } else if (msg.type === "notice") {
-        set({ toast: { id: ++toastSeq, message: msg.message } });
+        set({ toast: { id: ++toastSeq, message: msg.message, aircraftId: null } });
       } else if (msg.result.ok) {
         set({ ack: { seq: ++ackSeq, command: msg.command } });
       } else {
-        set({ toast: { id: ++toastSeq, message: msg.result.reason ?? tx("ui.toast.refused") } });
+        set({
+          toast: {
+            id: ++toastSeq,
+            message: msg.result.reason ?? tx("ui.toast.refused"),
+            aircraftId: msg.command.aircraftId,
+          },
+        });
       }
     };
     post({ type: "init", session: ++session, setup: get().setup ?? attractSetup() });

@@ -449,7 +449,7 @@ export class Simulation {
     const ac = this.aircraft.get(cmd.aircraftId);
     if (!ac) return { ok: false, reason: tx("sim.cmd.noAircraft") };
     if (!this.availableCommands(ac).includes(cmd.type)) {
-      return { ok: false, reason: tx("sim.cmd.notNow", { cs: ac.callsign, phase: ac.phase }) };
+      return { ok: false, reason: tx("sim.cmd.notNow", { cs: ac.callsign, phase: tx(`ui.phase.${ac.phase}`) }) };
     }
     switch (cmd.type) {
       case "CLEAR_TO_LAND":

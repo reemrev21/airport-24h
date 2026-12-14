@@ -5,6 +5,7 @@ import { gameMinutes, simClock } from "@/client/format";
 import { useT } from "@/client/lang";
 import { type EndlessRecord, loadBest } from "@/client/records";
 import { useGame } from "@/client/store";
+import { Refusal } from "./Refusal";
 import type { RandomEventKind } from "@/sim/engine";
 import type { WeatherKind } from "@/sim/types";
 import { TutorialCoach } from "./TutorialCoach";
@@ -169,6 +170,7 @@ function SandboxTools({ autopilot, weather }: { autopilot: boolean; weather: Wea
           </div>
         </>
       )}
+      <Refusal aircraftId={null} />
     </aside>
   );
 }

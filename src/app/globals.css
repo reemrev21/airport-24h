@@ -1118,18 +1118,23 @@ kbd {
   color: #a3171f;
 }
 
-.toast {
-  position: fixed;
-  z-index: 40;
-  left: 50%;
-  top: 116px;
-  transform: translateX(-50%);
-  background: var(--sign-red);
-  color: #fff;
-  font-weight: 700;
-  padding: 8px 14px;
-  border-radius: 3px;
-  box-shadow: 0 0 0 1px #0b0b0b, 0 3px 0 #0b0b0b;
+/* Why an instruction was refused, under the buttons that gave it. */
+.refusal {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--ink);
+  border-left: 2px solid var(--alert);
+  background: rgba(255, 106, 74, 0.1);
+  padding: 5px 8px;
+  animation: refusal-in 0.18s ease-out;
+}
+
+@keyframes refusal-in {
+  from {
+    opacity: 0;
+    transform: translateY(-3px);
+  }
 }
 
 /* ---------- Small screens ---------- */
