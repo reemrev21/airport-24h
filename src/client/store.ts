@@ -1,12 +1,20 @@
 "use client";
 import { create } from "zustand";
 import { clockStart, setClockStart } from "@/sim/clock";
+import type { ShotKind } from "./director";
 import type { RandomEventKind } from "@/sim/engine";
 import type { GameSetup } from "@/sim/modes";
 import type { FromWorker, ToWorker } from "@/sim/protocol";
 import type { Command, ModeId, SimEvent, SimSnapshot, WeatherKind } from "@/sim/types";
 
-export type CameraMode = "airport" | "tower" | "follow";
+/** auto: the director cuts between shots on its own. */
+export type CameraMode = "airport" | "tower" | "follow" | "auto";
+
+/** What the automatic director is showing. */
+export interface DirectedShot {
+  kind: ShotKind;
+  subject: string | null;
+}
 
 /** The menu runs the automatic controller behind it; a game is the player's session. */
 export type Screen = "menu" | "game";
@@ -36,6 +44,8 @@ interface GameState {
   events: SimEvent[];
   selectedId: string | null;
   camera: CameraMode;
+  /** The director's current shot while the camera is on auto. */
+  directed: DirectedShot | null;
   radarExpanded: boolean;
   toast: Toast | null;
   /** Last command the simulation accepted (drives the radio readback). */
@@ -68,6 +78,7 @@ interface GameState {
   togglePause: () => void;
   select: (id: string | null) => void;
   setCamera: (mode: CameraMode) => void;
+  setDirected: (shot: DirectedShot | null) => void;
   toggleRadar: () => void;
 }
 
@@ -90,7 +101,7 @@ const FRESH = {
   toast: null,
   ack: null,
   menuOpen: false,
-  camera: "airport" as CameraMode,
+  directed: null,
 };
 
 export const useGame = create<GameState>((set, get) => ({
@@ -100,7 +111,9 @@ export const useGame = create<GameState>((set, get) => ({
   interval: 50,
   events: [],
   selectedId: null,
-  camera: "airport",
+  // The menu shows the field through the director.
+  camera: "auto",
+  directed: null,
   radarExpanded: false,
   toast: null,
   ack: null,
@@ -150,7 +163,9 @@ export const useGame = create<GameState>((set, get) => ({
     };
   },
   start: (setup) => {
-    set({ ...FRESH, screen: "game", setup, lastMode: setup.mode });
+    // Watching is what observation is for: start it on the director.
+    const camera: CameraMode = setup.mode === "observe" ? "auto" : "airport";
+    set({ ...FRESH, camera, screen: "game", setup, lastMode: setup.mode });
     post({ type: "init", session: ++session, setup });
   },
   restart: () => {
@@ -159,7 +174,7 @@ export const useGame = create<GameState>((set, get) => ({
     if (setup) get().start(setup.mode === "career" ? setup : { ...setup, seed: newSeed() });
   },
   returnToMenu: () => {
-    set({ ...FRESH, screen: "menu", setup: null });
+    set({ ...FRESH, camera: "auto", screen: "menu", setup: null });
     post({ type: "init", session: ++session, setup: attractSetup() });
   },
   openMenu: () => {
@@ -183,5 +198,6 @@ export const useGame = create<GameState>((set, get) => ({
   },
   select: (id) => set((s) => ({ selectedId: id, camera: id === null && s.camera === "follow" ? "airport" : s.camera })),
   setCamera: (camera) => set({ camera }),
+  setDirected: (directed) => set({ directed }),
   toggleRadar: () => set((s) => ({ radarExpanded: !s.radarExpanded })),
 }));

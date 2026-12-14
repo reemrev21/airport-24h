@@ -444,5 +444,3 @@ export function AirportModel() {
     </group>
   );
 }
-
-export const TOWER_CAB: [number, number, number] = [650, 62, -520];

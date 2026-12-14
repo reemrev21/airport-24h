@@ -4,10 +4,10 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useRef } from "react";
 import * as THREE from "three";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
+import { framing, nextShot, type Shot, shouldCut, TOWER_CAB } from "@/client/director";
 import { interpolatedPose } from "@/client/interpolate";
 import { useGame } from "@/client/store";
 import { AIRCRAFT_TYPES } from "@/sim/constants";
-import { TOWER_CAB } from "./AirportModel";
 
 const AIRPORT_HOME = new THREE.Vector3(-260, 420, 700);
 const AIRPORT_TARGET = new THREE.Vector3(-60, 0, -230);
@@ -15,6 +15,7 @@ const AIRPORT_TARGET = new THREE.Vector3(-60, 0, -230);
 /**
  * Airport view: free orbit. Tower view: from the cab, tracking the selected
  * aircraft (or the runway). Aircraft view: chase camera behind the selection.
+ * Auto: the director picks the aircraft and the shot.
  */
 export function CameraRig() {
   const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera;
@@ -22,6 +23,7 @@ export function CameraRig() {
   const controls = useRef<OrbitControlsImpl>(null);
   const look = useRef(new THREE.Vector3(0, 0, 0));
   const chase = useRef(new THREE.Vector3());
+  const shot = useRef<Shot | null>(null);
 
   useEffect(() => {
     if (mode === "airport") {
@@ -33,15 +35,23 @@ export function CameraRig() {
       camera.fov = 38;
       camera.position.set(...TOWER_CAB);
       look.current.set(0, 0, 0);
-    } else {
+    } else if (mode === "follow") {
       camera.fov = 55;
       chase.current.copy(camera.position);
+    } else {
+      // A fresh cut on entering auto.
+      shot.current = null;
     }
     camera.updateProjectionMatrix();
+    if (mode !== "auto") useGame.getState().setDirected(null);
   }, [mode, camera]);
 
-  useFrame((_, delta) => {
+  useFrame((state, delta) => {
     if (mode === "airport") return;
+    if (mode === "auto") {
+      direct(state.clock.elapsedTime, delta);
+      return;
+    }
     const { selectedId, snapshot } = useGame.getState();
     const pose = selectedId ? interpolatedPose(selectedId) : null;
     const k = 1 - Math.exp(-delta * 4);
@@ -71,6 +81,35 @@ export function CameraRig() {
     camera.position.copy(chase.current);
     camera.lookAt(at.addScaledVector(fwd, L));
   });
+
+  function direct(now: number, delta: number) {
+    const { snapshot, setDirected } = useGame.getState();
+    if (!snapshot) return;
+    const aircraft = snapshot.aircraft;
+    let cut = false;
+    if (!shot.current || shouldCut(shot.current, aircraft, now)) {
+      shot.current = nextShot(shot.current, aircraft, snapshot.runway, now, Math.random);
+      setDirected({ kind: shot.current.kind, subject: shot.current.subject });
+      cut = true;
+    }
+    const s = shot.current;
+    const a = s.subject ? aircraft.find((x) => x.id === s.subject) : undefined;
+    const p = a ? interpolatedPose(a.id) : null;
+    if (s.subject && !p) return; // pose not in yet: hold the last frame
+    const f = framing(s, p && a ? { ...p, length: AIRCRAFT_TYPES[a.type].length } : null, now);
+
+    // Hard cuts between shots; moving shots ease along within one.
+    if (cut || !f.smooth) chase.current.set(...f.position);
+    else chase.current.lerp(new THREE.Vector3(...f.position), 1 - Math.exp(-delta * 3));
+    if (cut || !f.smooth) look.current.set(...f.look);
+    else look.current.lerp(new THREE.Vector3(...f.look), 1 - Math.exp(-delta * 8));
+    camera.position.copy(chase.current);
+    camera.lookAt(look.current);
+    if (Math.abs(camera.fov - f.fov) > 0.01) {
+      camera.fov = cut ? f.fov : THREE.MathUtils.lerp(camera.fov, f.fov, 1 - Math.exp(-delta * 4));
+      camera.updateProjectionMatrix();
+    }
+  }
 
   return (
     <OrbitControls
