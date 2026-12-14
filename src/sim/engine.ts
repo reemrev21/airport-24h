@@ -565,6 +565,7 @@ export class Simulation {
       clockMinutes: this.clockStart + (this.time * CLOCK_FACTOR) / 60,
       clockStart: this.clockStart,
       session: sessionStatus(this.rules, this.autopilotOn, this.evaluated, this.stats, this.evaluation()),
+      triggerable: this.triggerable(),
       timeScale: this.timeScale,
       paused: this.paused,
       aircraft: this.list().map((ac) => this.aircraftSnapshot(ac)),
@@ -1352,6 +1353,23 @@ export class Simulation {
     const rest = this.schedule.splice(this.scheduleIndex);
     rest.sort((a, b) => a.spawnTime - b.spawnTime);
     this.schedule.push(...rest);
+  }
+
+  /** The events triggerEvent would fire right now (the sandbox greys out the rest). */
+  triggerable(): RandomEventKind[] {
+    const emergency = this.emergencyCandidates().length > 0;
+    const can: Record<RandomEventKind, boolean> = {
+      FUEL_EMERGENCY: emergency,
+      ENGINE_FAILURE: emergency,
+      GATE_FAILURE: this.freeGates().length > 0,
+      MAINTENANCE: this.maintenanceCandidates().length > 0,
+      RUNWAY_INSPECTION: this.runwayInspectionPossible(),
+      BIRD_STRIKE: this.birdStrikeCandidates().length > 0,
+      STRONG_WIND: this.strongWindPossible(),
+      ORIGIN_DELAY: this.originDelayCandidates().length > 0,
+      DIVERSION: this.diversionPossible(),
+    };
+    return (Object.keys(can) as RandomEventKind[]).filter((k) => can[k]);
   }
 
   /** Fires one operational event now. Returns false when nothing qualifies. */

@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { calloutsFor } from "@/client/comms";
 import { simClock } from "@/client/format";
 import { useT } from "@/client/lang";
 import { useGame } from "@/client/store";
@@ -22,10 +23,7 @@ export function Callouts() {
   const [since] = useState(() => useGame.getState().events.at(-1)?.id ?? 0);
   const [gone, setGone] = useState<ReadonlySet<number>>(() => new Set());
 
-  const shown = events
-    .filter((e) => e.level === "alert" && e.id > since && !gone.has(e.id))
-    .slice(-MAX_SHOWN)
-    .reverse();
+  const shown = calloutsFor(events, since, gone, MAX_SHOWN);
   const key = shown.map((e) => e.id).join(",");
 
   useEffect(() => {

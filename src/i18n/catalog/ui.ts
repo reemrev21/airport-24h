@@ -244,6 +244,10 @@ export const UI = {
   "ui.hud.weather": { ko: "날씨", en: "Weather" },
   "ui.hud.trigger": { ko: "돌발 상황 일으키기", en: "Trigger an event" },
   "ui.hud.events": { ko: "돌발 상황", en: "Events" },
+  "ui.hud.eventsUnavailable": {
+    ko: "흐린 버튼은 지금 맞는 항공기나 조건이 없어 일으킬 수 없습니다.",
+    en: "Greyed-out events have no aircraft or conditions to fit right now.",
+  },
   "ui.event.FUEL_EMERGENCY": { ko: "연료 비상", en: "Low fuel" },
   "ui.event.ENGINE_FAILURE": { ko: "엔진 고장", en: "Engine failure" },
   "ui.event.BIRD_STRIKE": { ko: "조류 충돌", en: "Bird strike" },

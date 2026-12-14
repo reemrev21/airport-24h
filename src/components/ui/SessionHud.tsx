@@ -116,6 +116,7 @@ function EndlessHud({ used, max, moves }: { used: number; max: number; moves: nu
 function SandboxTools({ autopilot, weather }: { autopilot: boolean; weather: WeatherKind }) {
   const setAutopilot = useGame((s) => s.setAutopilot);
   const inject = useGame((s) => s.inject);
+  const triggerable = useGame((s) => s.snapshot?.triggerable);
   const [open, setOpen] = useState(true);
   const t = useT();
   return (
@@ -152,11 +153,19 @@ function SandboxTools({ autopilot, weather }: { autopilot: boolean; weather: Wea
             <span className="hud-label">{t("ui.hud.events")}</span>
             <div className="chips">
               {EVENTS.map((e) => (
-                <button key={e} type="button" onClick={() => inject({ event: e })}>
+                <button
+                  key={e}
+                  type="button"
+                  onClick={() => inject({ event: e })}
+                  disabled={triggerable !== undefined && !triggerable.includes(e)}
+                >
                   {t(`ui.event.${e}`)}
                 </button>
               ))}
             </div>
+            {triggerable && EVENTS.some((e) => !triggerable.includes(e)) && (
+              <p className="hud-note">{t("ui.hud.eventsUnavailable")}</p>
+            )}
           </div>
         </>
       )}

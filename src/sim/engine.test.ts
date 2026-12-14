@@ -287,6 +287,35 @@ describe("random events", () => {
     expect(sim.triggerEvent("RUNWAY_INSPECTION")).toBe(false);
   });
 
+  it("lists as triggerable exactly the events that would fire", () => {
+    const kinds = [
+      "FUEL_EMERGENCY",
+      "ENGINE_FAILURE",
+      "GATE_FAILURE",
+      "MAINTENANCE",
+      "RUNWAY_INSPECTION",
+      "BIRD_STRIKE",
+      "STRONG_WIND",
+      "ORIGIN_DELAY",
+      "DIVERSION",
+    ] as const;
+    const setups = [
+      () => new Simulation({ schedule: [] }),
+      () => new Simulation({ schedule: [arrival("A", 180), parked("P", "G1", 900), arrival("B", 500)] }),
+      () => {
+        const sim = new Simulation({ schedule: [arrival("F", 180), parked("D", "G2", 600)] });
+        sim.command({ type: "CLEAR_TO_LAND", aircraftId: "F" });
+        runUntil(sim, () => phaseOf(sim, "F") === "FINAL");
+        sim.run(30);
+        return sim;
+      },
+    ];
+    for (const make of setups) {
+      const listed = make().triggerable();
+      for (const k of kinds) expect([k, make().triggerEvent(k)]).toEqual([k, listed.includes(k)]);
+    }
+  });
+
   it("rewards a fuel emergency landed in time", () => {
     const sim = new Simulation({ schedule: [arrival("E", 180)] });
     expect(sim.triggerEvent("FUEL_EMERGENCY")).toBe(true);

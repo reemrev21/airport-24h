@@ -513,7 +513,14 @@ h2 {
 }
 
 .panel-keys {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
   font-size: 12px;
+}
+
+.panel-keys span {
+  white-space: nowrap;
 }
 
 kbd {
@@ -2252,9 +2259,22 @@ input[type="checkbox"] {
   font-size: 12px;
 }
 
-.chips button:hover {
+.chips button:enabled:hover {
   border-color: var(--sign-yellow);
   color: var(--sign-yellow);
+}
+
+.chips button:disabled {
+  color: var(--ink-dim);
+  opacity: 0.45;
+  cursor: default;
+}
+
+.hud-note {
+  margin: 2px 0 0;
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--ink-dim);
 }
 
 .menu-button {

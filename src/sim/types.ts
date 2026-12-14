@@ -10,6 +10,7 @@
  * main thread puts into the player's language (see src/i18n).
  */
 import type { Words } from "@/i18n/text";
+import type { RandomEventKind } from "./engine";
 
 export type AircraftTypeCode = "A320" | "B737" | "B777" | "B787" | "A380";
 
@@ -275,6 +276,8 @@ export interface SimSnapshot {
   /** Game clock at sim time 0, minutes. */
   clockStart: number;
   session: SessionStatus;
+  /** Events the sandbox can set off right now. */
+  triggerable: RandomEventKind[];
   timeScale: number;
   paused: boolean;
   aircraft: AircraftSnapshot[];

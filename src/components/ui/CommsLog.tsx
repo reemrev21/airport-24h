@@ -1,5 +1,6 @@
 "use client";
 import { useLayoutEffect, useRef, useState } from "react";
+import { fromTower, logLines } from "@/client/comms";
 import { simClock } from "@/client/format";
 import { type T, useT } from "@/client/lang";
 import { useGame } from "@/client/store";
@@ -8,11 +9,6 @@ import type { SimEvent } from "@/sim/types";
 /** Lines the ticker keeps over the view; older ones are in the full log. */
 const TICKER_LINES = 4;
 const LOG_LINES = 120;
-
-/** A transmission from the tower, as opposed to a report about the field. */
-function fromTower(e: SimEvent): boolean {
-  return typeof e.message !== "string" && e.message.k.startsWith("sim.atc.");
-}
 
 function Line({ e, t, age }: { e: SimEvent; t: T; age?: number }) {
   const select = useGame((s) => s.select);
@@ -69,7 +65,7 @@ function LogDrawer({ events, t }: { events: SimEvent[]; t: T }) {
   // Follow new lines unless the player has scrolled up to read.
   const following = useRef(true);
 
-  const shown = (alertsOnly ? events.filter((e) => e.level !== "info") : events).slice(-LOG_LINES);
+  const shown = logLines(events, alertsOnly, LOG_LINES);
   const last = shown.at(-1)?.id;
 
   useLayoutEffect(() => {

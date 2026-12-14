@@ -43,12 +43,12 @@ export const TUTORIAL = {
   "tut.welcome.body": {
     ko: (p) =>
       p.stacked
-        ? "화면 아래에 항공기마다 한 장씩 붙는 비행 스트립이 한 줄로 있고, 그 아래에 고른 항공기의 정보와 지시 버튼이 나옵니다. 맨 아래에 무전 기록과 레이더가 있습니다. 착륙기 한 대와 출발기 한 대를 함께 처리해 봅시다."
-        : "왼쪽은 항공기마다 한 장씩 붙는 비행 스트립, 오른쪽은 고른 항공기의 정보와 지시 버튼입니다. 아래에 무전 기록과 레이더가 있습니다. 착륙기 한 대와 출발기 한 대를 함께 처리해 봅시다.",
+        ? "화면 아래에 항공기마다 한 장씩 붙는 비행 스트립이 한 줄로 있고, 그 아래에 고른 항공기의 정보와 지시 버튼이 나옵니다. 맨 아래에 최근 무전과 레이더가 있고, 지난 무전은 「전체 기록」에서 봅니다. 착륙기 한 대와 출발기 한 대를 함께 처리해 봅시다."
+        : "왼쪽은 항공기마다 한 장씩 붙는 비행 스트립, 오른쪽은 고른 항공기의 정보와 지시 버튼입니다. 아래에 최근 무전과 레이더가 있고, 지난 무전은 「전체 기록」(L)에서 봅니다. 착륙기 한 대와 출발기 한 대를 함께 처리해 봅시다.",
     en: (p) =>
       p.stacked
-        ? "Under the view, the flight strips run in a row, one per aircraft; below them come the selected aircraft's details and instruction buttons. The radio log and radar are at the bottom. Let's handle one arrival and one departure together."
-        : "On the left, one flight strip per aircraft; on the right, the selected aircraft's details and instruction buttons. The radio log and radar are below. Let's handle one arrival and one departure together.",
+        ? "Under the view, the flight strips run in a row, one per aircraft; below them come the selected aircraft's details and instruction buttons. The latest radio calls and the radar are at the bottom; older calls are under Full log. Let's handle one arrival and one departure together."
+        : "On the left, one flight strip per aircraft; on the right, the selected aircraft's details and instruction buttons. The latest radio calls and the radar are below; older calls are under Full log (L). Let's handle one arrival and one departure together.",
   },
 
   "tut.clear.waitTitle": { ko: "첫 항공기를 기다립니다", en: "Waiting for the first aircraft" },
