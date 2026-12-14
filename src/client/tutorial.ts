@@ -168,7 +168,7 @@ function content(step: CoachStepId, view: CoachView, arr: AircraftSnapshot | und
     case "land":
       return {
         title: "착륙을 지켜보세요",
-        body: `${ga(arr!.callsign)} 활주로 ${rw}에 내립니다. 기다리는 동안 위쪽의 ×4, ×8로 시간을 빨리 감을 수 있습니다. 바쁠 때는 정지(Space)하고 생각해도 됩니다.`,
+        body: `${ga(arr!.callsign)} 활주로 ${rw}에 내립니다. 기다리는 동안 위쪽의 ×4, ×8로 시간을 빨리 감을 수 있습니다. 바쁠 때는 ‘정지’를 눌러 두고 생각해도 됩니다.`,
         todo: { kind: "speed" } as CoachTodo,
       };
     case "pushback": {

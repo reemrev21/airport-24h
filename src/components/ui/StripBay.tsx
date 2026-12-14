@@ -1,4 +1,5 @@
 "use client";
+import { useEffect, useRef } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { PHASE_LABEL, flightDelay, gameMinutes, isArrivalSide, simClock } from "@/client/format";
 import { useGame } from "@/client/store";
@@ -29,9 +30,15 @@ function Strip({ a, now, selected }: { a: AircraftSnapshot; now: number; selecte
   const scheduled = arrival ? a.flight.sta : a.flight.std;
   const late = flightDelay(a, now) ?? 0;
   const needsYou = a.available.some((c) => c !== "ASSIGN_GATE" && c !== "HOLD_POSITION") || (arrival && !a.gate && a.phase !== "CRASHED");
+  const ref = useRef<HTMLButtonElement>(null);
+  // An aircraft picked in the scene brings its strip into the rack's view.
+  useEffect(() => {
+    if (selected) ref.current?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [selected]);
   return (
     <li>
       <button
+        ref={ref}
         type="button"
         className={`strip ${arrival ? "strip-arr" : "strip-dep"}${selected ? " strip-selected" : ""}${a.phase === "CRASHED" ? " strip-crashed" : ""}${a.emergency ? " strip-emergency" : ""}`}
         data-aircraft={a.id}

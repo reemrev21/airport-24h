@@ -62,7 +62,9 @@ h2 {
   grid-template-columns: 284px minmax(0, 1fr) 320px;
   grid-template-rows: 56px minmax(0, 1fr) 196px;
   gap: 10px;
-  padding: 10px;
+  --pad: 10px;
+  padding: max(var(--pad), env(safe-area-inset-top)) max(var(--pad), env(safe-area-inset-right))
+    max(var(--pad), env(safe-area-inset-bottom)) max(var(--pad), env(safe-area-inset-left));
   pointer-events: none;
 }
 
@@ -891,7 +893,8 @@ kbd {
   .game {
     grid-template-columns: 230px minmax(0, 1fr) 280px;
   }
-  .metrics div:nth-child(n + 5) {
+  .metrics div:nth-child(3),
+  .metrics div:nth-child(5) {
     display: none;
   }
 }
@@ -906,20 +909,58 @@ kbd {
   }
 }
 
-@media (max-width: 800px) {
+@media (max-width: 800px) and (orientation: portrait), (max-width: 800px) and (min-height: 521px) {
   .game {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto minmax(120px, 1fr) auto auto 128px;
+    grid-template-rows: auto minmax(120px, 1fr) auto auto auto;
     gap: 6px;
-    padding: 6px;
+    --pad: 6px;
   }
+  /* Three short rows: time and menu, speed, then the counters. */
   .topbar {
-    flex-wrap: wrap;
-    gap: 6px 14px;
-    padding: 6px 10px;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      "time meta menu"
+      "speed speed speed"
+      "metrics metrics metrics";
+    align-items: center;
+    gap: 6px 10px;
+    padding: 6px 8px;
+  }
+  .wordmark,
+  .topbar .toggles {
+    display: none;
+  }
+  .clock {
+    display: contents;
+  }
+  .clock-time {
+    grid-area: time;
+    font-size: 22px;
+  }
+  .clock-meta {
+    grid-area: meta;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .menu-button {
+    grid-area: menu;
+  }
+  .topbar [data-ui="speed"] {
+    grid-area: speed;
+  }
+  .topbar [data-ui="speed"] button {
+    flex: 1;
   }
   .metrics {
+    grid-area: metrics;
+    justify-content: space-between;
     margin: 0;
+  }
+  .metrics div {
+    align-items: flex-start;
   }
   .camerabar {
     grid-column: 1;
@@ -940,7 +981,7 @@ kbd {
   }
   .bay h2,
   .bay-empty,
-  .bay-upcoming {
+  .bay .bay-upcoming {
     display: none;
   }
   .bay ul {
@@ -953,15 +994,42 @@ kbd {
   }
   .panel {
     grid-column: 1;
-    grid-row: 4;
-    max-height: 42vh;
+    grid-row: 4 / 6;
+    max-height: 48vh;
+    max-height: 48dvh;
+    gap: 10px;
   }
   .panel-empty {
     display: none;
   }
+  .panel-head {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    order: -5;
+  }
+  .panel-emergency {
+    order: -4;
+  }
+  .panel-hint {
+    order: -3;
+  }
+  .panel .signs {
+    order: -2;
+  }
+  .panel .gates {
+    order: -1;
+  }
+  .panel-data {
+    grid-template-columns: repeat(3, 1fr);
+  }
   .bottom {
     grid-column: 1;
     grid-row: 5;
+    height: 128px;
+  }
+  .game:has(> .panel:not(.panel-empty)) > .bottom {
+    display: none;
   }
   .radar {
     width: 128px;
@@ -1338,6 +1406,14 @@ input[type="checkbox"] {
 
 .overlay-actions.row {
   flex-direction: row;
+}
+
+.overlay-settings {
+  align-self: flex-start;
+}
+
+.overlay-settings button {
+  padding: 8px 14px;
 }
 
 .overlay-actions.row > * {
@@ -1954,7 +2030,7 @@ input[type="checkbox"] {
   }
 }
 
-@media (max-width: 800px) {
+@media (max-width: 800px) and (orientation: portrait), (max-width: 800px) and (min-height: 521px) {
   .game > .menu {
     grid-template-columns: minmax(0, 1fr);
     align-content: start;
@@ -2062,4 +2138,216 @@ input[type="checkbox"] {
   font-size: 11px;
   font-weight: 700;
   vertical-align: 2px;
+}
+
+/* ---------- Short landscape screens (phones on their side) ---------- */
+
+@media (max-height: 520px) and (orientation: landscape) {
+  .game {
+    grid-template-columns: clamp(170px, 25vw, 230px) minmax(0, 1fr) clamp(220px, 31vw, 280px);
+    grid-template-rows: 40px minmax(0, 1fr) 84px;
+    gap: 6px;
+    --pad: 6px;
+  }
+  /* Nothing selected: the scene takes the panel's column. */
+  .game:has(> .panel-empty) {
+    grid-template-columns: clamp(170px, 25vw, 230px) minmax(0, 1fr) 0;
+  }
+  .panel-empty {
+    display: none;
+  }
+  .topbar {
+    gap: 12px;
+    padding: 0 6px 0 10px;
+  }
+  .wordmark,
+  .topbar .toggles {
+    display: none;
+  }
+  .clock {
+    min-width: 0;
+    flex: 0 1 auto;
+    gap: 8px;
+  }
+  .clock-time {
+    font-size: 20px;
+  }
+  .clock-meta {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .metrics {
+    gap: 12px;
+  }
+  .metrics dt {
+    font-size: 10px;
+  }
+  .metrics dd {
+    font-size: 14px;
+    line-height: 1.2;
+  }
+  .metric-runway dd {
+    font-size: 12px;
+  }
+  .speed button,
+  .camerabar button {
+    padding: 4px 8px;
+    white-space: nowrap;
+  }
+  .bay {
+    padding: 6px;
+    gap: 8px;
+  }
+  .bay h2 {
+    padding-bottom: 4px;
+    margin-bottom: 4px;
+  }
+  .bay .bay-upcoming {
+    display: none;
+  }
+  .strip {
+    column-gap: 6px;
+    font-size: 12px;
+  }
+  .panel {
+    gap: 8px;
+  }
+  .panel-head h2 {
+    font-size: 20px;
+  }
+  .panel-head {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    order: -5;
+  }
+  .panel-emergency {
+    order: -4;
+  }
+  .panel-hint {
+    order: -3;
+  }
+  .panel .signs {
+    order: -2;
+  }
+  .panel .gates {
+    order: -1;
+  }
+  .bottom {
+    gap: 6px;
+  }
+  .comms {
+    padding: 4px 8px;
+  }
+  .comms li {
+    font-size: 11.5px;
+    padding: 1px 0;
+  }
+  .radar {
+    width: 84px;
+  }
+  .radar-expanded {
+    inset: 52px 6px 6px;
+  }
+  .hud {
+    width: min(280px, 100%);
+    padding: 8px 10px;
+    gap: 4px;
+  }
+  .coach-body {
+    font-size: 12.5px;
+  }
+
+  /* Mode menu: signs and details side by side, each scrolling. */
+  .game > .menu {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+    align-content: stretch;
+    gap: 16px;
+    padding: 14px 20px;
+    background: rgba(10, 16, 22, 0.82);
+  }
+  .menu-side,
+  .menu-detail {
+    min-height: 0;
+    max-height: 100%;
+    overflow-y: auto;
+  }
+  .menu-title {
+    font-size: 30px;
+  }
+  .menu-lede {
+    margin: 6px 0 10px;
+    font-size: 13px;
+  }
+  .msigns {
+    gap: 8px;
+  }
+  .msign {
+    padding-block: 6px;
+  }
+  .msign-line {
+    display: none;
+  }
+}
+
+/* The narrowest of them: the strip drops its type, which the panel shows. */
+@media (max-height: 520px) and (orientation: landscape) and (max-width: 760px) {
+  .strip-type {
+    display: none;
+  }
+}
+
+/* ---------- Touch ---------- */
+
+html,
+body {
+  overscroll-behavior: none;
+}
+
+/* A double tap on a control is two presses, not a zoom; a long press selects nothing. */
+button,
+.tag {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.game {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/* The scene owns its gestures: orbit, pinch zoom, two-finger pan. */
+.scene {
+  touch-action: none;
+}
+
+.coach {
+  max-width: 100%;
+}
+
+@media (pointer: coarse) {
+  .speed button,
+  .camerabar button,
+  .panel-views button {
+    min-height: 34px;
+  }
+  .panel-close {
+    min-width: 40px;
+    min-height: 40px;
+  }
+  .gates .sign {
+    min-height: 40px;
+  }
+  .tag {
+    padding: 3px 7px;
+  }
+}
+
+/* No keyboard hints where there is no keyboard. */
+@media (hover: none) {
+  .panel-keys {
+    display: none;
+  }
 }

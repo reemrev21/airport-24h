@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { useGame } from "@/client/store";
 import { COACH_STEPS, coachFocus, coachStep } from "@/client/tutorial";
@@ -20,6 +20,12 @@ export function TutorialCoach() {
   const coach = coachStep({ ...view, welcomed });
   const focus = coachFocus(coach.todo);
   const total = COACH_STEPS.length;
+  const target = focus[0] ?? null;
+
+  // On a small screen the control may sit off view in a scrolled rack or panel.
+  useEffect(() => {
+    if (target) document.querySelector(target)?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [target]);
 
   return (
     <aside className="hud coach" aria-label="튜토리얼" aria-live="polite">

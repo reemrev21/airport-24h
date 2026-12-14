@@ -2,6 +2,7 @@
 import { useEffect, useRef } from "react";
 import { useGame } from "@/client/store";
 import { MODE_TITLE } from "@/sim/modes";
+import { SettingsToggles } from "./TopBar";
 
 export function PauseMenu() {
   const open = useGame((s) => s.menuOpen);
@@ -36,6 +37,7 @@ export function PauseMenu() {
             모드 선택으로
           </button>
         </div>
+        <SettingsToggles className="speed overlay-settings" />
         <p className="overlay-note">다시 시작하거나 모드 선택으로 나가면 지금 진행은 사라집니다.</p>
       </div>
     </div>

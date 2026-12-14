@@ -26,11 +26,6 @@ export function TopBar() {
   const setTimeScale = useGame((st) => st.setTimeScale);
   const togglePause = useGame((st) => st.togglePause);
   const openMenu = useGame((st) => st.openMenu);
-  const sound = useSoundSettings(useShallow((st) => ({ enabled: st.enabled, radio: st.radio })));
-  const toggleSound = useSoundSettings((st) => st.toggle);
-  const toggleRadio = useSoundSettings((st) => st.toggleRadio);
-  const graphics = useGraphics(useShallow((st) => ({ choice: st.choice, level: effectiveQuality(st) })));
-  const cycleGraphics = useGraphics((st) => st.cycle);
   const st = s.stats;
   const onTime = st && st.completedMovements > 0 ? Math.round((st.onTimeMovements / st.completedMovements) * 100) : null;
   const incidents = st ? st.collisions + st.runwayIncursions + st.separationLosses + st.emergencyFailures : 0;
@@ -106,42 +101,54 @@ export function TopBar() {
         ))}
       </div>
 
-      <div className="speed" role="group" aria-label="소리·화질">
-        <button
-          type="button"
-          className={sound.enabled ? "on" : ""}
-          aria-pressed={sound.enabled}
-          onClick={toggleSound}
-          title="엔진음·환경음·교신 전체"
-        >
-          소리
-        </button>
-        <button
-          type="button"
-          className={sound.enabled && sound.radio ? "on" : ""}
-          aria-pressed={sound.radio}
-          disabled={!sound.enabled}
-          onClick={toggleRadio}
-          title="관제사·조종사 무전 음성"
-        >
-          교신
-        </button>
-        <button
-          type="button"
-          onClick={cycleGraphics}
-          title={
-            graphics.choice === "auto"
-              ? `화질 자동: 지금 ${QUALITY_LABEL[graphics.level]}. 누르면 높음으로 고정`
-              : "화질: 자동 → 높음 → 보통 → 낮음"
-          }
-        >
-          화질 {QUALITY_LABEL[graphics.choice]}
-        </button>
-      </div>
+      <SettingsToggles className="speed toggles" />
 
       <button type="button" className="menu-button" onClick={openMenu} title="일시정지 메뉴 (Esc)">
         메뉴
       </button>
     </header>
+  );
+}
+
+/** Sound, radio voice and graphics quality: in the top bar (hidden on small screens) and the pause menu. */
+export function SettingsToggles({ className }: { className: string }) {
+  const sound = useSoundSettings(useShallow((st) => ({ enabled: st.enabled, radio: st.radio })));
+  const toggleSound = useSoundSettings((st) => st.toggle);
+  const toggleRadio = useSoundSettings((st) => st.toggleRadio);
+  const graphics = useGraphics(useShallow((st) => ({ choice: st.choice, level: effectiveQuality(st) })));
+  const cycleGraphics = useGraphics((st) => st.cycle);
+  return (
+    <div className={className} role="group" aria-label="소리·화질">
+      <button
+        type="button"
+        className={sound.enabled ? "on" : ""}
+        aria-pressed={sound.enabled}
+        onClick={toggleSound}
+        title="엔진음·환경음·교신 전체"
+      >
+        소리
+      </button>
+      <button
+        type="button"
+        className={sound.enabled && sound.radio ? "on" : ""}
+        aria-pressed={sound.radio}
+        disabled={!sound.enabled}
+        onClick={toggleRadio}
+        title="관제사·조종사 무전 음성"
+      >
+        교신
+      </button>
+      <button
+        type="button"
+        onClick={cycleGraphics}
+        title={
+          graphics.choice === "auto"
+            ? `화질 자동: 지금 ${QUALITY_LABEL[graphics.level]}. 누르면 높음으로 고정`
+            : "화질: 자동 → 높음 → 보통 → 낮음"
+        }
+      >
+        화질 {QUALITY_LABEL[graphics.choice]}
+      </button>
+    </div>
   );
 }
