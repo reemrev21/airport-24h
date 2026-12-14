@@ -41,9 +41,11 @@ const AircraftObject = memo(function AircraftObject({
     if (!pose || !group.current || !body.current) return;
     group.current.position.set(pose.x, pose.alt, -pose.y);
     body.current.rotation.set(0, pose.heading, pose.pitch, "YZX");
-    // Gear goes down on final and comes up after the climb-out.
-    const gear = body.current.getObjectByName(GEAR);
-    if (gear) gear.visible = pose.alt < GEAR_DOWN_BELOW;
+    // Gear goes down on final and comes up after the climb-out (in both LOD levels).
+    const down = pose.alt < GEAR_DOWN_BELOW;
+    body.current.traverse((o) => {
+      if (o.name === GEAR) o.visible = down;
+    });
     if (fire.current) {
       const f = 1 + Math.sin(clock.elapsedTime * 13) * 0.15 + Math.sin(clock.elapsedTime * 7.3) * 0.1;
       fire.current.scale.setScalar(f);

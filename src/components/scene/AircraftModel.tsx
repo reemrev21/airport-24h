@@ -5,11 +5,16 @@
  * clone of its type's GLB with the airline's livery swapped in by material
  * name (Livery_Tail, Livery_Stripe) and the light objects (NavPort,
  * NavStarboard, Beacon) given the shared unlit materials.
+ *
+ * Far away an aircraft swaps (THREE.LOD) to a baked copy: airframe and gear
+ * each merged into one vertex-coloured mesh, the nav lights kept as they are.
+ * That is 5 draw calls instead of 13, and 2 shadow casters instead of 8.
  */
 import { useGLTF } from "@react-three/drei";
 import { useMemo } from "react";
 import * as THREE from "three";
 import type { AircraftTypeCode } from "@/sim/types";
+import { bakeMeshes } from "./bakeMeshes";
 import { NAV_LIGHTS } from "./materials";
 
 const MODELS: Record<AircraftTypeCode, string> = {
@@ -19,7 +24,7 @@ const MODELS: Record<AircraftTypeCode, string> = {
   B787: "/models/b787.glb",
   A380: "/models/a380.glb",
 };
-for (const path of Object.values(MODELS)) useGLTF.preload(path, false, false);
+for (const path of Object.values(MODELS)) useGLTF.preload(path, false, true);
 
 /** Tail colours of the fictional carriers. */
 export const LIVERY: Record<string, { tail: string; stripe: string }> = {
@@ -54,18 +59,66 @@ const LIGHTS: Record<string, THREE.Material> = {
   Beacon: NAV_LIGHTS.beacon,
 };
 
-/** Name of the landing-gear object; Traffic retracts it in flight. */
+/** Name of the landing-gear objects (one per LOD level); Traffic retracts them in flight. */
 export const GEAR = "Gear";
 
+/** The far copy takes over beyond this many bounding radii (≈ 700 m for an A320). */
+const FAR_RADII = 35;
+
+/** One material for every baked aircraft: the colours live in the vertices. */
+const FAR_MATERIAL = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.4, metalness: 0.2 });
+
+interface FarParts {
+  body: THREE.BufferGeometry;
+  gear: THREE.BufferGeometry;
+  /** Distance at which the far copy is used, m. */
+  distance: number;
+}
+
+/** Baked geometry per type and colour scheme, shared by every instance. */
+const farParts = new Map<string, FarParts>();
+
+function bakeFar(near: THREE.Object3D): FarParts {
+  const body: THREE.Mesh[] = [];
+  const gear: THREE.Mesh[] = [];
+  near.traverse((o) => {
+    if (!(o instanceof THREE.Mesh) || LIGHTS[o.name]) return;
+    let inGear = false;
+    for (let p: THREE.Object3D | null = o; p && p !== near; p = p.parent) if (p.name === GEAR) inGear = true;
+    (inGear ? gear : body).push(o);
+  });
+  const baked = bakeMeshes(near, body);
+  return { body: baked, gear: bakeMeshes(near, gear), distance: baked.boundingSphere!.radius * FAR_RADII };
+}
+
+/** The far level: the baked meshes plus copies of the near level's light objects. */
+function farLevel(near: THREE.Object3D, parts: FarParts): THREE.Object3D {
+  const root = new THREE.Group();
+  const body = new THREE.Mesh(parts.body, FAR_MATERIAL);
+  const gear = new THREE.Mesh(parts.gear, FAR_MATERIAL);
+  gear.name = GEAR;
+  body.castShadow = gear.castShadow = true;
+  root.add(body, gear);
+  near.updateWorldMatrix(true, true);
+  const toNear = near.matrixWorld.clone().invert();
+  near.traverse((o) => {
+    if (!(o instanceof THREE.Mesh) || !LIGHTS[o.name]) return;
+    const light = o.clone();
+    light.matrix.multiplyMatrices(toNear, o.matrixWorld).decompose(light.position, light.quaternion, light.scale);
+    root.add(light);
+  });
+  return root;
+}
+
 export function AircraftModel({ type, airline, crashed }: { type: AircraftTypeCode; airline: string; crashed: boolean }) {
-  const { scene } = useGLTF(MODELS[type], false, false);
+  const { scene } = useGLTF(MODELS[type], false, true);
   const object = useMemo(() => {
     const livery = LIVERY[airline] ?? LIVERY.AXR!;
     const swap: Record<string, THREE.Material> = crashed
       ? CHARRED
       : { Livery_Tail: liveryMaterial(livery.tail), Livery_Stripe: liveryMaterial(livery.stripe) };
-    const root = scene.clone(true);
-    root.traverse((o) => {
+    const near = scene.clone(true);
+    near.traverse((o) => {
       if (!(o instanceof THREE.Mesh)) return;
       const light = LIGHTS[o.name];
       if (light) {
@@ -76,7 +129,16 @@ export function AircraftModel({ type, airline, crashed }: { type: AircraftTypeCo
       o.material = swap[(o.material as THREE.Material).name] ?? o.material;
       o.castShadow = true;
     });
-    return root;
-  }, [scene, airline, crashed]);
+    const key = `${type}|${crashed ? "charred" : `${livery.tail}|${livery.stripe}`}`;
+    let parts = farParts.get(key);
+    if (!parts) {
+      parts = bakeFar(near);
+      farParts.set(key, parts);
+    }
+    const lod = new THREE.LOD();
+    lod.addLevel(near, 0);
+    lod.addLevel(farLevel(near, parts), parts.distance, 0.1);
+    return lod;
+  }, [scene, type, airline, crashed]);
   return <primitive object={object} />;
 }

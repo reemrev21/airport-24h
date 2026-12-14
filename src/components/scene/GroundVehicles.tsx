@@ -17,7 +17,7 @@ import { useGame } from "@/client/store";
 import { GSE_LIGHTS } from "./materials";
 
 const VEHICLES = "/models/vehicles.glb";
-useGLTF.preload(VEHICLES, false, false);
+useGLTF.preload(VEHICLES, false, true);
 
 /** Blender material name → light material the app animates. */
 const LIGHTS: Record<string, THREE.Material> = {
@@ -50,7 +50,7 @@ function place(obj: THREE.Object3D, p: Pose2) {
 }
 
 export function GroundVehicles() {
-  const { scene } = useGLTF(VEHICLES, false, false);
+  const { scene } = useGLTF(VEHICLES, false, true);
   const { gateIds } = useLayout();
   const fleet = useMemo(() => createFleet(gateIds), [gateIds]);
   const ops = useMemo(() => createOpsFleet(), []);

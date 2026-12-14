@@ -15,7 +15,7 @@ const TERMINAL = "/models/terminal.glb";
 const TOWER = "/models/tower.glb";
 const JET_BRIDGE = "/models/jetbridge.glb";
 const JET_BRIDGE_UPPER = "/models/jetbridge_upper.glb";
-for (const path of [TERMINAL, TOWER, JET_BRIDGE, JET_BRIDGE_UPPER]) useGLTF.preload(path, false, false);
+for (const path of [TERMINAL, TOWER, JET_BRIDGE, JET_BRIDGE_UPPER]) useGLTF.preload(path, false, true);
 
 /** Materials the app drives itself (day/night), keyed by Blender material name. */
 const SHARED: Record<string, THREE.Material> = {
@@ -39,7 +39,7 @@ function prepare(root: THREE.Object3D, receiveShadow: boolean): THREE.Object3D {
 }
 
 function useModel(path: string, receiveShadow = true, clone = false) {
-  const { scene } = useGLTF(path, false, false);
+  const { scene } = useGLTF(path, false, true);
   return useMemo(() => prepare(clone ? scene.clone(true) : scene, receiveShadow), [scene, receiveShadow, clone]);
 }
 
