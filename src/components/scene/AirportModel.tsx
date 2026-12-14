@@ -7,6 +7,8 @@
 import { Suspense, useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { ControlTower, JetBridges, Terminal } from "./Buildings";
+import { AirfieldDetails } from "./AirfieldDetails";
+import { Boxes } from "./Boxes";
 import { LAMPS, SURFACES } from "./materials";
 import { LampReflections } from "./WetReflections";
 import { STATION, STATION_ROAD } from "@/client/airsideOps";
@@ -47,50 +49,6 @@ function Flat({
       <boxGeometry args={[w, h, d]} />
       {!material && <meshStandardMaterial color={color} roughness={0.95} />}
     </mesh>
-  );
-}
-
-/** Many identical boxes in one draw call. Matrices in three.js space. */
-function Boxes({
-  items,
-  color,
-  material,
-  castShadow = false,
-}: {
-  items: Array<{ p: [number, number, number]; s: [number, number, number]; r?: number; c?: string }>;
-  color?: string;
-  /** Shared material in place of `color`. */
-  material?: THREE.Material;
-  castShadow?: boolean;
-}) {
-  const ref = useRef<THREE.InstancedMesh>(null);
-  useLayoutEffect(() => {
-    const mesh = ref.current;
-    if (!mesh) return;
-    const m = new THREE.Matrix4();
-    const q = new THREE.Quaternion();
-    const col = new THREE.Color();
-    items.forEach((it, i) => {
-      q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), it.r ?? 0);
-      m.compose(new THREE.Vector3(...it.p), q, new THREE.Vector3(...it.s));
-      mesh.setMatrixAt(i, m);
-      if (it.c) mesh.setColorAt(i, col.set(it.c));
-    });
-    mesh.instanceMatrix.needsUpdate = true;
-    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-  }, [items]);
-  return (
-    <instancedMesh
-      ref={ref}
-      args={[undefined, material, items.length]}
-      castShadow={castShadow}
-      receiveShadow
-    >
-      <boxGeometry />
-      {!material && (
-        <meshStandardMaterial color={items.some((i) => i.c) ? "#ffffff" : color} roughness={0.8} />
-      )}
-    </instancedMesh>
   );
 }
 
@@ -432,6 +390,7 @@ export function AirportModel() {
       </mesh>
       <Runway />
       <Taxiways />
+      <AirfieldDetails />
       <TerminalArea />
       <Suspense fallback={null}>
         <Terminal />
