@@ -1,8 +1,8 @@
 "use client";
 /**
  * Post-processing, by graphics quality:
- * - high: N8AO ambient occlusion → bloom → ACES tone mapping → SMAA → vignette
- * - medium: bloom → tone mapping → vignette, with MSAA
+ * - high: N8AO ambient occlusion → engine heat haze → bloom → ACES tone mapping → SMAA → vignette
+ * - medium: heat haze → bloom → tone mapping → vignette, with MSAA
  * - low: none (the renderer tone-maps on its own)
  *
  * Bloom only catches HDR light: lamps and nav lights are brighter than 1, and
@@ -15,6 +15,7 @@ import { type BloomEffect, ToneMappingMode } from "postprocessing";
 import { useEffect, useRef } from "react";
 import { HalfFloatType } from "three";
 import { effectiveQuality, type Quality, useGraphics } from "@/client/graphics";
+import { HeatHaze } from "./HeatHaze";
 import { sceneLight } from "./materials";
 
 const DPR: Record<Quality, number | [number, number]> = { high: [1, 2], medium: [1, 1.5], low: 1 };
@@ -40,6 +41,7 @@ function HighEffects() {
     <EffectComposer multisampling={0} frameBufferType={HalfFloatType}>
       {/* Screen-space radius: the camera ranges from a stand close-up to the whole field. */}
       <N8AO ref={ao} halfRes quality="medium" screenSpaceRadius aoRadius={64} distanceFalloff={0.4} intensity={4} />
+      <HeatHaze />
       <Bloom ref={bloom} mipmapBlur luminanceThreshold={1} luminanceSmoothing={0.3} radius={0.72} />
       <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
       <SMAA />
@@ -52,6 +54,7 @@ function MediumEffects() {
   const bloom = useNightBloom();
   return (
     <EffectComposer multisampling={4} frameBufferType={HalfFloatType}>
+      <HeatHaze />
       <Bloom ref={bloom} mipmapBlur luminanceThreshold={1} luminanceSmoothing={0.3} radius={0.72} />
       <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
       <Vignette offset={0.32} darkness={0.4} />

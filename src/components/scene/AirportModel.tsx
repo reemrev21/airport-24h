@@ -8,6 +8,7 @@ import { Suspense, useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { ControlTower, JetBridges, Terminal } from "./Buildings";
 import { LAMPS, SURFACES } from "./materials";
+import { LampReflections } from "./WetReflections";
 import { STATION, STATION_ROAD } from "@/client/airsideOps";
 import { useGame } from "@/client/store";
 import { RUNWAY } from "@/sim/airport";
@@ -177,6 +178,8 @@ function Runway() {
       <Boxes items={marks} color={MARK_WHITE} />
       <Boxes items={edgeLights} material={LAMPS.runway.material} />
       <Boxes key={runway} items={endLights} material={LAMPS.approach.material} />
+      <LampReflections items={edgeLights} lamp={LAMPS.runway} />
+      <LampReflections items={endLights} lamp={LAMPS.approach} />
       <RunwayNumber text="09" x={RUNWAY.thresholdX + 75} rot={-Math.PI / 2} />
       <RunwayNumber text="27" x={RUNWAY.endX - 75} rot={Math.PI / 2} />
     </group>
@@ -237,6 +240,7 @@ function Taxiways() {
       <Boxes items={centre} color={MARK_YELLOW} />
       <Boxes items={holdBars} color={MARK_YELLOW} />
       <Boxes items={edgeLights} material={LAMPS.taxi.material} />
+      <LampReflections items={edgeLights} lamp={LAMPS.taxi} />
     </group>
   );
 }

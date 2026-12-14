@@ -1,12 +1,14 @@
 "use client";
 import { Canvas } from "@react-three/fiber";
 import { Suspense } from "react";
+import { AircraftLights } from "./AircraftLights";
 import { AirportModel } from "./AirportModel";
 import { CameraRig } from "./CameraRig";
 import { Effects } from "./Effects";
 import { Environment } from "./Environment";
 import { GroundVehicles } from "./GroundVehicles";
 import { SoundStage } from "./SoundStage";
+import { TireSmoke } from "./TireSmoke";
 import { LabelProjector, Traffic } from "./Traffic";
 
 export default function Scene() {
@@ -20,6 +22,8 @@ export default function Scene() {
       <Environment />
       <AirportModel />
       <Traffic />
+      <AircraftLights />
+      <TireSmoke />
       <Suspense fallback={null}>
         <GroundVehicles />
       </Suspense>

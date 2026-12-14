@@ -13,7 +13,7 @@ import { sound } from "@/client/audio/soundSystem";
 import { useGame } from "@/client/store";
 import type { WeatherKind } from "@/sim/types";
 import { SNOW_BUILDUP, SNOW_MELT } from "@/sim/constants";
-import { NAV_LIGHTS, applySnow, sceneLight, setLampLevel, terminalGlass, towerGlass } from "./materials";
+import { NAV_LIGHTS, applyGround, sceneLight, setLampLevel, terminalGlass, towerGlass } from "./materials";
 
 /** Sunrise and sunset, game hours. */
 const SUNRISE = 5;
@@ -22,6 +22,9 @@ const MAX_ELEVATION = (62 * Math.PI) / 180;
 
 const CLOUD: Record<WeatherKind, number> = { CLEAR: 0, CLOUDY: 0.55, RAIN: 0.85, FOG: 0.92, STORM: 1, SNOW: 0.8 };
 const RAIN: Record<WeatherKind, number> = { CLEAR: 0, CLOUDY: 0, RAIN: 0.55, FOG: 0, STORM: 1, SNOW: 0 };
+/** Sim seconds for rain to soak dry pavement, and for soaked pavement to dry out. */
+const SOAK = 150;
+const DRY = 2400;
 /** How far airfield lighting is turned up for the weather, 0..1 (night is full). */
 const MURK: Record<WeatherKind, number> = { CLEAR: 0, CLOUDY: 0.1, RAIN: 0.5, FOG: 1, STORM: 0.7, SNOW: 0.7 };
 
@@ -190,7 +193,7 @@ export function Environment() {
   const rain = useRef(0);
   const snow = useRef(0);
   /** Snow lying on grass and pavement; the runway's own cover comes from the sim. */
-  const cover = useRef({ ground: -1, simTime: 0 });
+  const cover = useRef({ ground: -1, wet: -1, simTime: 0 });
   const blend = useRef({ cloud: -1, far: 60000, flash: 0, beacon: 0, murk: 0 });
   const tmp = useMemo(() => ({ dir: new THREE.Vector3(), fog: new THREE.Color(), c: new THREE.Color() }), []);
 
@@ -213,6 +216,8 @@ export function Environment() {
     const c = cover.current;
     const simTime = snap?.time ?? 0;
     if (c.ground < 0) c.ground = snap?.runwaySnow ?? 0;
+    // Rain wets the pavement in a couple of minutes, harder rain faster; it dries slowly.
+    if (c.wet < 0) c.wet = RAIN[kind] > 0 ? 1 : 0;
     const simDt = Math.max(0, Math.min(5, simTime - c.simTime));
     c.simTime = simTime;
     c.ground = THREE.MathUtils.clamp(
@@ -220,7 +225,13 @@ export function Environment() {
       0,
       1,
     );
-    applySnow(Math.min(1, c.ground * 1.4), Math.min(1, (snap?.runwaySnow ?? 0) * 1.4));
+    c.wet = THREE.MathUtils.clamp(
+      c.wet + (RAIN[kind] > 0 ? (simDt * (0.5 + RAIN[kind])) / SOAK : -simDt / DRY),
+      0,
+      1,
+    );
+    applyGround(Math.min(1, c.ground * 1.4), Math.min(1, (snap?.runwaySnow ?? 0) * 1.4), c.wet);
+    sceneLight.wet = c.wet;
     b.far += (fogFar(kind, snap?.weather.visibility ?? 10000) - b.far) * k;
 
     // Sun path: rises in the east, crosses the south, sets in the west.
@@ -299,6 +310,7 @@ export function Environment() {
     setLampLevel(sceneLight.hdr ? lampLevel : Math.min(lampLevel, 1.4));
     sceneLight.night = night;
     sceneLight.flash = b.flash;
+    sceneLight.murk = b.murk;
 
     terminalGlass.emissiveIntensity = 0.9 * night;
     towerGlass.emissiveIntensity = 0.25 * night;

@@ -9,6 +9,7 @@
  * parked nose-in to the fuselage back out first.
  */
 import { BASE_LAYOUT, airportLayout } from "@/sim/airport";
+import { AIRFRAME } from "./airframe";
 import type { AircraftSnapshot, AircraftTypeCode, GateId, SimSnapshot, TurnaroundTask } from "@/sim/types";
 import { angleDiff, endPose, poseOn, segment, type Point, type Pose2, type Segment } from "./paths";
 
@@ -48,25 +49,13 @@ const REVERSE_SPEED = 2.5;
 /** Baggage carts behind the tractor: distance of each cart's centre along the trail, m. */
 export const CART_OFFSETS = [4.2, 8.2];
 
-/** Airframe dimensions that decide where the vehicles park (see blender/aircraft.py). */
-const GEOMETRY: Record<
-  AircraftTypeCode,
-  { length: number; mainS: number; noseS: number; wingS: number; radius: number; sweep: number; engineY: number }
-> = {
-  A320: { length: 37.6, mainS: 0.47, noseS: 0.135, wingS: 0.37, radius: 1.98, sweep: 27, engineY: 5.75 },
-  B737: { length: 39.5, mainS: 0.51, noseS: 0.115, wingS: 0.4, radius: 1.88, sweep: 27, engineY: 4.9 },
-  B777: { length: 73.9, mainS: 0.497, noseS: 0.075, wingS: 0.4, radius: 3.1, sweep: 31.6, engineY: 9.65 },
-  B787: { length: 62.8, mainS: 0.5, noseS: 0.085, wingS: 0.41, radius: 2.88, sweep: 32.2, engineY: 9.9 },
-  A380: { length: 72.7, mainS: 0.5, noseS: 0.08, wingS: 0.38, radius: 3.57, sweep: 33.5, engineY: 14.4 },
-};
-
 /**
  * Parking spot in aircraft axes: x forward of the main gear, s to starboard,
  * h relative to the aircraft heading. Everything works on the starboard side;
  * the jet bridge has the port side.
  */
 export function parkingSpot(role: Role, type: AircraftTypeCode): { x: number; s: number; h: number } {
-  const g = GEOMETRY[type];
+  const g = AIRFRAME[type];
   const at = (fromNose: number) => (g.mainS - fromNose) * g.length;
   switch (role) {
     case "tug": // front bumper against the nose gear, facing the aircraft

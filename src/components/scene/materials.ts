@@ -77,13 +77,19 @@ export const sceneLight = {
    * are kept near their plain colour, which tone mapping would wash to white.
    */
   hdr: false,
+  /** How far airfield lighting is turned up for the weather, 0..1. */
+  murk: 0,
+  /** Standing water on the pavement, 0 dry … 1 soaked. */
+  wet: 0,
 };
 
 /** Ground surfaces that whiten under snow; Environment blends their colour. */
-function surface(color: string, snow: string, maxCover: number) {
-  const material = new THREE.MeshStandardMaterial({ color, roughness: 0.95 });
-  return { material, base: new THREE.Color(color), snow: new THREE.Color(snow), maxCover };
+function surface(color: string, snow: string, maxCover: number, paved = false) {
+  const material = new THREE.MeshStandardMaterial({ color, roughness: DRY_ROUGHNESS });
+  return { material, base: new THREE.Color(color), snow: new THREE.Color(snow), maxCover, paved };
 }
+
+const DRY_ROUGHNESS = 0.95;
 
 export const SURFACES = {
   /** Open country around the field. */
@@ -93,16 +99,48 @@ export const SURFACES = {
   /** Runway strip shoulders. */
   shoulder: surface("#5c6157", "#e4e8ea", 0.95),
   /** Runway surface: follows the sim's runway snow, not the ground's. */
-  runway: surface("#34373a", "#dfe4e8", 0.9),
+  runway: surface("#34373a", "#dfe4e8", 0.9, true),
   /** Taxiways and apron are swept, so only a thin cover shows. */
-  taxi: surface("#3e4144", "#c9cfd4", 0.45),
-  apron: surface("#a3a39c", "#e4e8ea", 0.45),
+  taxi: surface("#3e4144", "#c9cfd4", 0.45, true),
+  apron: surface("#a3a39c", "#e4e8ea", 0.45, true),
 };
 
-/** Sets snow cover: `ground` for grass and pavement, `runway` for the runway itself (0..1). */
-export function applySnow(ground: number, runway: number): void {
+/**
+ * Sets snow cover (`ground` for grass and pavement, `runway` for the runway
+ * itself) and wetness, all 0..1. Wet pavement darkens and turns glossy, so
+ * the sun and lights glint off it; snow on top hides the water.
+ */
+export function applyGround(ground: number, runway: number, wet: number): void {
   for (const [key, s] of Object.entries(SURFACES)) {
     const k = (key === "runway" ? runway : ground) * s.maxCover;
-    s.material.color.copy(s.base).lerp(s.snow, k);
+    const w = wet * (1 - k);
+    s.material.color.copy(s.base).lerp(s.snow, k).multiplyScalar(1 - (s.paved ? 0.42 : 0.18) * w);
+    s.material.roughness = s.paved ? DRY_ROUGHNESS - 0.7 * w : DRY_ROUGHNESS;
   }
 }
+
+/**
+ * Soft round spot, white in the middle fading to nothing at the rim: glare
+ * sprites, light pools and smoke puffs use it as their alpha.
+ */
+export const GLOW_TEXTURE = (() => {
+  const n = 64;
+  const data = new Uint8Array(n * n * 4);
+  for (let j = 0; j < n; j++) {
+    for (let i = 0; i < n; i++) {
+      const dx = (i + 0.5) / n - 0.5;
+      const dy = (j + 0.5) / n - 0.5;
+      const r = Math.min(1, Math.hypot(dx, dy) * 2);
+      // A bright core with a long, soft falloff.
+      const v = Math.max(0, (1 - r) ** 2 * 0.65 + Math.exp(-r * r * 30) * 0.35);
+      const o = (j * n + i) * 4;
+      data[o] = data[o + 1] = data[o + 2] = 255;
+      data[o + 3] = Math.round(v * 255);
+    }
+  }
+  const t = new THREE.DataTexture(data, n, n);
+  t.magFilter = THREE.LinearFilter;
+  t.minFilter = THREE.LinearFilter;
+  t.needsUpdate = true;
+  return t;
+})();
