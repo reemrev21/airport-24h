@@ -91,6 +91,32 @@ export const GUIDE = {
     en: "Land an aircraft that declares MAYDAY ahead of other arrivals. Its deadline is in the panel.",
   },
 
+  "guide.real.title": { ko: "실제 관제와 다른 점", en: "How real towers differ" },
+  "guide.real.team": {
+    ko: "실제로는 여러 관제사가 나눠 맡습니다. 지상 이동, 이착륙, 접근을 각각 다른 사람이 보고, 큰 공항은 푸시백을 계류장관제가 따로 승인합니다. 이 게임에서는 혼자 다 합니다.",
+    en: "Real towers split the work: one controller for the ground, one for the runway, another for the approach, and at big airports apron control approves pushback. Here you do it all.",
+  },
+  "guide.real.radio": {
+    ko: "실제 지시는 무선으로 말하고, 조종사가 받은 지시를 그대로 따라 읽어 확인합니다. 여기서는 버튼 하나로 대신합니다.",
+    en: "Real instructions go over the radio and pilots read them back. Here a button stands in for both.",
+  },
+  "guide.real.pilots": {
+    ko: "실제 조종사는 스스로 판단해 비행하고, 관제사는 허가와 지시만 줍니다. 여기서는 지시가 없으면 비행기가 멈춰 기다립니다.",
+    en: "Real pilots fly the aircraft themselves; controllers only clear and instruct. Here an aircraft stops and waits without your instruction.",
+  },
+  "guide.real.gates": {
+    ko: "게이트는 보통 항공사나 공항 운영 쪽에서 정합니다. 여기서는 관제사가 정합니다.",
+    en: "Gates are usually assigned by the airline or airport operations, not the tower. Here they're yours.",
+  },
+  "guide.real.punctuality": {
+    ko: "정시율은 원래 항공사가 따지는 숫자이고, 도착편은 보통 게이트에 닿은 시각으로 잽니다. 관제사의 목표는 안전과 흐름입니다. 여기서는 점수로 삼으려고 관제사에게 맡겼습니다.",
+    en: "On-time rates are an airline measure, and arrivals usually count at the gate, not touchdown. A controller's job is safety and flow; here punctuality is part of your score.",
+  },
+  "guide.real.rules": {
+    ko: "실제 간격 기준은 기종별 후류 간격처럼 훨씬 촘촘하고, 시간은 실시간으로 흐릅니다. 여기서는 간격을 단순하게 판정하고 시간이 10배 빠르게 흐릅니다.",
+    en: "Real separation rules are far finer, with wake gaps by aircraft size, and time runs in real time. Here separation is simplified and the clock runs ten times faster.",
+  },
+
   // One line on the result screen: what to try next time.
   "advice.title": { ko: "다음엔 이렇게", en: "Next time" },
   "advice.collision": {

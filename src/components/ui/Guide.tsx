@@ -18,6 +18,14 @@ const FLOW: { text: MsgKey; sign: string | null; gate?: boolean }[] = [
 
 const TIPS: MsgKey[] = ["guide.tips.pushback", "guide.tips.gate", "guide.tips.land", "guide.tips.flag", "guide.tips.pause"];
 const SAFETY: MsgKey[] = ["guide.safety.runway", "guide.safety.goAround", "guide.safety.pushback", "guide.safety.mayday"];
+const REAL: MsgKey[] = [
+  "guide.real.team",
+  "guide.real.radio",
+  "guide.real.pilots",
+  "guide.real.gates",
+  "guide.real.punctuality",
+  "guide.real.rules",
+];
 
 /** The controller's guide: what the job is, how on time is judged, and what to do first. */
 export function Guide() {
@@ -80,6 +88,15 @@ export function Guide() {
           <h3>{t("guide.safety.title")}</h3>
           <ul className="guide-list">
             {SAFETY.map((k) => (
+              <li key={k}>{t(k)}</li>
+            ))}
+          </ul>
+        </section>
+
+        <section className="guide-section guide-real">
+          <h3>{t("guide.real.title")}</h3>
+          <ul className="guide-list">
+            {REAL.map((k) => (
               <li key={k}>{t(k)}</li>
             ))}
           </ul>

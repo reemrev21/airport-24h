@@ -1901,6 +1901,20 @@ input[type="checkbox"] {
   color: var(--sign-yellow);
 }
 
+/* Set apart from the how-to above: background, not instructions. */
+.guide-real {
+  padding-top: 14px;
+  border-top: 1px solid var(--panel-line);
+}
+
+.guide-real h3 {
+  color: var(--ink);
+}
+
+.guide-real .guide-list li::marker {
+  color: var(--ink-dim);
+}
+
 @media (max-width: 520px) {
   .guide-flow li {
     grid-template-columns: 18px 1fr;
