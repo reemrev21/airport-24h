@@ -145,6 +145,12 @@ export const UI = {
   "ui.panel.std": { ko: "출발 예정", en: "Scheduled out" },
   "ui.panel.delay": { ko: "지연", en: "Delay" },
   "ui.panel.onTime": { ko: "정시", en: "On time" },
+  "ui.panel.deadline.arr": { ko: "{time}까지 착륙하면 정시", en: "On time if it lands by {time}" },
+  "ui.panel.deadline.dep": { ko: "{time}까지 푸시백하면 정시", en: "On time if it pushes back by {time}" },
+  "ui.panel.deadline.late": {
+    ko: "정시 마감({time})이 지났습니다. 늦을수록 감점됩니다.",
+    en: "Past the on-time deadline ({time}). Every minute late costs points.",
+  },
   "ui.task.DEBOARD": { ko: "승객 하차", en: "Deboarding" },
   "ui.task.BAGGAGE": { ko: "수하물", en: "Baggage" },
   "ui.task.FUEL": { ko: "급유", en: "Fuel" },

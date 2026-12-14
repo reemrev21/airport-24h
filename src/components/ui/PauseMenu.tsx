@@ -11,11 +11,14 @@ export function PauseMenu() {
   const closeMenu = useGame((s) => s.closeMenu);
   const restart = useGame((s) => s.restart);
   const returnToMenu = useGame((s) => s.returnToMenu);
+  const guideOpen = useGame((s) => s.guideOpen);
+  const openGuide = useGame((s) => s.openGuide);
   const first = useRef<HTMLButtonElement>(null);
   const card = useRef<HTMLDivElement>(null);
   const t = useT();
 
-  useFocusTrap(card, open && session !== null, first);
+  // The guide opens over this card and keeps Tab to itself meanwhile.
+  useFocusTrap(card, open && session !== null && !guideOpen, first);
 
   if (!open || !session) return null;
   const sub = session.mode === "scenario" ? t.w(session.title) : t(`mode.title.${session.mode}`);
@@ -30,6 +33,9 @@ export function PauseMenu() {
         <div className="overlay-actions">
           <button ref={first} type="button" className="sign sign-go" onClick={closeMenu}>
             {t("ui.pause.continue")}
+          </button>
+          <button type="button" className="sign sign-location" onClick={openGuide}>
+            {t("guide.open")}
           </button>
           <button type="button" className="sign sign-location" onClick={restart}>
             {t("ui.pause.restart")}

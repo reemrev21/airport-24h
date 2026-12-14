@@ -52,6 +52,8 @@ interface GameState {
   radarExpanded: boolean;
   /** The full radio log is open (otherwise only the ticker shows). */
   logOpen: boolean;
+  /** The controller's guide is open, over whatever screen is up. */
+  guideOpen: boolean;
   /** Counts sessions, so per-session view parts can start over. */
   epoch: number;
   toast: Toast | null;
@@ -89,6 +91,8 @@ interface GameState {
   toggleRadar: () => void;
   toggleLog: () => void;
   closeLog: () => void;
+  openGuide: () => void;
+  closeGuide: () => void;
 }
 
 let worker: Worker | null = null;
@@ -111,6 +115,7 @@ const FRESH = {
   ack: null,
   menuOpen: false,
   directed: null,
+  guideOpen: false,
 };
 
 export const useGame = create<GameState>((set, get) => ({
@@ -125,6 +130,7 @@ export const useGame = create<GameState>((set, get) => ({
   directed: null,
   radarExpanded: false,
   logOpen: false,
+  guideOpen: false,
   epoch: 0,
   toast: null,
   ack: null,
@@ -219,4 +225,6 @@ export const useGame = create<GameState>((set, get) => ({
   toggleRadar: () => set((s) => ({ radarExpanded: !s.radarExpanded })),
   toggleLog: () => set((s) => ({ logOpen: !s.logOpen })),
   closeLog: () => set({ logOpen: false }),
+  openGuide: () => set({ guideOpen: true }),
+  closeGuide: () => set({ guideOpen: false }),
 }));

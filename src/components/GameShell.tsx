@@ -10,6 +10,7 @@ import { AircraftPanel } from "./ui/AircraftPanel";
 import { Callouts } from "./ui/Callouts";
 import { CameraBar } from "./ui/CameraBar";
 import { CommsLog } from "./ui/CommsLog";
+import { Guide } from "./ui/Guide";
 import { ModeMenu } from "./ui/ModeMenu";
 import { PauseMenu } from "./ui/PauseMenu";
 import { Radar } from "./ui/Radar";
@@ -45,6 +46,11 @@ export function GameShell() {
       const target = e.target as HTMLElement | null;
       if (target && ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName)) return;
       const game = useGame.getState();
+      // The guide sits over everything, the menu screen included.
+      if (game.guideOpen) {
+        if (e.key === "Escape") game.closeGuide();
+        return;
+      }
       if (game.screen !== "game") return;
       if (e.code === "Space") {
         e.preventDefault();
@@ -69,6 +75,7 @@ export function GameShell() {
           <Scene />
         </div>
         <ModeMenu />
+        <Guide />
         {!ready && <div className="scene-loading">{t("ui.loading.connect")}</div>}
       </main>
     );
@@ -92,6 +99,7 @@ export function GameShell() {
       <SessionHud />
       <PauseMenu />
       <ResultOverlay />
+      <Guide />
       {!ready && <div className="scene-loading">{t("ui.loading.connect")}</div>}
     </main>
   );

@@ -74,6 +74,7 @@ const LANG_NAME: Record<Lang, string> = { ko: "한국어", en: "English" };
 
 export function ModeMenu() {
   const start = useGame((s) => s.start);
+  const openGuide = useGame((s) => s.openGuide);
   const t = useT();
   const [mode, setMode] = useState<ModeId>(() => useGame.getState().lastMode ?? "endless");
   // null until the save has been read.
@@ -157,6 +158,9 @@ export function ModeMenu() {
             </button>
           ))}
         </nav>
+        <button type="button" className="menu-guide" onClick={openGuide}>
+          {t("guide.open")}
+        </button>
       </div>
 
       <section className="menu-detail" aria-label={t("ui.menu.settings", { mode: t(`mode.title.${shown}`) })}>

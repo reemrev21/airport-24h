@@ -13,7 +13,7 @@ import { useT } from "@/client/lang";
 import { useLayout } from "@/client/layout";
 import { useGame } from "@/client/store";
 import { Refusal } from "./Refusal";
-import { AIRCRAFT_TYPES } from "@/sim/constants";
+import { AIRCRAFT_TYPES, ON_TIME_TOLERANCE } from "@/sim/constants";
 import type { CommandType, GateStatus, Phase } from "@/sim/types";
 
 const NO_GATES: GateStatus[] = [];
@@ -65,6 +65,9 @@ export function AircraftPanel() {
   const arrival = isArrivalSide(a.phase);
   const scheduled = arrival ? a.flight.sta : a.flight.std;
   const delay = flightDelay(a, now);
+  // Until the moment that settles punctuality (touchdown, or pushback), when it has to happen by.
+  const settled = arrival ? a.flight.ata !== null : a.flight.offBlock !== null;
+  const deadline = scheduled === null || settled ? null : scheduled + ON_TIME_TOLERANCE;
   // While the automatic controller runs the field the player only watches.
   const handsOff = autopilot;
   const commands = handsOff ? [] : a.available.filter((c): c is Exclude<CommandType, "ASSIGN_GATE"> => c !== "ASSIGN_GATE");
@@ -120,6 +123,14 @@ export function AircraftPanel() {
           </dd>
         </div>
       </dl>
+
+      {deadline !== null && !handsOff && (
+        <p className={`panel-deadline${now > deadline ? " late" : ""}`}>
+          {now > deadline
+            ? t("ui.panel.deadline.late", { time: simClock(deadline) })
+            : t(arrival ? "ui.panel.deadline.arr" : "ui.panel.deadline.dep", { time: simClock(deadline) })}
+        </p>
+      )}
 
       {a.turnaround && (
         <ul className="turnaround" aria-label={t("ui.phase.TURNAROUND")}>

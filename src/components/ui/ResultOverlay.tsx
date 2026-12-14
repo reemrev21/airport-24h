@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { adviceFor } from "@/client/advice";
 import { loadCareer, settleSaved } from "@/client/careerSave";
 import { gameMinutes } from "@/client/format";
 import { useT } from "@/client/lang";
@@ -24,6 +25,8 @@ export function ResultOverlay() {
   const restart = useGame((s) => s.restart);
   const returnToMenu = useGame((s) => s.returnToMenu);
   const start = useGame((s) => s.start);
+  const guideOpen = useGame((s) => s.guideOpen);
+  const openGuide = useGame((s) => s.openGuide);
   const [record, setRecord] = useState<{ previous: EndlessRecord | null; isBest: boolean } | null>(null);
   const [payout, setPayout] = useState<{ pay: ShiftPay | null; profile: CareerProfile } | null>(null);
   const first = useRef<HTMLButtonElement>(null);
@@ -67,7 +70,8 @@ export function ResultOverlay() {
       live = false;
     };
   }, [decided, setup]);
-  useFocusTrap(card, decided, first);
+  // The guide opens over this card and keeps Tab to itself meanwhile.
+  useFocusTrap(card, decided && !guideOpen, first);
 
   const nextShift = () => {
     if (!payout) return;
@@ -80,6 +84,7 @@ export function ResultOverlay() {
 
   if (!session || !result || !stats) return null;
   const onTime = stats.completedMovements > 0 ? Math.round((stats.onTimeMovements / stats.completedMovements) * 100) : null;
+  const advice = adviceFor(stats, session.mode);
 
   return (
     <div className="overlay" role="dialog" aria-modal="true" aria-labelledby="result-title">
@@ -133,6 +138,16 @@ export function ResultOverlay() {
                 : t("ui.result.firstRecord")
               : t("ui.result.best", { n: record.previous!.movements, time: hoursMinutes(record.previous!.minutes) })}
           </p>
+        )}
+
+        {advice && (
+          <aside className="result-advice">
+            <h3>{t("advice.title")}</h3>
+            <p>{t(`advice.${advice}`)}</p>
+            <button type="button" className="link-button" onClick={openGuide}>
+              {t("advice.more")}
+            </button>
+          </aside>
         )}
 
         {career && <Payout payout={payout} />}
