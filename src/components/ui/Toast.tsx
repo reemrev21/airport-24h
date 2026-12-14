@@ -4,14 +4,14 @@ import { useGame } from "@/client/store";
 
 export function Toast() {
   const toast = useGame((s) => s.toast);
-  const [visible, setVisible] = useState<number | null>(null);
+  // The id of the toast whose time is up; a newer toast shows at once.
+  const [expired, setExpired] = useState<number | null>(null);
   useEffect(() => {
     if (!toast) return;
-    setVisible(toast.id);
-    const t = setTimeout(() => setVisible(null), 3200);
+    const t = setTimeout(() => setExpired(toast.id), 3200);
     return () => clearTimeout(t);
   }, [toast]);
-  if (!toast || visible !== toast.id) return null;
+  if (!toast || expired === toast.id) return null;
   return (
     <div className="toast" role="alert">
       {toast.message}

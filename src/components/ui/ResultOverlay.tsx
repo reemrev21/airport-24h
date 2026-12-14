@@ -31,13 +31,19 @@ export function ResultOverlay() {
   const decided = result !== null;
   const recordedFor = useRef<unknown>(null);
 
-  // An endless run is recorded once, when it ends; a career shift is paid once.
-  useEffect(() => {
+  // A new run clears the last one's record and pay.
+  const [wasDecided, setWasDecided] = useState(decided);
+  if (decided !== wasDecided) {
+    setWasDecided(decided);
     if (!decided) {
       setRecord(null);
       setPayout(null);
-      return;
     }
+  }
+
+  // An endless run is recorded once, when it ends; a career shift is paid once.
+  useEffect(() => {
+    if (!decided) return;
     first.current?.focus();
     const st = useGame.getState().snapshot;
     if (!st || !setup || recordedFor.current === setup) return;

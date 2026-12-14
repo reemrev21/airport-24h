@@ -210,7 +210,7 @@ function buildSigns() {
 }
 
 function Signs() {
-  const signs = useMemo(buildSigns, []);
+  const signs = useMemo(() => buildSigns(), []);
   useEffect(
     () => () => {
       signs.geometry.dispose();
