@@ -46,7 +46,8 @@ export function AircraftPanel() {
       <aside className="panel panel-empty">
         <p>{t("ui.panel.empty")}</p>
         <p className="panel-keys">
-          <kbd>Space</kbd> {t("ui.panel.keyPause")} · <kbd>Esc</kbd> {t("ui.panel.keyEsc")}
+          <kbd>Space</kbd> {t("ui.panel.keyPause")} · <kbd>Esc</kbd> {t("ui.panel.keyEsc")} · <kbd>L</kbd>{" "}
+          {t("ui.panel.keyLog")}
         </p>
       </aside>
     );

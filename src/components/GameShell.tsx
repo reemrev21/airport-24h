@@ -7,6 +7,7 @@ import { useLang, useT } from "@/client/lang";
 import { useGame } from "@/client/store";
 import { AircraftTags } from "./scene/AircraftTags";
 import { AircraftPanel } from "./ui/AircraftPanel";
+import { Callouts } from "./ui/Callouts";
 import { CameraBar } from "./ui/CameraBar";
 import { CommsLog } from "./ui/CommsLog";
 import { ModeMenu } from "./ui/ModeMenu";
@@ -32,6 +33,7 @@ export function GameShell() {
   const connect = useGame((s) => s.connect);
   const ready = useGame((s) => s.snapshot !== null);
   const screen = useGame((s) => s.screen);
+  const epoch = useGame((s) => s.epoch);
   const t = useT();
   useSoundSystem();
 
@@ -48,8 +50,11 @@ export function GameShell() {
       if (e.code === "Space") {
         e.preventDefault();
         game.togglePause();
+      } else if ((e.key === "l" || e.key === "L") && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        if (!game.menuOpen) game.toggleLog();
       } else if (e.key === "Escape") {
         if (game.menuOpen) game.closeMenu();
+        else if (game.logOpen) game.closeLog();
         else if (game.selectedId) game.select(null);
         else game.openMenu();
       }
@@ -84,6 +89,7 @@ export function GameShell() {
         <Radar />
       </div>
       <CameraBar />
+      <Callouts key={epoch} />
       <SessionHud />
       <Toast />
       <PauseMenu />

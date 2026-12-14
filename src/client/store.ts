@@ -48,6 +48,10 @@ interface GameState {
   /** The director's current shot while the camera is on auto. */
   directed: DirectedShot | null;
   radarExpanded: boolean;
+  /** The full radio log is open (otherwise only the ticker shows). */
+  logOpen: boolean;
+  /** Counts sessions, so per-session view parts can start over. */
+  epoch: number;
   toast: Toast | null;
   /** Last command the simulation accepted (drives the radio readback). */
   ack: { seq: number; command: Command } | null;
@@ -81,6 +85,8 @@ interface GameState {
   setCamera: (mode: CameraMode) => void;
   setDirected: (shot: DirectedShot | null) => void;
   toggleRadar: () => void;
+  toggleLog: () => void;
+  closeLog: () => void;
 }
 
 let worker: Worker | null = null;
@@ -116,6 +122,8 @@ export const useGame = create<GameState>((set, get) => ({
   camera: "auto",
   directed: null,
   radarExpanded: false,
+  logOpen: false,
+  epoch: 0,
   toast: null,
   ack: null,
   screen: "menu",
@@ -166,7 +174,7 @@ export const useGame = create<GameState>((set, get) => ({
   start: (setup) => {
     // Watching is what observation is for: start it on the director.
     const camera: CameraMode = setup.mode === "observe" ? "auto" : "airport";
-    set({ ...FRESH, camera, screen: "game", setup, lastMode: setup.mode });
+    set((s) => ({ ...FRESH, camera, screen: "game", setup, lastMode: setup.mode, epoch: s.epoch + 1 }));
     post({ type: "init", session: ++session, setup });
   },
   restart: () => {
@@ -175,7 +183,7 @@ export const useGame = create<GameState>((set, get) => ({
     if (setup) get().start(setup.mode === "career" ? setup : { ...setup, seed: newSeed() });
   },
   returnToMenu: () => {
-    set({ ...FRESH, camera: "auto", screen: "menu", setup: null });
+    set((s) => ({ ...FRESH, camera: "auto", screen: "menu", setup: null, epoch: s.epoch + 1 }));
     post({ type: "init", session: ++session, setup: attractSetup() });
   },
   openMenu: () => {
@@ -201,4 +209,6 @@ export const useGame = create<GameState>((set, get) => ({
   setCamera: (camera) => set({ camera }),
   setDirected: (directed) => set({ directed }),
   toggleRadar: () => set((s) => ({ radarExpanded: !s.radarExpanded })),
+  toggleLog: () => set((s) => ({ logOpen: !s.logOpen })),
+  closeLog: () => set({ logOpen: false }),
 }));

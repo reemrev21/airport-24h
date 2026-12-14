@@ -107,12 +107,26 @@ h2 {
   grid-row: 2 / 4;
 }
 
-.bottom {
+.game > .bottom {
   grid-column: 2;
   grid-row: 3;
   display: flex;
   gap: 10px;
   min-width: 0;
+  /* The ticker is see-through: clicks there go to the view behind. */
+  pointer-events: none;
+}
+
+/* The open log covers the session card and callouts over the view. */
+.game > .bottom:has(.comms-open) {
+  z-index: 20;
+}
+
+.bottom > .radar,
+.comms-more,
+.comms-ticker button:enabled,
+.comms-open {
+  pointer-events: auto;
 }
 
 .camerabar {
@@ -125,7 +139,7 @@ h2 {
 .topbar,
 .bay,
 .panel,
-.comms,
+.comms-drawer,
 .radar,
 .camerabar {
   background: var(--panel);
@@ -737,55 +751,274 @@ kbd {
 /* ---------- Comms and radar ---------- */
 
 .comms {
+  position: relative;
   flex: 1;
   min-width: 0;
-  overflow-y: auto;
-  padding: 8px 10px;
-  scrollbar-width: thin;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
 }
 
-.comms ol {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-.comms li {
+/* One radio line: time, who (the tower only), what. */
+.cline {
   display: grid;
-  grid-template-columns: 3.4em 1fr;
-  gap: 8px;
+  grid-template-columns: 3.2em auto minmax(0, 1fr);
+  align-items: baseline;
+  column-gap: 8px;
+  padding: 2px 0 2px 8px;
+  border-left: 2px solid transparent;
   font-size: 12.5px;
-  padding: 2px 0;
+  line-height: 1.4;
 }
 
-.comms time {
-  font-family: var(--font-ui);
+.cline time {
   font-variant-numeric: tabular-nums;
   color: var(--ink-dim);
 }
 
-.comms li button {
+.cline button {
+  grid-column: 3;
+  min-width: 0;
   background: none;
   border: 0;
   padding: 0;
+  color: inherit;
+  font: inherit;
   text-align: left;
 }
 
-.comms li button:disabled {
+.cline button:enabled:hover {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.cline button:disabled {
   cursor: default;
 }
 
-.comms-warn button {
+.cline-who {
+  grid-column: 2;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #7fd3d7;
+}
+
+.cline-tower button {
+  color: #cfe9ea;
+}
+
+.cline-warn {
+  border-left-color: var(--sign-yellow);
   color: #f6d77a;
 }
 
-.comms-alert button {
-  color: #ff9a85;
+.cline-alert {
+  border-left-color: var(--alert);
+  color: #ffb3a3;
   font-weight: 700;
 }
 
-.comms-empty {
+/* Ticker: no box, a soft shade so the words read over any sky. */
+.comms-dock {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 4px 6px 6px 4px;
+  background: linear-gradient(to top, rgba(10, 18, 26, 0.62) 0%, rgba(10, 18, 26, 0.34) 65%, rgba(10, 18, 26, 0));
+  border-radius: 0 0 6px 6px;
+}
+
+.comms-ticker {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+.comms-ticker .cline {
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
+}
+
+.comms-ticker .cline button {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Older lines step back. */
+.comms-ticker [data-age="1"] {
+  opacity: 0.72;
+}
+.comms-ticker [data-age="2"] {
+  opacity: 0.48;
+}
+.comms-ticker [data-age="3"] {
+  opacity: 0.28;
+}
+
+.comms-ticker [data-age="0"] {
+  animation: cline-in 0.28s ease-out;
+}
+
+@keyframes cline-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+.comms-more,
+.comms-close {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  font-size: 11.5px;
   color: var(--ink-dim);
+  background: rgba(10, 18, 26, 0.55);
+  border: 1px solid var(--panel-line);
+  border-radius: 4px;
+}
+
+.comms-more {
+  align-self: flex-end;
+  margin-bottom: 4px;
+  background: rgba(10, 18, 26, 0.4);
+}
+
+.comms-more:hover,
+.comms-close:hover {
+  color: var(--ink);
+}
+
+.comms-more kbd,
+.comms-close kbd {
+  font-size: 10px;
+}
+
+/* Full log: a panel over the view, growing up from the ticker's place. */
+.comms-drawer {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 25;
+  height: min(440px, 62vh);
+  display: flex;
+  flex-direction: column;
+  background: var(--panel-solid);
+}
+
+.comms-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 8px 10px 8px 12px;
+  border-bottom: 1px solid var(--panel-line);
+}
+
+.comms-head h2 {
+  flex: 1;
+  font-size: 13px;
+}
+
+.comms-head .hud-switch {
+  font-size: 12px;
+  color: var(--ink-dim);
+}
+
+.comms-list {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  list-style: none;
+  margin: 0;
+  padding: 6px 10px 8px 6px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.comms-list .cline {
+  padding-block: 3px;
+}
+
+/* Newest at the bottom, so a short log sits down by the ticker's place. */
+.comms-list > :first-child {
+  margin-top: auto;
+}
+
+.comms-empty {
+  padding: 4px 8px;
+  color: var(--ink-dim);
+}
+
+/* ---------- Callouts ---------- */
+
+.callouts {
+  grid-column: 2;
+  grid-row: 2;
+  align-self: end;
+  justify-self: end;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: min(340px, 100%);
+  pointer-events: none !important;
+}
+
+.callout {
+  display: flex;
+  align-items: stretch;
+  pointer-events: auto;
+  background: rgba(40, 14, 12, 0.92);
+  border: 1px solid rgba(255, 106, 74, 0.55);
+  border-left: 4px solid var(--alert);
+  border-radius: 4px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+  animation: callout-in 0.24s ease-out;
+}
+
+@keyframes callout-in {
+  from {
+    opacity: 0;
+    transform: translateX(12px);
+  }
+}
+
+.callout-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 4px 8px 10px;
+  background: none;
+  border: 0;
+  color: #ffe1d9;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+  text-align: left;
+}
+
+.callout-body time {
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--alert);
+}
+
+.callout-x {
+  flex: none;
+  width: 30px;
+  background: none;
+  border: 0;
+  color: #ffb3a3;
+  font-size: 18px;
+  line-height: 1;
+}
+
+.callout-x:hover {
+  color: #fff;
 }
 
 .radar {
@@ -1037,10 +1270,22 @@ kbd {
   .panel-data {
     grid-template-columns: repeat(3, 1fr);
   }
-  .bottom {
+  .game > .bottom {
     grid-column: 1;
     grid-row: 5;
     height: 128px;
+  }
+  .comms-ticker [data-age="3"] {
+    display: none;
+  }
+  .comms-drawer {
+    height: min(440px, 70dvh);
+  }
+  /* The session card holds the bottom-left of the view here. */
+  .callouts {
+    grid-column: 1;
+    align-self: start;
+    margin-top: 44px;
   }
   .game:has(> .panel:not(.panel-empty)) > .bottom {
     display: none;
@@ -2250,15 +2495,36 @@ input[type="checkbox"] {
   .panel .gates {
     order: -1;
   }
-  .bottom {
+  .game > .bottom {
     gap: 6px;
   }
-  .comms {
-    padding: 4px 8px;
+  .comms-dock {
+    flex-direction: row;
+    align-items: flex-end;
+    gap: 6px;
+    padding: 2px 4px 4px 2px;
   }
-  .comms li {
+  .comms-ticker {
+    flex: 1;
+    min-width: 0;
+    order: -1;
+  }
+  .comms-more {
+    margin: 0;
+  }
+  .comms-more kbd {
+    display: none;
+  }
+  .comms-ticker [data-age="2"],
+  .comms-ticker [data-age="3"] {
+    display: none;
+  }
+  .cline {
     font-size: 11.5px;
-    padding: 1px 0;
+    padding-block: 1px;
+  }
+  .comms-drawer {
+    height: calc(100dvh - 60px);
   }
   .radar {
     width: 84px;
