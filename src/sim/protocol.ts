@@ -1,5 +1,6 @@
 import type { CommandResult, RandomEventKind } from "./engine";
 import type { GameSetup } from "./modes";
+import type { Words } from "@/i18n/text";
 import type { Command, SimSnapshot, WeatherKind } from "./types";
 
 /** Messages main thread → simulation worker. */
@@ -18,7 +19,7 @@ export type FromWorker =
   | { type: "snapshot"; session: number; snapshot: SimSnapshot }
   | { type: "commandResult"; session: number; command: Command; result: CommandResult }
   /** Something the player asked for that could not happen, in plain words. */
-  | { type: "notice"; session: number; message: string };
+  | { type: "notice"; session: number; message: Words };
 
 /** Snapshot cadence, ms. The renderer interpolates between snapshots. */
 export const SNAPSHOT_INTERVAL_MS = 50;

@@ -6,6 +6,7 @@
 import { Simulation } from "./engine";
 import { sessionOptions } from "./modes";
 import { SNAPSHOT_INTERVAL_MS, type FromWorker, type ToWorker } from "./protocol";
+import { tx } from "@/i18n/text";
 
 declare const self: DedicatedWorkerGlobalScope;
 
@@ -60,7 +61,7 @@ self.onmessage = (e: MessageEvent<ToWorker>) => {
       if (sim && !sim.ended) {
         if (msg.weather) sim.setWeather(msg.weather);
         if (msg.event && !sim.triggerEvent(msg.event)) {
-          post({ type: "notice", session, message: "지금은 일으킬 수 없습니다 — 해당하는 항공기나 조건이 없습니다." });
+          post({ type: "notice", session, message: tx("sim.injectUnavailable") });
         }
         tick();
       }

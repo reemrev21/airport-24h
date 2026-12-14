@@ -6,6 +6,7 @@ import type { RandomEventKind } from "@/sim/engine";
 import type { GameSetup } from "@/sim/modes";
 import type { FromWorker, ToWorker } from "@/sim/protocol";
 import type { Command, ModeId, SimEvent, SimSnapshot, WeatherKind } from "@/sim/types";
+import { tx, type Words } from "@/i18n/text";
 
 /** auto: the director cuts between shots on its own. */
 export type CameraMode = "airport" | "tower" | "follow" | "auto";
@@ -32,7 +33,7 @@ function attractSetup(): GameSetup {
 
 interface Toast {
   id: number;
-  message: string;
+  message: Words;
 }
 
 interface GameState {
@@ -149,7 +150,7 @@ export const useGame = create<GameState>((set, get) => ({
       } else if (msg.result.ok) {
         set({ ack: { seq: ++ackSeq, command: msg.command } });
       } else {
-        set({ toast: { id: ++toastSeq, message: msg.result.reason ?? "지시를 수행할 수 없습니다" } });
+        set({ toast: { id: ++toastSeq, message: msg.result.reason ?? tx("ui.toast.refused") } });
       }
     };
     post({ type: "init", session: ++session, setup: get().setup ?? attractSetup() });

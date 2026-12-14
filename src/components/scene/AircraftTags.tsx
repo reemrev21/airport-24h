@@ -2,6 +2,7 @@
 import { memo } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { MS_TO_KT, M_TO_FT } from "@/client/format";
+import { useT } from "@/client/lang";
 import { useGame } from "@/client/store";
 import { labelElements } from "./labels";
 
@@ -37,6 +38,7 @@ const Tag = memo(function Tag({ id }: { id: string }) {
         };
       }}
       className={`tag${selected ? " tag-selected" : ""}${info.attention ? " tag-attention" : ""}${info.crashed ? " tag-crashed" : ""}${info.emergency ? " tag-emergency" : ""}`}
+      tabIndex={-1}
       onClick={() => select(id)}
     >
       <span className="tag-cs">{info.callsign}</span>
@@ -52,8 +54,10 @@ const Tag = memo(function Tag({ id }: { id: string }) {
 /** Data tags over the 3D view, one per aircraft. */
 export function AircraftTags() {
   const ids = useGame(useShallow((s) => (s.snapshot?.aircraft ?? []).map((a) => a.id)));
+  const t = useT();
   return (
-    <div className="tags" aria-label="항공기 라벨">
+    // Pointer shortcuts only: the strip bay is the keyboard and screen-reader way in.
+    <div className="tags" aria-hidden="true" aria-label={t("ui.tags.label")}>
       {ids.map((id) => (
         <Tag key={id} id={id} />
       ))}

@@ -1,6 +1,8 @@
 "use client";
 import { useEffect, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
+import { useT } from "@/client/lang";
+import { useStackedLayout } from "@/client/stacked";
 import { useGame } from "@/client/store";
 import { COACH_STEPS, coachFocus, coachStep } from "@/client/tutorial";
 
@@ -10,6 +12,8 @@ import { COACH_STEPS, coachFocus, coachStep } from "@/client/tutorial";
  */
 export function TutorialCoach() {
   const [welcomed, setWelcomed] = useState(false);
+  const t = useT();
+  const stacked = useStackedLayout();
   const view = useGame(
     useShallow((s) => ({
       aircraft: s.snapshot?.aircraft ?? [],
@@ -28,17 +32,17 @@ export function TutorialCoach() {
   }, [target]);
 
   return (
-    <aside className="hud coach" aria-label="튜토리얼" aria-live="polite">
-      <ol className="coach-track" aria-label={`${total}단계 중 ${coach.number}단계`}>
+    <aside className="hud coach" aria-label={t("mode.title.tutorial")} aria-live="polite">
+      <ol className="coach-track" aria-label={t("tut.coach.track", { total, n: coach.number })}>
         {COACH_STEPS.map((s, i) => (
           <li key={s} className={i + 1 < coach.number || coach.step === "done" ? "past" : i + 1 === coach.number ? "now" : undefined} />
         ))}
       </ol>
-      <h2 className="coach-title">{coach.title}</h2>
-      <p className="coach-body">{coach.body}</p>
+      <h2 className="coach-title">{t.w(coach.title)}</h2>
+      <p className="coach-body">{t(coach.body.k, { ...coach.body.p, stacked: stacked ? 1 : 0 })}</p>
       {coach.todo?.kind === "ack" && (
         <button type="button" className="sign sign-go coach-ack" onClick={() => setWelcomed(true)} autoFocus>
-          시작하기
+          {t("tut.coach.start")}
         </button>
       )}
       {focus.length > 0 && <style>{focusCss(focus.join(", "))}</style>}

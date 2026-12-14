@@ -14,14 +14,8 @@ export type QualityChoice = "auto" | Quality;
 
 const KEY = "airport24h.graphics";
 const LEVELS: readonly Quality[] = ["low", "medium", "high"];
+/** Named on screen by `ui.quality.<choice>`. */
 const CHOICES: readonly QualityChoice[] = ["auto", "high", "medium", "low"];
-
-export const QUALITY_LABEL: Record<QualityChoice, string> = {
-  auto: "자동",
-  high: "높음",
-  medium: "보통",
-  low: "낮음",
-};
 
 /** One level up (`1`) or down (`-1`), stopping at the ends. */
 export function stepQuality(level: Quality, dir: 1 | -1): Quality {

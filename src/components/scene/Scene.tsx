@@ -14,6 +14,7 @@ import { LabelProjector, Traffic } from "./Traffic";
 export default function Scene() {
   return (
     <Canvas
+      aria-hidden="true"
       shadows="percentage"
       dpr={[1, 2]}
       camera={{ position: [-260, 420, 700], fov: 45, near: 2, far: 90000 }}

@@ -3,6 +3,7 @@ import dynamic from "next/dynamic";
 import { useEffect } from "react";
 import { useSoundSystem } from "@/client/audio/useSoundSystem";
 import { useGraphics } from "@/client/graphics";
+import { useLang, useT } from "@/client/lang";
 import { useGame } from "@/client/store";
 import { AircraftTags } from "./scene/AircraftTags";
 import { AircraftPanel } from "./ui/AircraftPanel";
@@ -19,17 +20,24 @@ import { TopBar } from "./ui/TopBar";
 
 const Scene = dynamic(() => import("./scene/Scene"), {
   ssr: false,
-  loading: () => <div className="scene-loading">공항을 불러오는 중…</div>,
+  loading: () => <SceneLoading />,
 });
+
+function SceneLoading() {
+  const t = useT();
+  return <div className="scene-loading">{t("ui.loading.airport")}</div>;
+}
 
 export function GameShell() {
   const connect = useGame((s) => s.connect);
   const ready = useGame((s) => s.snapshot !== null);
   const screen = useGame((s) => s.screen);
+  const t = useT();
   useSoundSystem();
 
   useEffect(() => connect(), [connect]);
   useEffect(() => useGraphics.getState().load(), []);
+  useEffect(() => useLang.getState().load(), []);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -57,7 +65,7 @@ export function GameShell() {
           <Scene />
         </div>
         <ModeMenu />
-        {!ready && <div className="scene-loading">관제 시스템을 연결하는 중…</div>}
+        {!ready && <div className="scene-loading">{t("ui.loading.connect")}</div>}
       </main>
     );
   }
@@ -80,7 +88,7 @@ export function GameShell() {
       <Toast />
       <PauseMenu />
       <ResultOverlay />
-      {!ready && <div className="scene-loading">관제 시스템을 연결하는 중…</div>}
+      {!ready && <div className="scene-loading">{t("ui.loading.connect")}</div>}
     </main>
   );
 }

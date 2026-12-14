@@ -6,6 +6,7 @@ import * as THREE from "three";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 import { framing, nextShot, type Shot, shouldCut, TOWER_CAB } from "@/client/director";
 import { interpolatedPose } from "@/client/interpolate";
+import { prefersReducedMotion } from "@/client/motion";
 import { useGame } from "@/client/store";
 import { AIRCRAFT_TYPES } from "@/sim/constants";
 
@@ -88,7 +89,7 @@ export function CameraRig() {
     const aircraft = snapshot.aircraft;
     let cut = false;
     if (!shot.current || shouldCut(shot.current, aircraft, now)) {
-      shot.current = nextShot(shot.current, aircraft, snapshot.runway, now, Math.random);
+      shot.current = nextShot(shot.current, aircraft, snapshot.runway, now, Math.random, prefersReducedMotion());
       setDirected({ kind: shot.current.kind, subject: shot.current.subject });
       cut = true;
     }

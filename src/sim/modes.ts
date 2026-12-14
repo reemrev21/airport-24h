@@ -9,6 +9,7 @@
  *   career    one shift a day; the grade pays for facilities (see career.ts)
  *   tutorial  one arrival and one departure, walked through step by step
  */
+import { type Text, tx, type Words } from "@/i18n/text";
 import type { ShiftPlan } from "./career";
 import { CLOCK_FACTOR } from "./constants";
 import type { RandomEventKind, SimulationOptions } from "./engine";
@@ -73,13 +74,9 @@ type Goal =
   | { kind: "onTime"; min: number }
   | { kind: "emergencies"; min: number };
 
+/** Words on screen: `mode.scenario.<id>.title`, `.brief` (one line on the card), `.detail` (what happens). */
 export interface ScenarioDef {
   id: ScenarioId;
-  title: string;
-  /** One line on the card. */
-  brief: string;
-  /** What happens and what to watch for. */
-  detail: string;
   startHour: number;
   weather: WeatherKind;
   density: number;
@@ -92,10 +89,6 @@ export interface ScenarioDef {
 export const SCENARIOS: readonly ScenarioDef[] = [
   {
     id: "snow",
-    title: "폭설 속 첫 비행",
-    brief: "새벽부터 눈이 그치지 않습니다.",
-    detail:
-      "눈이 쌓이면 활주로가 제설로 닫히고, 출발기는 모두 제빙을 거쳐야 합니다. 활주로가 열려 있는 동안 착륙과 이륙을 몰아서 처리하세요.",
     startHour: 5,
     weather: "SNOW",
     density: 1.3,
@@ -108,10 +101,6 @@ export const SCENARIOS: readonly ScenarioDef[] = [
   },
   {
     id: "mayday",
-    title: "메이데이",
-    brief: "오후 러시아워에 비상기 두 대가 들어옵니다.",
-    detail:
-      "연료 부족 항공기와 엔진 고장 항공기가 차례로 비상을 선언합니다. 제한 시간 안에 둘 다 내려야 합니다. 엔진 고장기는 활주로에 멈춰 소방대 점검을 받습니다.",
     startHour: 13,
     weather: "CLEAR",
     density: 1.2,
@@ -128,10 +117,6 @@ export const SCENARIOS: readonly ScenarioDef[] = [
   },
   {
     id: "fog",
-    title: "안개 속 퇴근길",
-    brief: "저녁 피크에 시정 500m 아래.",
-    detail:
-      "저시정 절차로 지상 이동이 느려지고, 결심고도에서 활주로가 안 보이면 복행합니다. 줄어든 처리 능력으로 출발 정시율을 지켜내세요.",
     startHour: 17,
     weather: "FOG",
     density: 1.2,
@@ -145,10 +130,6 @@ export const SCENARIOS: readonly ScenarioDef[] = [
   },
   {
     id: "wind",
-    title: "바람이 돌아선다",
-    brief: "오전 중 서풍 돌풍, 사용 활주로가 바뀝니다.",
-    detail:
-      "강풍으로 활주로 방향이 09에서 27로 바뀝니다. 전환하는 동안에는 활주로를 쓸 수 없고, 지상 흐름도 반대로 돕니다. 이어서 활주로 점검까지 겹칩니다.",
     startHour: 9,
     weather: "CLOUDY",
     density: 1.2,
@@ -164,14 +145,15 @@ export const SCENARIOS: readonly ScenarioDef[] = [
   },
 ];
 
-export const MODE_TITLE: Record<ModeId, string> = {
-  tutorial: "튜토리얼",
-  endless: "무한 관제",
-  scenario: "시나리오",
-  sandbox: "샌드박스",
-  observe: "관찰",
-  career: "커리어",
-};
+/** A mode's name (`mode.title.<mode>`). */
+export function modeTitle(mode: ModeId): Text {
+  return tx(`mode.title.${mode}`);
+}
+
+/** A scenario's name (`mode.scenario.<id>.title`). */
+export function scenarioTitle(id: ScenarioId): Text {
+  return tx(`mode.scenario.${id}.title`);
+}
 
 /** Incidents that end an endless run. */
 export const STRIKES = 3;
@@ -187,7 +169,7 @@ export function incidents(st: Stats): number {
 /** Judges a session from the running stats. */
 export interface SessionRules {
   mode: ModeId;
-  title: string;
+  title: Words;
   endsAt: number | null;
   strikesMax: number | null;
   evaluate(stats: Stats, time: number): { goals: SessionGoal[]; result: SessionResult | null };
@@ -341,14 +323,14 @@ export function tutorialSchedule(): ScheduledFlight[] {
 function tutorialRules(): SessionRules {
   return {
     mode: "tutorial",
-    title: MODE_TITLE.tutorial,
+    title: modeTitle("tutorial"),
     endsAt: null,
     strikesMax: null,
     evaluate(st) {
       if (st.collisions > 0) {
         return {
           goals: [],
-          result: { outcome: "lost", title: "튜토리얼 중단", reason: "충돌 사고가 났습니다. 처음부터 다시 해 보세요." },
+          result: { outcome: "lost", title: tx("mode.result.tutorialStopped"), reason: tx("mode.result.tutorialCrash") },
         };
       }
       if (st.arrivals >= 1 && st.departures >= 1) {
@@ -356,9 +338,8 @@ function tutorialRules(): SessionRules {
           goals: [],
           result: {
             outcome: "won",
-            title: "튜토리얼 완료",
-            reason:
-              "착륙 허가, 게이트 배정, 푸시백, 지상 유도, 이륙 허가까지 관제의 한 바퀴를 마쳤습니다. 이제 무한 관제나 커리어에서 실제 교통량을 맡아 보세요.",
+            title: tx("mode.result.tutorialDone"),
+            reason: tx("mode.result.tutorialDoneReason"),
           },
         };
       }
@@ -370,28 +351,28 @@ function tutorialRules(): SessionRules {
 function openRules(mode: ModeId): SessionRules {
   return {
     mode,
-    title: MODE_TITLE[mode],
+    title: modeTitle(mode),
     endsAt: null,
     strikesMax: null,
     evaluate: () => ({ goals: [], result: null }),
   };
 }
 
-function hm(simSeconds: number): string {
+function hm(simSeconds: number): Text {
   const m = Math.floor(simSeconds / GAME_MINUTE);
-  return `${Math.floor(m / 60)}시간 ${String(m % 60).padStart(2, "0")}분`;
+  return tx("mode.hm", { h: Math.floor(m / 60), m: String(m % 60).padStart(2, "0") });
 }
 
 function endlessRules(): SessionRules {
   return {
     mode: "endless",
-    title: MODE_TITLE.endless,
+    title: modeTitle("endless"),
     endsAt: null,
     strikesMax: STRIKES,
     evaluate(st, time) {
       const goals: SessionGoal[] = [
-        { label: "운영 시간", value: hm(time), target: "", state: "open" },
-        { label: "처리 편수", value: String(st.completedMovements), target: "", state: "open" },
+        { id: "time", label: tx("mode.goal.time"), value: hm(time), target: "", state: "open" },
+        { id: "movements", label: tx("mode.goal.movements"), value: String(st.completedMovements), target: "", state: "open" },
       ];
       const n = incidents(st);
       if (st.collisions > 0 || n >= STRIKES) {
@@ -399,11 +380,11 @@ function endlessRules(): SessionRules {
           goals,
           result: {
             outcome: "over",
-            title: "관제 종료",
+            title: tx("mode.result.endlessOver"),
             reason:
               st.collisions > 0
-                ? `충돌 사고로 공항이 폐쇄됐습니다. ${hm(time)} 동안 ${st.completedMovements}편을 처리했습니다.`
-                : `사고·위반 ${STRIKES}회로 관제석에서 물러납니다. ${hm(time)} 동안 ${st.completedMovements}편을 처리했습니다.`,
+                ? tx("mode.result.endlessCrash", { time: hm(time), n: st.completedMovements })
+                : tx("mode.result.endlessStrikes", { strikes: STRIKES, time: hm(time), n: st.completedMovements }),
           },
         };
       }
@@ -417,18 +398,20 @@ function goalStatus(g: Goal, st: Stats, finished: boolean): SessionGoal {
     case "movements": {
       const met = st.completedMovements >= g.min;
       return {
-        label: "처리 편수",
+        id: "movements",
+        label: tx("mode.goal.movements"),
         value: String(st.completedMovements),
-        target: `${g.min}편 이상`,
+        target: tx("mode.goal.atLeastFlights", { n: g.min }),
         state: met ? "met" : finished ? "failed" : "open",
       };
     }
     case "maxIncidents": {
       const n = incidents(st);
       return {
-        label: "사고·위반",
-        value: `${n}회`,
-        target: g.max === 0 ? "없이" : `${g.max}회 이하`,
+        id: "incidents",
+        label: tx("mode.goal.incidents"),
+        value: tx("mode.goal.times", { n }),
+        target: g.max === 0 ? tx("mode.goal.none") : tx("mode.goal.atMostTimes", { n: g.max }),
         state: n > g.max ? "failed" : finished ? "met" : "open",
       };
     }
@@ -437,17 +420,19 @@ function goalStatus(g: Goal, st: Stats, finished: boolean): SessionGoal {
       const rate = done > 0 ? st.onTimeMovements / done : null;
       const met = rate !== null && rate >= g.min;
       return {
-        label: "정시율",
+        id: "onTime",
+        label: tx("mode.goal.onTime"),
         value: rate === null ? "–" : `${Math.round(rate * 100)}%`,
-        target: `${Math.round(g.min * 100)}% 이상`,
+        target: tx("mode.goal.atLeastPct", { pct: Math.round(g.min * 100) }),
         state: met ? (finished ? "met" : "open") : finished ? "failed" : "open",
       };
     }
     case "emergencies":
       return {
-        label: "비상기 착륙",
-        value: `${st.emergencyLandings}대`,
-        target: `${g.min}대 제한 시간 내`,
+        id: "emergencies",
+        label: tx("mode.goal.emergencies"),
+        value: tx("mode.goal.aircraft", { n: st.emergencyLandings }),
+        target: tx("mode.goal.emergencyTarget", { n: g.min }),
         state: st.emergencyFailures > 0 ? "failed" : st.emergencyLandings >= g.min ? "met" : finished ? "failed" : "open",
       };
   }
@@ -457,28 +442,38 @@ function scenarioRules(sc: ScenarioDef): SessionRules {
   const endsAt = sc.duration * GAME_MINUTE;
   return {
     mode: "scenario",
-    title: sc.title,
+    title: scenarioTitle(sc.id),
     endsAt,
     strikesMax: null,
     evaluate(st, time) {
       const finished = time >= endsAt;
       const goals = sc.goals.map((g) => goalStatus(g, st, finished));
       if (st.collisions > 0) {
-        return { goals, result: { outcome: "lost", title: "시나리오 실패", reason: "충돌 사고가 났습니다." } };
+        return { goals, result: { outcome: "lost", title: tx("mode.result.scenarioFailed"), reason: tx("mode.result.collision") } };
       }
       const failed = goals.find((g) => g.state === "failed");
       if (failed && !finished) {
         return {
           goals,
-          result: { outcome: "lost", title: "시나리오 실패", reason: `${failed.label} ${failed.value} — 목표 ${failed.target}.` },
+          result: {
+            outcome: "lost",
+            title: tx("mode.result.scenarioFailed"),
+            reason: tx("mode.result.goalFailed", { label: failed.label, value: failed.value, target: failed.target }),
+          },
         };
       }
       if (!finished) return { goals, result: null };
       if (failed) {
-        const missed = goals.filter((g) => g.state === "failed").map((g) => `${g.label} ${g.value}(목표 ${g.target})`);
-        return { goals, result: { outcome: "lost", title: "시나리오 실패", reason: `시간 종료. ${missed.join(", ")}.` } };
+        const missed = goals
+          .filter((g) => g.state === "failed")
+          .map((g): Text => tx("mode.result.missedGoal", { label: g.label, value: g.value, target: g.target }))
+          .reduce((list, item) => tx("mode.list", { a: list, b: item }));
+        return { goals, result: { outcome: "lost", title: tx("mode.result.scenarioFailed"), reason: tx("mode.result.timeUp", { missed }) } };
       }
-      return { goals, result: { outcome: "won", title: "시나리오 성공", reason: `${sc.title} — 모든 목표를 달성했습니다.` } };
+      return {
+        goals,
+        result: { outcome: "won", title: tx("mode.result.scenarioWon"), reason: tx("mode.result.allGoals", { title: scenarioTitle(sc.id) }) },
+      };
     },
   };
 }
@@ -487,27 +482,37 @@ function careerRules(plan: ShiftPlan): SessionRules {
   const endsAt = plan.minutes * GAME_MINUTE;
   return {
     mode: "career",
-    title: `${plan.day}일차 근무`,
+    title: tx("mode.career.shiftTitle", { day: plan.day }),
     endsAt,
     strikesMax: null,
     evaluate(st, time) {
       const done = st.completedMovements;
       const n = incidents(st);
       const goals: SessionGoal[] = [
-        { label: "처리 편수", value: `${done}편`, target: "", state: "open" },
-        { label: "정시율", value: done > 0 ? `${Math.round((st.onTimeMovements / done) * 100)}%` : "–", target: "", state: "open" },
-        { label: "사고·위반", value: `${n}회`, target: "", state: n > 0 ? "failed" : "open" },
+        { id: "movements", label: tx("mode.goal.movements"), value: tx("mode.goal.flights", { n: done }), target: "", state: "open" },
+        {
+          id: "onTime",
+          label: tx("mode.goal.onTime"),
+          value: done > 0 ? `${Math.round((st.onTimeMovements / done) * 100)}%` : "–",
+          target: "",
+          state: "open",
+        },
+        { id: "incidents", label: tx("mode.goal.incidents"), value: tx("mode.goal.times", { n }), target: "", state: n > 0 ? "failed" : "open" },
       ];
       if (st.collisions > 0) {
         return {
           goals,
-          result: { outcome: "lost", title: "근무 중단", reason: "충돌 사고로 공항이 폐쇄됐습니다. 오늘 보수는 없습니다." },
+          result: { outcome: "lost", title: tx("mode.career.shiftStopped"), reason: tx("mode.career.shiftCrash") },
         };
       }
       if (time < endsAt) return { goals, result: null };
       return {
         goals,
-        result: { outcome: "over", title: "근무 종료", reason: `${plan.day}일차 근무를 마쳤습니다. ${done}편을 처리했습니다.` },
+        result: {
+          outcome: "over",
+          title: tx("mode.career.shiftOver"),
+          reason: tx("mode.career.shiftOverReason", { day: plan.day, n: done }),
+        },
       };
     },
   };

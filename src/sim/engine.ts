@@ -49,6 +49,7 @@ import {
   TAXI_SPEED,
   TAXI_TURN_SPEED,
 } from "./constants";
+import { type Text, tx, type Words } from "@/i18n/text";
 import { AutoController } from "./autopilot";
 import { evaluateSession } from "./evaluation";
 import { setClockStart, simClock } from "./clock";
@@ -93,7 +94,6 @@ import type {
 import {
   STRONG_WIND,
   TAILWIND_LIMIT,
-  WEATHER_LABEL,
   brakingFactor,
   finalRisk,
   headwind,
@@ -102,6 +102,7 @@ import {
   takeoffFactor,
   taxiFactor,
   weatherDuration,
+  weatherName,
   weatherNotice,
   windLabel,
 } from "./weather";
@@ -157,12 +158,12 @@ export interface Aircraft {
   birdStrike: "RUNWAY" | "GATE" | null;
 }
 
-const TURNAROUND_PLAN: ReadonlyArray<{ key: TurnaroundTask["key"]; label: string; from: number; to: number }> = [
-  { key: "DEBOARD", label: "승객 하차", from: 0, to: 0.25 },
-  { key: "BAGGAGE", label: "수하물", from: 0.05, to: 0.5 },
-  { key: "FUEL", label: "급유", from: 0.15, to: 0.55 },
-  { key: "CLEAN", label: "기내 청소", from: 0.28, to: 0.62 },
-  { key: "BOARD", label: "탑승", from: 0.62, to: 1 },
+const TURNAROUND_PLAN: ReadonlyArray<{ key: TurnaroundTask["key"]; from: number; to: number }> = [
+  { key: "DEBOARD", from: 0, to: 0.25 },
+  { key: "BAGGAGE", from: 0.05, to: 0.5 },
+  { key: "FUEL", from: 0.15, to: 0.55 },
+  { key: "CLEAN", from: 0.28, to: 0.62 },
+  { key: "BOARD", from: 0.62, to: 1 },
 ];
 
 const AIRBORNE: ReadonlySet<Phase> = new Set(["APPROACH", "HOLDING", "FINAL", "GO_AROUND", "CLIMB"]);
@@ -192,7 +193,7 @@ export interface SimulationOptions {
 
 const OPEN_SESSION: SessionRules = {
   mode: "sandbox",
-  title: "샌드박스",
+  title: tx("mode.title.sandbox"),
   endsAt: null,
   strikesMax: null,
   evaluate: () => ({ goals: [], result: null }),
@@ -231,7 +232,7 @@ const NEEDS_RUNWAY: ReadonlySet<CommandType> = new Set(["CLEAR_TO_LAND", "LINE_U
 
 export interface CommandResult {
   ok: boolean;
-  reason?: string;
+  reason?: Words;
 }
 
 export class Simulation {
@@ -315,7 +316,7 @@ export class Simulation {
     this.evaluated = this.rules.evaluate(this.stats, 0);
     if (options.autopilot) this.autopilot = new AutoController(this);
     this.spawnDue();
-    this.log("info", `공항 운영을 시작합니다. 사용 활주로 09, ${WEATHER_LABEL[this.weather.kind]}.`, []);
+    this.log("info", tx("sim.opening", { weather: weatherName(this.weather.kind) }), []);
   }
 
   get graph(): TaxiGraph {
@@ -388,7 +389,7 @@ export class Simulation {
   setAutopilot(on: boolean): void {
     if (on === this.autopilotOn) return;
     this.autopilot = on ? new AutoController(this) : null;
-    this.log("info", on ? "자동 관제를 시작합니다." : "자동 관제를 끝내고 관제권을 넘깁니다.", []);
+    this.log("info", tx(on ? "sim.autopilotOn" : "sim.autopilotOff"), []);
   }
 
   /** Gate exists in service (not broken). Occupancy is `gateOwnerOf`. */
@@ -446,53 +447,53 @@ export class Simulation {
 
   command(cmd: Command): CommandResult {
     const ac = this.aircraft.get(cmd.aircraftId);
-    if (!ac) return { ok: false, reason: "해당 항공기가 없습니다" };
+    if (!ac) return { ok: false, reason: tx("sim.cmd.noAircraft") };
     if (!this.availableCommands(ac).includes(cmd.type)) {
-      return { ok: false, reason: `${ac.callsign}: 현재 단계(${ac.phase})에서 불가능한 지시` };
+      return { ok: false, reason: tx("sim.cmd.notNow", { cs: ac.callsign, phase: ac.phase }) };
     }
     switch (cmd.type) {
       case "CLEAR_TO_LAND":
         ac.clearedToLand = true;
         if (ac.phase === "HOLDING") ac.phase = "APPROACH";
-        this.log("info", `${ac.callsign}, runway ${this.runway} cleared to land.`, [ac.id]);
+        this.log("info", tx("sim.atc.clearedToLand", { cs: ac.callsign, rwy: this.runway }), [ac.id]);
         return { ok: true };
       case "HOLD":
         this.enterHold(ac);
-        this.log("info", `${ac.callsign}, hold as published.`, [ac.id]);
+        this.log("info", tx("sim.atc.hold", { cs: ac.callsign }), [ac.id]);
         return { ok: true };
       case "GO_AROUND":
-        this.goAround(ac, "관제 지시");
+        this.goAround(ac, tx("sim.reason.atc"));
         return { ok: true };
       case "ASSIGN_GATE":
         return this.assignGate(ac, cmd.gate);
       case "HOLD_POSITION":
         ac.holdPosition = true;
-        this.log("info", `${ac.callsign}, hold position.`, [ac.id]);
+        this.log("info", tx("sim.atc.holdPosition", { cs: ac.callsign }), [ac.id]);
         return { ok: true };
       case "RESUME_TAXI":
         ac.holdPosition = false;
-        this.log("info", `${ac.callsign}, continue taxi.`, [ac.id]);
+        this.log("info", tx("sim.atc.continueTaxi", { cs: ac.callsign }), [ac.id]);
         return { ok: true };
       case "PUSHBACK": {
         ac.phase = "PUSHBACK";
         ac.flight.offBlock = this.time;
         const delay = this.recordMovement(ac.flight.std, this.time);
-        this.log("info", `${ac.callsign}, pushback approved.${delay}`, [ac.id]);
+        this.log("info", tx("sim.atc.pushback", { cs: ac.callsign, delay }), [ac.id]);
         return { ok: true };
       }
       case "TAXI_TO_RUNWAY": {
         const from = this.layout.gates[ac.gate ?? "G1"].laneNode;
         const path = this.graph.findPath(from, this.rw.holdShort);
-        if (!path) return { ok: false, reason: "경로 없음" };
+        if (!path) return { ok: false, reason: tx("sim.cmd.noRoute") };
         ac.route = path.slice(1);
         ac.phase = "TAXI_OUT";
-        this.log("info", `${ac.callsign}, taxi to holding point runway ${this.runway}.`, [ac.id]);
+        this.log("info", tx("sim.atc.taxi", { cs: ac.callsign, rwy: this.runway }), [ac.id]);
         return { ok: true };
       }
       case "LINE_UP_AND_WAIT":
         ac.route = this.graph.findPath(this.rw.holdShort, this.rw.lineUp)!.slice(1);
         ac.phase = "LINE_UP";
-        this.log("info", `${ac.callsign}, runway ${this.runway} line up and wait.`, [ac.id]);
+        this.log("info", tx("sim.atc.lineUp", { cs: ac.callsign, rwy: this.runway }), [ac.id]);
         return { ok: true };
       case "CLEARED_FOR_TAKEOFF":
         ac.clearedTakeoff = true;
@@ -500,7 +501,7 @@ export class Simulation {
           ac.route = this.graph.findPath(this.rw.holdShort, this.rw.lineUp)!.slice(1);
           ac.phase = "LINE_UP";
         }
-        this.log("info", `${ac.callsign}, runway ${this.runway} cleared for takeoff.`, [ac.id]);
+        this.log("info", tx("sim.atc.takeoff", { cs: ac.callsign, rwy: this.runway }), [ac.id]);
         return { ok: true };
     }
   }
@@ -684,7 +685,7 @@ export class Simulation {
       ac.alt = 1500;
       ac.speed = perf.vApproach + 15;
       ac.heading = Math.atan2(-ac.y, ifX - ac.x);
-      this.log("info", `${ac.callsign} (${perf.code}, ${f.origin}발) 접근 관제 구역 진입.`, [ac.id]);
+      this.log("info", tx("sim.entered", { cs: ac.callsign, type: perf.code, origin: f.origin }), [ac.id]);
     }
     this.aircraft.set(ac.id, ac);
     return ac;
@@ -722,7 +723,7 @@ export class Simulation {
       case "TAXI_OUT":
         if (this.followRoute(ac, dt)) {
           ac.phase = "HOLD_SHORT";
-          this.log("info", `${ac.callsign}, 활주로 ${this.runway} 정지선 대기 중.`, [ac.id]);
+          this.log("info", tx("sim.holdingShort", { cs: ac.callsign, rwy: this.runway }), [ac.id]);
         }
         return;
       case "LINE_UP":
@@ -773,12 +774,12 @@ export class Simulation {
       return;
     }
     if (ac.clearedToLand && !downwind && u > RUNWAY.thresholdX - 2500) {
-      this.goAround(ac, "불안정 접근");
+      this.goAround(ac, tx("sim.reason.unstable"));
       return;
     }
     if (!ac.clearedToLand && u >= APPROACH.ifX - 800 && Math.abs(ac.y) < 3000) {
       this.enterHold(ac);
-      this.log("warn", `${ac.callsign} 착륙 허가 없음 — 체공 대기 진입.`, [ac.id]);
+      this.log("warn", tx("sim.holdNoClearance", { cs: ac.callsign }), [ac.id]);
     }
   }
 
@@ -829,7 +830,7 @@ export class Simulation {
     const others = this.runwayOccupants().filter((o) => o !== ac);
     if (!ac.shortFinalWarned && d < SHORT_FINAL && others.length > 0) {
       ac.shortFinalWarned = true;
-      this.log("alert", `${ac.callsign} 단거리 최종접근 — 활주로 점유 중! 복행 검토 필요.`, [
+      this.log("alert", tx("sim.shortFinalOccupied", { cs: ac.callsign }), [
         ac.id,
         ...others.map((o) => o.id),
       ]);
@@ -860,19 +861,19 @@ export class Simulation {
     ac.flight.ata = this.time;
     this.stats.arrivals++;
     if (runwayOthers.length > 0) {
-      this.incident("RUNWAY_INCURSION", `${ac.callsign} 활주로 점유 중 착륙 — 활주로 침범!`, [
+      this.incident("RUNWAY_INCURSION", tx("sim.incursionLanding", { cs: ac.callsign }), [
         ac,
         ...runwayOthers,
       ]);
     }
     const delay = this.recordMovement(ac.flight.sta, this.time);
-    this.log("info", `${ac.callsign} 착륙.${delay}`, [ac.id]);
+    this.log("info", tx("sim.landed", { cs: ac.callsign, delay }), [ac.id]);
     ac.exitNode = null;
     if (ac.emergency) {
       if (!ac.emergency.overdue) {
         this.stats.score += SCORE.emergencyLanded;
         this.stats.emergencyLandings++;
-        this.log("info", `${ac.callsign} 비상 착륙 완료 — 신속 처리 (+${SCORE.emergencyLanded}).`, [ac.id]);
+        this.log("info", tx("sim.emergencyLanded", { cs: ac.callsign, pts: SCORE.emergencyLanded }), [ac.id]);
       }
       // An engine failure stops on the runway for the fire crews (updateLanding).
       if (ac.emergency.kind === "ENGINE") return;
@@ -911,14 +912,14 @@ export class Simulation {
         e.inspectUntil = this.time + ARFF_INSPECTION;
         this.log(
           "warn",
-          `${ac.callsign} 활주로 정지 — 소방대 기체 점검 중. ${simClock(e.inspectUntil)}까지 활주로를 점유합니다.`,
+          tx("sim.arffInspecting", { cs: ac.callsign, until: simClock(e.inspectUntil) }),
           [ac.id],
         );
       }
       if (e && e.inspectUntil !== null && this.time < e.inspectUntil) return;
       if (e) {
         ac.emergency = null;
-        this.log("info", `${ac.callsign} 소방 점검 완료 — 이상 없음, 자력으로 활주로 이탈.`, [ac.id]);
+        this.log("info", tx("sim.arffDone", { cs: ac.callsign }), [ac.id]);
       }
       this.chooseExit(ac);
       return;
@@ -939,7 +940,7 @@ export class Simulation {
       ac.exitNode = null;
       if (ac.birdStrike === "RUNWAY") {
         ac.birdStrike = "GATE";
-        this.closeRunway("BIRD_STRIKE", "조류 충돌 잔해 수거", this.time + this.eventRng.range(60, 90));
+        this.closeRunway("BIRD_STRIKE", tx("sim.reason.birdDebris"), this.time + this.eventRng.range(60, 90));
       }
     }
   }
@@ -954,7 +955,7 @@ export class Simulation {
       ac.deiceTime = 0;
       ac.callsign = ac.flight.departureCallsign;
       ac.speed = 0;
-      this.log("info", `${ac.flight.arrivalCallsign} ${ac.gate} 주기 완료 → 지상 조업 시작 (${ac.callsign}).`, [ac.id]);
+      this.log("info", tx("sim.onStand", { arr: ac.flight.arrivalCallsign, gate: ac.gate ?? "", cs: ac.callsign }), [ac.id]);
       if (ac.birdStrike === "GATE") {
         ac.birdStrike = null;
         ac.maintenanceDone = true;
@@ -962,14 +963,14 @@ export class Simulation {
         ac.turnaroundTotal += extra;
         this.log(
           "warn",
-          `${ac.callsign} 조류 충돌 기체 점검 — 지상 조업 +${Math.round((extra * CLOCK_FACTOR) / 60)}분.`,
+          tx("sim.birdCheck", { cs: ac.callsign, min: Math.round((extra * CLOCK_FACTOR) / 60) }),
           [ac.id],
         );
       }
     } else {
       ac.phase = "AWAITING_GATE";
       ac.speed = 0;
-      this.log("warn", `${ac.callsign} 게이트 미배정 — 유도로 대기 중.`, [ac.id]);
+      this.log("warn", tx("sim.noGate", { cs: ac.callsign }), [ac.id]);
     }
   }
 
@@ -983,13 +984,13 @@ export class Simulation {
       ac.turnaroundTotal += deice;
       this.log(
         "info",
-        `${ac.callsign} 강설 — 출발 전 제빙 작업 추가 (+${Math.round((deice * CLOCK_FACTOR) / 60)}분).`,
+        tx("sim.deice", { cs: ac.callsign, min: Math.round((deice * CLOCK_FACTOR) / 60) }),
         [ac.id],
       );
     }
     if (ac.turnaroundElapsed >= ac.turnaroundTotal) {
       ac.phase = "READY";
-      this.log("info", `${ac.callsign} 지상 조업 완료 — 푸시백 요청.`, [ac.id]);
+      this.log("info", tx("sim.ready", { cs: ac.callsign }), [ac.id]);
     }
   }
 
@@ -1013,7 +1014,7 @@ export class Simulation {
       ac.heading = facing;
       ac.phase = "AWAITING_TAXI";
       this.releaseGate(ac);
-      this.log("info", `${ac.callsign} 푸시백 완료 — 지상 이동 허가 대기.`, [ac.id]);
+      this.log("info", tx("sim.pushedBack", { cs: ac.callsign }), [ac.id]);
     }
   }
 
@@ -1029,7 +1030,7 @@ export class Simulation {
       ac.phase = "TAKEOFF_ROLL";
       const others = this.runwayOccupants().filter((o) => o !== ac);
       if (others.length > 0) {
-        this.incident("RUNWAY_INCURSION", `${ac.callsign} 활주로 점유 중 이륙 개시 — 활주로 침범!`, [ac, ...others]);
+        this.incident("RUNWAY_INCURSION", tx("sim.incursionTakeoff", { cs: ac.callsign }), [ac, ...others]);
       }
     }
   }
@@ -1045,7 +1046,7 @@ export class Simulation {
       ac.departureFix.x = this.rw.dir * (RUNWAY.endX + 12000);
       ac.flight.atd = this.time;
       this.stats.departures++;
-      this.log("info", `${ac.callsign} 이륙 → ${ac.flight.destination}.`, [ac.id]);
+      this.log("info", tx("sim.tookOff", { cs: ac.callsign, dest: ac.flight.destination }), [ac.id]);
     }
   }
 
@@ -1058,18 +1059,18 @@ export class Simulation {
     advance(ac, dt);
     if (Math.hypot(ac.x, ac.y) > DEPARTURE_HANDOFF_RADIUS) {
       ac.phase = "DEPARTED";
-      this.log("info", `${ac.callsign} 출발 관제로 이양.`, [ac.id]);
+      this.log("info", tx("sim.handoff", { cs: ac.callsign }), [ac.id]);
     }
   }
 
-  private goAround(ac: Aircraft, reason: string): void {
+  private goAround(ac: Aircraft, reason: Text): void {
     ac.phase = "GO_AROUND";
     ac.clearedToLand = false;
     ac.final = null;
     ac.shortFinalWarned = false;
     ac.finalRiskChecked = false;
     ac.waypoints = APPROACH.missed.map((w) => ({ x: this.wx(w.x), y: w.y, alt: w.alt }));
-    this.log("warn", `${ac.callsign} 복행 (${reason}).`, [ac.id]);
+    this.log("warn", tx("sim.goAround", { cs: ac.callsign, reason }), [ac.id]);
   }
 
   private updateGoAround(ac: Aircraft, dt: number): void {
@@ -1123,7 +1124,7 @@ export class Simulation {
     const r = this.evaluated.result;
     if (r) {
       this.paused = true;
-      this.log(r.outcome === "won" ? "info" : "alert", `${r.title} — ${r.reason}`, []);
+      this.log(r.outcome === "won" ? "info" : "alert", tx("sim.sessionEnd", { title: r.title, reason: r.reason }), []);
     }
   }
 
@@ -1137,26 +1138,19 @@ export class Simulation {
     if (closure && this.time >= closure.until) {
       this.runwayClosure = null;
       if (closure.kind === "SNOW_REMOVAL") this.runwaySnow = 0;
-      const done =
-        closure.kind === "SNOW_REMOVAL"
-          ? "제설 완료"
-          : closure.kind === "BIRD_STRIKE"
-            ? "잔해 수거 완료"
-            : "점검 완료";
-      this.log("info", `활주로 ${this.runway} ${done} — 운영 재개.`, []);
+      this.log("info", tx("sim.runwayReopened", { rwy: this.runway, done: tx(`sim.closure.done.${closure.kind}`) }), []);
     }
     for (const [gate, until] of this.gateOutOfService) {
       if (this.time >= until) {
         this.gateOutOfService.delete(gate);
-        this.log("info", `${gate} 탑승교 복구 — 다시 배정할 수 있습니다.`, []);
+        this.log("info", tx("sim.gateRestored", { gate }), []);
       }
     }
     for (const ac of this.aircraft.values()) {
       const e = ac.emergency;
       if (e && !e.overdue && !ac.onGround && this.time >= e.deadline) {
         e.overdue = true;
-        const what = e.kind === "FUEL" ? "연료 비상 — 제한 시간 내 착륙 실패! 연료 고갈 위험." : "엔진 고장 — 제한 시간 내 착륙 실패!";
-        this.incident("EMERGENCY_DELAY", `${ac.callsign} ${what}`, [ac]);
+        this.incident("EMERGENCY_DELAY", tx(`sim.emergencyOverdue.${e.kind}`, { cs: ac.callsign }), [ac]);
       }
     }
 
@@ -1184,20 +1178,23 @@ export class Simulation {
       // A bigger plough fleet clears the runway in half the time.
       const duration = this.eventRng.range(50, 80) * (this.facilities.has("SNOW_FLEET") ? 0.5 : 1);
       this.snowClearRate = this.runwaySnow / duration;
-      this.closeRunway("SNOW_REMOVAL", "활주로 적설", this.time + duration);
+      this.closeRunway("SNOW_REMOVAL", tx("sim.reason.snowOnRunway"), this.time + duration);
     }
   }
 
   /** Closes the runway in use and sends approaching traffic around. */
-  private closeRunway(kind: RunwayClosure["kind"], reason: string, until: number): void {
+  private closeRunway(kind: RunwayClosure["kind"], reason: Text, until: number): void {
     this.runwayClosure = { kind, reason, until };
-    const work = kind === "SNOW_REMOVAL" ? "제설" : kind === "BIRD_STRIKE" ? "잔해 수거" : "점검";
-    this.log("alert", `${reason} — 활주로 ${this.runway} ${work}, ${simClock(until)}까지 폐쇄.`, []);
+    this.log(
+      "alert",
+      tx("sim.runwayClosed", { reason, rwy: this.runway, work: tx(`sim.closure.work.${kind}`), until: simClock(until) }),
+      [],
+    );
     for (const ac of this.list()) {
-      if (ac.phase === "FINAL") this.goAround(ac, "활주로 폐쇄");
+      if (ac.phase === "FINAL") this.goAround(ac, tx("sim.reason.runwayClosed"));
       else if (ac.clearedToLand) {
         ac.clearedToLand = false;
-        this.log("warn", `${ac.callsign}, 착륙 허가 취소 — 활주로 폐쇄.`, [ac.id]);
+        this.log("warn", tx("sim.landingCancelledClosed", { cs: ac.callsign }), [ac.id]);
       }
     }
   }
@@ -1218,7 +1215,7 @@ export class Simulation {
     if (want === this.runway) {
       if (this.runwayChange) {
         this.runwayChange = null;
-        this.log("info", `바람이 잦아들었습니다 — 활주로 ${this.runway} 계속 사용.`, []);
+        this.log("info", tx("sim.windEased", { rwy: this.runway }), []);
       }
       return;
     }
@@ -1226,13 +1223,13 @@ export class Simulation {
       this.runwayChange = { to: want, since: this.time };
       this.log(
         "alert",
-        `바람 ${windLabel(this.weather)} — 배풍 한계 초과. 활주로 ${want}(으)로 방향 전환을 준비합니다. 착륙·이륙 허가 보류.`,
+        tx("sim.runwayChangeAnnounced", { wind: windLabel(this.weather), rwy: want }),
         [],
       );
       for (const ac of this.list()) {
         if (ac.clearedToLand && ac.phase === "APPROACH") {
           ac.clearedToLand = false;
-          this.log("warn", `${ac.callsign}, 착륙 허가 취소 — 사용 활주로 변경.`, [ac.id]);
+          this.log("warn", tx("sim.landingCancelledChange", { cs: ac.callsign }), [ac.id]);
         }
       }
       return;
@@ -1257,7 +1254,7 @@ export class Simulation {
       ac.route = route;
       ac.phase = "TAXI_OUT";
     }
-    this.log("alert", `사용 활주로 ${want}(으)로 변경 완료 — 접근·출발 방향이 바뀌었습니다.`, []);
+    this.log("alert", tx("sim.runwayChanged", { rwy: want }), []);
   }
 
   /** Cheapest way to `goal` in `graph` from somewhere near the aircraft. */
@@ -1373,10 +1370,9 @@ export class Simulation {
           overdue: false,
           inspectUntil: null,
         };
-        const what = fuel ? "연료 비상 선언" : "엔진 1기 고장 선언 — 소방대 출동 대기";
         this.log(
           "alert",
-          `MAYDAY — ${ac.callsign} ${what}. ${simClock(ac.emergency.deadline)}까지 착륙시켜야 합니다.`,
+          tx(fuel ? "sim.mayday.FUEL" : "sim.mayday.ENGINE", { cs: ac.callsign, until: simClock(ac.emergency.deadline) }),
           [ac.id],
         );
         return true;
@@ -1387,7 +1383,7 @@ export class Simulation {
         const gate = this.eventRng.pick(pool);
         const until = this.time + this.eventRng.range(150, 260);
         this.gateOutOfService.set(gate, until);
-        this.log("warn", `${gate} 탑승교 고장 — ${simClock(until)}까지 사용할 수 없습니다.`, []);
+        this.log("warn", tx("sim.gateFailure", { gate, until: simClock(until) }), []);
         return true;
       }
       case "MAINTENANCE": {
@@ -1401,14 +1397,14 @@ export class Simulation {
         ac.flight.std += extra;
         this.log(
           "warn",
-          `${ac.callsign} 기체 결함 정비 — 출발 예정 ${simClock(before)} → ${simClock(ac.flight.std)}.`,
+          tx("sim.maintenance", { cs: ac.callsign, from: simClock(before), to: simClock(ac.flight.std) }),
           [ac.id],
         );
         return true;
       }
       case "RUNWAY_INSPECTION": {
         if (!this.runwayInspectionPossible()) return false;
-        const reason = this.eventRng.next() < 0.5 ? "활주로 주변 조류 떼 출현" : "활주로 이물질(FOD) 신고";
+        const reason = tx(this.eventRng.next() < 0.5 ? "sim.reason.birds" : "sim.reason.fod");
         this.closeRunway("INSPECTION", reason, this.time + this.eventRng.range(60, 100));
         return true;
       }
@@ -1419,7 +1415,7 @@ export class Simulation {
         ac.birdStrike = "RUNWAY";
         this.log(
           "alert",
-          `${ac.callsign} 조류 충돌 보고 — 착륙 후 활주로 잔해 수거, 게이트에서 기체 점검이 필요합니다.`,
+          tx("sim.birdStrike", { cs: ac.callsign }),
           [ac.id],
         );
         return true;
@@ -1432,7 +1428,7 @@ export class Simulation {
           windSpeed: Math.round(this.eventRng.range(STRONG_WIND, 34)),
         };
         if (this.weatherChanges) this.nextWeatherAt = Math.max(this.nextWeatherAt, this.time + 240);
-        this.log("warn", `강풍 주의보 — 서풍 ${windLabel(this.weather)}, 돌풍 동반.`, []);
+        this.log("warn", tx("sim.strongWind", { wind: windLabel(this.weather) }), []);
         return true;
       }
       case "ORIGIN_DELAY": {
@@ -1447,7 +1443,7 @@ export class Simulation {
         this.resortSchedule();
         this.log(
           "info",
-          `${f.arrivalCallsign} 출발지(${f.origin}) 지연 — 도착 예정 ${simClock(before)} → ${simClock(f.sta)}.`,
+          tx("sim.originDelay", { cs: f.arrivalCallsign, origin: f.origin, from: simClock(before), to: simClock(f.sta) }),
           [],
         );
         return true;
@@ -1464,7 +1460,7 @@ export class Simulation {
           names.push(f.arrivalCallsign);
         }
         this.resortSchedule();
-        this.log("warn", `인근 공항 기상 악화 — 회항기 ${count}편 추가 접수 (${names.join(", ")}).`, []);
+        this.log("warn", tx("sim.diversions", { n: count, names: names.join(", ") }), []);
         return true;
       }
     }
@@ -1577,28 +1573,28 @@ export class Simulation {
 
   private assignGate(ac: Aircraft, gate: GateId): CommandResult {
     const stand = this.layout.gates[gate];
-    if (!stand) return { ok: false, reason: `${gate} 게이트 없음` };
+    if (!stand) return { ok: false, reason: tx("sim.gate.unknown", { gate }) };
     if (ac.perf.code === "A380" && !stand.heavy) {
-      return { ok: false, reason: `A380은 대형기 전용 게이트에만 주기 가능 (${gate} 불가)` };
+      return { ok: false, reason: tx("sim.gate.heavyOnly", { gate }) };
     }
     const until = this.gateOutOfService.get(gate);
-    if (until !== undefined) return { ok: false, reason: `${gate} 탑승교 고장 — ${simClock(until)}까지 사용 불가` };
+    if (until !== undefined) return { ok: false, reason: tx("sim.gate.outOfService", { gate, until: simClock(until) }) };
     const owner = this.gateOwner.get(gate);
     if (owner && owner !== ac.id) {
-      return { ok: false, reason: `${gate} 사용 중 (${this.aircraft.get(owner)?.callsign ?? owner})` };
+      return { ok: false, reason: tx("sim.gate.inUse", { gate, cs: this.aircraft.get(owner)?.callsign ?? owner }) };
     }
     if (ac.phase === "TAXI_IN" || ac.phase === "AWAITING_GATE") {
       const from = ac.phase === "AWAITING_GATE" ? this.waitNode : ac.route[0];
-      if (!from) return { ok: false, reason: "경로 계산 불가" };
+      if (!from) return { ok: false, reason: tx("sim.gate.noRouteCalc") };
       const path = this.graph.findPath(from, stand.node);
-      if (!path) return { ok: false, reason: `${gate}까지 경로 없음 (이미 지나침)` };
+      if (!path) return { ok: false, reason: tx("sim.gate.passed", { gate }) };
       ac.route = ac.phase === "AWAITING_GATE" ? path.slice(1) : path;
       ac.phase = "TAXI_IN";
     }
     this.releaseGate(ac);
     ac.gate = gate;
     this.gateOwner.set(gate, ac.id);
-    this.log("info", `${ac.callsign}, ${gate} 배정.`, [ac.id]);
+    this.log("info", tx("sim.gateAssigned", { cs: ac.callsign, gate }), [ac.id]);
     return { ok: true };
   }
 
@@ -1628,7 +1624,7 @@ export class Simulation {
         if (airborne && h < AIR_SEP_HORIZONTAL && v < AIR_SEP_VERTICAL) {
           if (!this.separationPairs.has(key)) {
             this.separationPairs.add(key);
-            this.incident("SEPARATION_LOSS", `${a.callsign} / ${b.callsign} 분리 간격 위반!`, [a, b]);
+            this.incident("SEPARATION_LOSS", tx("sim.separationLoss", { a: a.callsign, b: b.callsign }), [a, b]);
           }
         } else if (h > AIR_SEP_HORIZONTAL * 1.5 || v > AIR_SEP_VERTICAL * 1.5) {
           this.separationPairs.delete(key);
@@ -1645,10 +1641,10 @@ export class Simulation {
       ac.route = [];
       this.releaseGate(ac);
     }
-    this.incident("COLLISION", `${a.callsign}와(과) ${b.callsign} 충돌!`, [a, b]);
+    this.incident("COLLISION", tx("sim.collision", { a: a.callsign, b: b.callsign }), [a, b]);
   }
 
-  private incident(kind: IncidentKind, message: string, involved: Aircraft[]): void {
+  private incident(kind: IncidentKind, message: Text, involved: Aircraft[]): void {
     if (kind === "EMERGENCY_DELAY") {
       this.stats.emergencyFailures++;
       this.stats.score -= SCORE.emergencyDelay;
@@ -1666,7 +1662,7 @@ export class Simulation {
   }
 
   /** Scores a completed movement; returns a short delay note for the log. */
-  private recordMovement(scheduled: number | null, actual: number): string {
+  private recordMovement(scheduled: number | null, actual: number): Words {
     this.stats.completedMovements++;
     this.stats.score += SCORE.movement;
     if (scheduled === null) {
@@ -1679,14 +1675,14 @@ export class Simulation {
     if (delay <= ON_TIME_TOLERANCE) {
       this.stats.onTimeMovements++;
       this.stats.score += SCORE.onTimeBonus;
-      return delayMin > 0 ? ` (+${delayMin}분, 정시)` : " (정시)";
+      return delayMin > 0 ? tx("sim.note.onTimeLate", { min: delayMin }) : tx("sim.note.onTime");
     }
     const lateMin = ((delay - ON_TIME_TOLERANCE) * CLOCK_FACTOR) / 60;
     this.stats.score -= Math.round(lateMin * SCORE.delayPerMinute);
-    return ` (지연 +${delayMin}분)`;
+    return tx("sim.note.late", { min: delayMin });
   }
 
-  private log(level: EventLevel, message: string, aircraftIds: string[]): void {
+  private log(level: EventLevel, message: Text, aircraftIds: string[]): void {
     this.events.push({ id: ++this.eventSeq, time: this.time, level, message, aircraftIds });
     if (this.events.length > MAX_EVENTS) this.events.splice(0, this.events.length - MAX_EVENTS);
   }
@@ -1709,13 +1705,11 @@ export class Simulation {
       const f = ac.turnaroundElapsed / base;
       turnaround = TURNAROUND_PLAN.map((t) => ({
         key: t.key,
-        label: t.label,
         progress: clamp((f - t.from) / (t.to - t.from), 0, 1),
       }));
       if (ac.deiceTime > 0) {
         turnaround.push({
           key: "DEICE",
-          label: "제빙",
           progress: clamp((ac.turnaroundElapsed - base) / ac.deiceTime, 0, 1),
         });
       }

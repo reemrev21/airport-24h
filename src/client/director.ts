@@ -10,6 +10,10 @@
  *
  * Pure: the camera rig feeds it the snapshot and real time, and reads back
  * where to put the camera.
+ *
+ * Calm mode (the player prefers reduced motion) keeps the camera still: only
+ * the fixed spotter and tower positions, which turn to follow but never travel,
+ * and a still overview when neither suits.
  */
 import { RUNWAY, RUNWAYS } from "@/sim/airport";
 import type { AircraftSnapshot, Phase, RunwayId } from "@/sim/types";
@@ -29,7 +33,12 @@ export interface Shot {
   seed: number;
   /** Fixed camera position for spotter shots, world [x, up, z]. */
   anchor: [number, number, number] | null;
+  /** Calm mode: the overview stays put instead of drifting. */
+  still?: boolean;
 }
+
+/** Shots whose camera stays in one place. */
+const STILL_SHOTS: ReadonlySet<ShotKind> = new Set(["spotter", "tower"]);
 
 /** Shortest a shot is held before something better may cut in, seconds. */
 export const MIN_HOLD = 6;
@@ -156,6 +165,7 @@ export function nextShot(
   runway: RunwayId,
   now: number,
   random: () => number,
+  calm = false,
 ): Shot {
   const ranked = aircraft
     .map((a) => ({ a, s: interest(a) - (prev && a.id === prev.subject ? 2.5 : 0) }))
@@ -164,12 +174,24 @@ export function nextShot(
   const length = LENGTH[0] + random() * (LENGTH[1] - LENGTH[0]);
   const seed = random();
 
-  const pick = ranked[0];
-  if (!pick) {
-    return { kind: "overview", subject: null, start: now, until: now + length * 1.4, score: 0, seed, anchor: null };
-  }
+  const overview = (): Shot => ({
+    kind: "overview",
+    subject: null,
+    start: now,
+    until: now + length * 1.4,
+    score: 0,
+    seed,
+    anchor: null,
+    ...(calm ? { still: true } : {}),
+  });
+  // Calm: the most interesting aircraft that a still camera can show.
+  const pick = calm ? ranked.find((c) => shotsFor(c.a, runway).some((k) => STILL_SHOTS.has(k))) : ranked[0];
+  if (!pick) return overview();
   const { a } = pick;
-  const options = shotsFor(a, runway).filter((k) => !(prev && k === prev.kind && prev.subject === a.id));
+  const options = shotsFor(a, runway).filter(
+    (k) => !(prev && k === prev.kind && prev.subject === a.id) && (!calm || STILL_SHOTS.has(k)),
+  );
+  if (calm && options.length === 0) return overview();
   // Mostly the best shot for the moment, sometimes the second, for variety.
   let kind = options[0] ?? "chase";
   if (options.length > 1 && (kind === prev?.kind || random() < 0.3)) kind = options[1]!;
@@ -224,7 +246,7 @@ function fovFor(half: number, d: number, min: number, max: number): number {
 export function framing(shot: Shot, pose: SubjectPose | null, now: number): Framing {
   const t = now - shot.start;
   if (shot.kind === "overview" || !pose) {
-    const angle = shot.seed * Math.PI * 2 + t * 0.012;
+    const angle = shot.seed * Math.PI * 2 + (shot.still ? 0 : t * 0.012);
     const [cx, cz] = FIELD_CENTRE;
     return {
       position: [cx + Math.cos(angle) * 1500, 420, cz + Math.sin(angle) * 1500],

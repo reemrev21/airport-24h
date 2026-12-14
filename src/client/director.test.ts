@@ -110,4 +110,21 @@ describe("camera director", () => {
     expect(chase.position[0]).toBeLessThan(100);
     expect(chase.look[0]).toBeGreaterThan(100);
   });
+
+  it("calm mode only uses cameras that stay put", () => {
+    const taxi = ac({ id: "T", phase: "TAXI_OUT" });
+    const turn = ac({ id: "G", phase: "TURNAROUND" });
+    const landing = ac({ id: "L", phase: "LANDING", x: RUNWAY.touchdownX - 300, y: 0 });
+    for (let i = 0; i < 20; i++) {
+      const shot = nextShot(null, [taxi, turn, landing], "09", 0, seq(i / 20, 0.1), true);
+      expect(["spotter", "tower"]).toContain(shot.kind);
+      expect(shot.subject).toBe("L");
+    }
+    const ground = nextShot(null, [taxi, turn], "09", 0, seq(0.5), true);
+    expect(ground.kind).toBe("overview");
+    expect(ground.still).toBe(true);
+    const a = framing(ground, null, 0).position;
+    const b = framing(ground, null, 30).position;
+    expect(b).toEqual(a);
+  });
 });

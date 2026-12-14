@@ -2,11 +2,12 @@
 import { useEffect, useRef, useState } from "react";
 import { loadCareer, settleSaved } from "@/client/careerSave";
 import { gameMinutes } from "@/client/format";
+import { useT } from "@/client/lang";
 import { type EndlessRecord, hoursMinutes, submitRun } from "@/client/records";
 import { newSeed, useGame } from "@/client/store";
 import { markTutorialDone } from "@/client/tutorial";
+import { useFocusTrap } from "@/client/useFocusTrap";
 import { type CareerProfile, type ShiftPay, airportRank, planShift } from "@/sim/career";
-import { GRADE_LABEL } from "@/sim/evaluation";
 import type { Evaluation } from "@/sim/types";
 import { won } from "./CareerPanel";
 
@@ -26,6 +27,8 @@ export function ResultOverlay() {
   const [record, setRecord] = useState<{ previous: EndlessRecord | null; isBest: boolean } | null>(null);
   const [payout, setPayout] = useState<{ pay: ShiftPay | null; profile: CareerProfile } | null>(null);
   const first = useRef<HTMLButtonElement>(null);
+  const card = useRef<HTMLDivElement>(null);
+  const t = useT();
   const result = current ? (session?.result ?? null) : null;
 
   const decided = result !== null;
@@ -44,7 +47,6 @@ export function ResultOverlay() {
   // An endless run is recorded once, when it ends; a career shift is paid once.
   useEffect(() => {
     if (!decided) return;
-    first.current?.focus();
     const st = useGame.getState().snapshot;
     if (!st || !setup || recordedFor.current === setup) return;
     recordedFor.current = setup;
@@ -65,6 +67,7 @@ export function ResultOverlay() {
       live = false;
     };
   }, [decided, setup]);
+  useFocusTrap(card, decided, first);
 
   const nextShift = () => {
     if (!payout) return;
@@ -80,24 +83,24 @@ export function ResultOverlay() {
 
   return (
     <div className="overlay" role="dialog" aria-modal="true" aria-labelledby="result-title">
-      <div className="overlay-card result">
+      <div ref={card} className="overlay-card result">
         <h2 id="result-title" className={`sign result-sign ${SIGN[result.outcome]}`}>
-          {result.title}
+          {t.w(result.title)}
         </h2>
-        <p className="result-reason">{result.reason}</p>
+        <p className="result-reason">{t.w(result.reason)}</p>
 
         {session.evaluation && <EvaluationCard evaluation={session.evaluation} />}
 
         {session.goals.length > 0 && session.mode === "scenario" && (
-          <ul className="goal-rows" aria-label="목표">
+          <ul className="goal-rows" aria-label={t("ui.result.goals")}>
             {session.goals.map((g) => (
-              <li key={g.label} className={`goal-${g.state}`}>
+              <li key={g.id} className={`goal-${g.state}`}>
                 <span className="goal-mark" aria-hidden>
                   {g.state === "met" ? "✓" : g.state === "failed" ? "✕" : "·"}
                 </span>
-                <span>{g.label}</span>
-                <b>{g.value}</b>
-                <span className="goal-target">목표 {g.target}</span>
+                <span>{t.w(g.label)}</span>
+                <b>{t.w(g.value)}</b>
+                <span className="goal-target">{t("ui.result.target", { target: g.target })}</span>
               </li>
             ))}
           </ul>
@@ -105,19 +108,19 @@ export function ResultOverlay() {
 
         <dl className="result-stats">
           <div>
-            <dt>운영 시간</dt>
-            <dd>{hoursMinutes(gameMinutes(time))}</dd>
+            <dt>{t("ui.result.time")}</dt>
+            <dd>{t.w(hoursMinutes(gameMinutes(time)))}</dd>
           </div>
           <div>
-            <dt>처리 편수</dt>
+            <dt>{t("ui.result.movements")}</dt>
             <dd>{stats.completedMovements}</dd>
           </div>
           <div>
-            <dt>정시율</dt>
+            <dt>{t("ui.top.onTime")}</dt>
             <dd>{onTime === null ? "–" : `${onTime}%`}</dd>
           </div>
           <div>
-            <dt>점수</dt>
+            <dt>{t("ui.top.score")}</dt>
             <dd>{stats.score}</dd>
           </div>
         </dl>
@@ -126,9 +129,9 @@ export function ResultOverlay() {
           <p className="result-record">
             {record.isBest
               ? record.previous
-                ? `최고 기록 경신 — 이전 ${record.previous.movements}편`
-                : "첫 기록이 저장됐습니다."
-              : `최고 기록 ${record.previous!.movements}편 (${hoursMinutes(record.previous!.minutes)} 운영)`}
+                ? t("ui.result.newBest", { n: record.previous.movements })
+                : t("ui.result.firstRecord")
+              : t("ui.result.best", { n: record.previous!.movements, time: hoursMinutes(record.previous!.minutes) })}
           </p>
         )}
 
@@ -138,28 +141,28 @@ export function ResultOverlay() {
           {career ? (
             <>
               <button ref={first} type="button" className="sign sign-go" onClick={nextShift} disabled={!payout}>
-                {payout ? `${planShift(payout.profile).day}일차 근무` : "정산 중…"}
+                {payout ? t("ui.result.nextShift", { day: planShift(payout.profile).day }) : t("ui.result.settling")}
               </button>
               <button type="button" className="sign sign-location" onClick={returnToMenu}>
-                시설 공사·메뉴
+                {t("ui.result.worksMenu")}
               </button>
             </>
           ) : learned ? (
             <>
               <button ref={first} type="button" className="sign sign-go" onClick={returnToMenu}>
-                모드 선택으로
+                {t("ui.result.toModes")}
               </button>
               <button type="button" className="sign sign-location" onClick={restart}>
-                한 번 더
+                {t("ui.result.again")}
               </button>
             </>
           ) : (
             <>
               <button ref={first} type="button" className="sign sign-go" onClick={restart}>
-                다시 하기
+                {t("ui.result.retry")}
               </button>
               <button type="button" className="sign sign-location" onClick={returnToMenu}>
-                모드 선택으로
+                {t("ui.result.toModes")}
               </button>
             </>
           )}
@@ -171,21 +174,25 @@ export function ResultOverlay() {
 
 /** The controller's grade, and the four parts it comes from. */
 function EvaluationCard({ evaluation }: { evaluation: Evaluation }) {
+  const t = useT();
   return (
-    <section className="evaluation" aria-label={`관제 평가 ${evaluation.grade}등급, ${evaluation.total}점`}>
+    <section
+      className="evaluation"
+      aria-label={t("ui.result.evaluation", { grade: evaluation.grade, total: evaluation.total })}
+    >
       <div className={`grade-sign grade-${evaluation.grade}`}>
         <b>{evaluation.grade}</b>
-        <span>{GRADE_LABEL[evaluation.grade]}</span>
+        <span>{t(`sim.grade.${evaluation.grade}`)}</span>
       </div>
       <ul className="eval-parts">
         {evaluation.parts.map((p) => (
           <li key={p.key}>
-            <span>{p.label}</span>
+            <span>{t(`ui.eval.${p.key}`)}</span>
             <span className="eval-bar" aria-hidden>
               <span style={{ width: `${p.score}%` }} />
             </span>
             <b>{p.score}</b>
-            <span className="eval-note">{p.note}</span>
+            <span className="eval-note">{t.w(p.note)}</span>
           </li>
         ))}
       </ul>
@@ -194,36 +201,37 @@ function EvaluationCard({ evaluation }: { evaluation: Evaluation }) {
 }
 
 function Payout({ payout }: { payout: { pay: ShiftPay | null; profile: CareerProfile } | null }) {
-  if (!payout) return <p className="result-record">근무를 정산하는 중…</p>;
+  const t = useT();
+  if (!payout) return <p className="result-record">{t("ui.result.settlingShift")}</p>;
   const { pay, profile } = payout;
   return (
-    <section className="payout" aria-label="근무 정산">
+    <section className="payout" aria-label={t("ui.result.pay")}>
       {pay ? (
         <dl>
           <div>
-            <dt>등급 수당</dt>
-            <dd>{won(pay.base)}</dd>
+            <dt>{t("ui.result.payGrade")}</dt>
+            <dd>{won(t, pay.base)}</dd>
           </div>
           <div>
-            <dt>처리 편수 수당</dt>
-            <dd>{won(pay.movements)}</dd>
+            <dt>{t("ui.result.payMovements")}</dt>
+            <dd>{won(t, pay.movements)}</dd>
           </div>
           {pay.fines > 0 && (
             <div className="fine">
-              <dt>사고·위반 벌금</dt>
-              <dd>−{won(pay.fines)}</dd>
+              <dt>{t("ui.result.fines")}</dt>
+              <dd>−{won(t, pay.fines)}</dd>
             </div>
           )}
           <div className="sum">
-            <dt>이번 근무</dt>
-            <dd>{won(pay.total)}</dd>
+            <dt>{t("ui.result.thisShift")}</dt>
+            <dd>{won(t, pay.total)}</dd>
           </div>
         </dl>
       ) : (
-        <p className="result-reason">이 근무는 이미 정산됐습니다.</p>
+        <p className="result-reason">{t("ui.result.alreadyPaid")}</p>
       )}
       <p className="payout-funds">
-        보유 예산 <b>{won(profile.funds)}</b>, {airportRank(profile.facilities).name}
+        {t("ui.result.fundsLeft")} <b>{won(t, profile.funds)}</b>, {t.w(airportRank(profile.facilities).name)}
       </p>
     </section>
   );

@@ -1,7 +1,8 @@
 "use client";
 import { useEffect, useRef } from "react";
 import { useShallow } from "zustand/react/shallow";
-import { PHASE_LABEL, flightDelay, gameMinutes, isArrivalSide, simClock } from "@/client/format";
+import { flightDelay, gameMinutes, isArrivalSide, simClock } from "@/client/format";
+import { useT } from "@/client/lang";
 import { useGame } from "@/client/store";
 import type { AircraftSnapshot, Phase, UpcomingFlight } from "@/sim/types";
 
@@ -26,6 +27,7 @@ const GROUND_ORDER: Phase[] = [
 
 function Strip({ a, now, selected }: { a: AircraftSnapshot; now: number; selected: boolean }) {
   const select = useGame((s) => s.select);
+  const t = useT();
   const arrival = isArrivalSide(a.phase);
   const scheduled = arrival ? a.flight.sta : a.flight.std;
   const late = flightDelay(a, now) ?? 0;
@@ -42,6 +44,7 @@ function Strip({ a, now, selected }: { a: AircraftSnapshot; now: number; selecte
         type="button"
         className={`strip ${arrival ? "strip-arr" : "strip-dep"}${selected ? " strip-selected" : ""}${a.phase === "CRASHED" ? " strip-crashed" : ""}${a.emergency ? " strip-emergency" : ""}`}
         data-aircraft={a.id}
+        aria-pressed={selected}
         onClick={() => select(a.id)}
       >
         <span className="strip-cs">{a.callsign}</span>
@@ -50,12 +53,15 @@ function Strip({ a, now, selected }: { a: AircraftSnapshot; now: number; selecte
         <span className="strip-phase">
           {a.emergency ? (
             <b className="strip-mayday">
-              MAYDAY {a.emergency.kind === "FUEL" ? "연료" : "엔진"} {a.emergency.overdue ? "초과" : `${Math.max(0, gameMinutes(a.emergency.deadline - now))}분`}
+              MAYDAY {t(a.emergency.kind === "FUEL" ? "ui.strip.fuel" : "ui.strip.engine")}{" "}
+              {a.emergency.overdue
+                ? t("ui.strip.overdue")
+                : t("ui.duration.m", { m: Math.max(0, gameMinutes(a.emergency.deadline - now)) })}
             </b>
           ) : (
             <>
-              {PHASE_LABEL[a.phase]}
-              {a.trafficHold ? " · 교통 대기" : a.holdPosition ? " · 정지 지시" : ""}
+              {t(`ui.phase.${a.phase}`)}
+              {a.trafficHold ? ` · ${t("ui.strip.trafficHold")}` : a.holdPosition ? ` · ${t("ui.strip.holdPosition")}` : ""}
             </>
           )}
         </span>
@@ -63,7 +69,7 @@ function Strip({ a, now, selected }: { a: AircraftSnapshot; now: number; selecte
         <span className={`strip-time${late > 15 ? " late" : ""}`}>
           {scheduled !== null ? simClock(scheduled) : ""}
         </span>
-        {needsYou && <span className="strip-flag" aria-label="지시 필요" />}
+        {needsYou && <span className="strip-flag" aria-label={t("ui.strip.needsYou")} />}
       </button>
     </li>
   );
@@ -78,6 +84,7 @@ export function StripBay() {
     })),
   );
   const selectedId = useGame((s) => s.selectedId);
+  const t = useT();
 
   const air = aircraft
     .filter((a) => AIR.includes(a.phase))
@@ -88,21 +95,21 @@ export function StripBay() {
   const out = aircraft.filter((a) => a.phase === "CLIMB");
 
   return (
-    <aside className="bay" aria-label="비행 진행 스트립">
+    <aside className="bay" aria-label={t("ui.bay.label")}>
       <section>
         <h2>
-          접근 관제 <span>{air.length}</span>
+          {t("ui.bay.approach")} <span>{air.length}</span>
         </h2>
         <ul>
           {air.map((a) => (
             <Strip key={a.id} a={a} now={now} selected={a.id === selectedId} />
           ))}
-          {air.length === 0 && <li className="bay-empty">접근 중인 항공기 없음</li>}
+          {air.length === 0 && <li className="bay-empty">{t("ui.bay.noApproach")}</li>}
         </ul>
       </section>
       <section>
         <h2>
-          지상 관제 <span>{ground.length}</span>
+          {t("ui.bay.ground")} <span>{ground.length}</span>
         </h2>
         <ul>
           {ground.map((a) => (
@@ -113,7 +120,7 @@ export function StripBay() {
       {out.length > 0 && (
         <section>
           <h2>
-            출발 상승 <span>{out.length}</span>
+            {t("ui.bay.climb")} <span>{out.length}</span>
           </h2>
           <ul>
             {out.map((a) => (
@@ -123,7 +130,7 @@ export function StripBay() {
         </section>
       )}
       <section className="bay-upcoming">
-        <h2>도착 예정</h2>
+        <h2>{t("ui.bay.upcoming")}</h2>
         <ul>
           {upcoming.slice(0, 4).map((f) => (
             <li key={f.callsign}>

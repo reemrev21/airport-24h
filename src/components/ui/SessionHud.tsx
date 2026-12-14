@@ -2,25 +2,26 @@
 import { useEffect, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { gameMinutes, simClock } from "@/client/format";
+import { useT } from "@/client/lang";
 import { type EndlessRecord, loadBest } from "@/client/records";
 import { useGame } from "@/client/store";
 import type { RandomEventKind } from "@/sim/engine";
 import type { WeatherKind } from "@/sim/types";
-import { WEATHER_LABEL } from "@/sim/weather";
 import { TutorialCoach } from "./TutorialCoach";
 
 const WEATHERS: WeatherKind[] = ["CLEAR", "CLOUDY", "RAIN", "FOG", "STORM", "SNOW"];
 
-const EVENTS: Array<{ kind: RandomEventKind; label: string }> = [
-  { kind: "FUEL_EMERGENCY", label: "연료 비상" },
-  { kind: "ENGINE_FAILURE", label: "엔진 고장" },
-  { kind: "BIRD_STRIKE", label: "조류 충돌" },
-  { kind: "RUNWAY_INSPECTION", label: "활주로 점검" },
-  { kind: "STRONG_WIND", label: "서풍 강풍" },
-  { kind: "GATE_FAILURE", label: "탑승교 고장" },
-  { kind: "MAINTENANCE", label: "정비 지연" },
-  { kind: "ORIGIN_DELAY", label: "출발지 지연" },
-  { kind: "DIVERSION", label: "회항기 유입" },
+/** Named on screen by `ui.event.<kind>`. */
+const EVENTS: RandomEventKind[] = [
+  "FUEL_EMERGENCY",
+  "ENGINE_FAILURE",
+  "BIRD_STRIKE",
+  "RUNWAY_INSPECTION",
+  "STRONG_WIND",
+  "GATE_FAILURE",
+  "MAINTENANCE",
+  "ORIGIN_DELAY",
+  "DIVERSION",
 ];
 
 /** What the session is about: goals and time, strikes, or the sandbox tools. */
@@ -35,15 +36,16 @@ export function SessionHud() {
       seed: st.setup?.seed ?? 0,
     })),
   );
+  const t = useT();
   const session = s.session;
   if (!session || session.result) return null;
 
   if (session.mode === "tutorial") return <TutorialCoach key={s.seed} />;
   if (session.mode === "observe") {
     return (
-      <aside className="hud hud-observe" aria-label="관찰 모드">
-        <span className="hud-badge">자동 관제</span>
-        <span>관찰 중입니다. 항공기를 눌러 정보를 볼 수 있습니다.</span>
+      <aside className="hud hud-observe" aria-label={t("ui.hud.observe")}>
+        <span className="hud-badge">{t("ui.hud.autopilot")}</span>
+        <span>{t("ui.hud.observeLine")}</span>
       </aside>
     );
   }
@@ -52,24 +54,24 @@ export function SessionHud() {
 
   const left = session.endsAt !== null ? Math.max(0, gameMinutes(session.endsAt - s.time)) : null;
   return (
-    <aside className="hud" aria-label={session.mode === "career" ? "근무 목표" : "시나리오 목표"}>
+    <aside className="hud" aria-label={t(session.mode === "career" ? "ui.hud.shiftGoals" : "ui.hud.scenarioGoals")}>
       <header className="hud-head">
-        <h2>{session.title}</h2>
+        <h2>{t.w(session.title)}</h2>
         {left !== null && session.endsAt !== null && (
-          <span className={`hud-clock${left <= 15 ? " urgent" : ""}`} title={`${simClock(session.endsAt)}에 끝납니다`}>
-            {Math.floor(left / 60)}:{String(left % 60).padStart(2, "0")} 남음
+          <span className={`hud-clock${left <= 15 ? " urgent" : ""}`} title={t("ui.hud.endsAt", { time: simClock(session.endsAt) })}>
+            {t("ui.hud.left", { time: `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}` })}
           </span>
         )}
       </header>
       <ul className="goal-rows compact">
         {session.goals.map((g) => (
-          <li key={g.label} className={`goal-${g.state}`}>
+          <li key={g.id} className={`goal-${g.state}`}>
             <span className="goal-mark" aria-hidden>
               {g.state === "met" ? "✓" : g.state === "failed" ? "✕" : "·"}
             </span>
-            <span>{g.label}</span>
-            <b>{g.value}</b>
-            <span className="goal-target">{g.target}</span>
+            <span>{t.w(g.label)}</span>
+            <b>{t.w(g.value)}</b>
+            <span className="goal-target">{t.w(g.target)}</span>
           </li>
         ))}
       </ul>
@@ -79,6 +81,7 @@ export function SessionHud() {
 
 function EndlessHud({ used, max, moves }: { used: number; max: number; moves: number }) {
   const [best, setBest] = useState<EndlessRecord | null>(null);
+  const t = useT();
   useEffect(() => {
     let live = true;
     void loadBest().then((r) => live && setBest(r));
@@ -87,10 +90,10 @@ function EndlessHud({ used, max, moves }: { used: number; max: number; moves: nu
     };
   }, []);
   return (
-    <aside className="hud" aria-label="무한 관제">
+    <aside className="hud" aria-label={t("mode.title.endless")}>
       <header className="hud-head">
-        <h2>무한 관제</h2>
-        <span className="strikes" aria-label={`사고·위반 ${used}회, ${max}회면 종료`}>
+        <h2>{t("mode.title.endless")}</h2>
+        <span className="strikes" aria-label={t("ui.hud.strikes", { used, max })}>
           {Array.from({ length: max }, (_, i) => (
             <span key={i} className={i < used ? "strike used" : "strike"} />
           ))}
@@ -99,11 +102,11 @@ function EndlessHud({ used, max, moves }: { used: number; max: number; moves: nu
       <p className="hud-line">
         {best ? (
           <>
-            최고 기록 <b>{best.movements}편</b>
-            {moves > best.movements ? " — 경신 중" : ` — ${best.movements - moves}편 남음`}
+            {t("ui.hud.best")} <b>{t("ui.flights", { n: best.movements })}</b>
+            {moves > best.movements ? ` — ${t("ui.hud.beating")}` : ` — ${t("ui.hud.toGo", { n: best.movements - moves })}`}
           </>
         ) : (
-          "사고·위반 3회면 끝납니다."
+          t("ui.hud.strikesRule", { max })
         )}
       </p>
     </aside>
@@ -114,22 +117,23 @@ function SandboxTools({ autopilot, weather }: { autopilot: boolean; weather: Wea
   const setAutopilot = useGame((s) => s.setAutopilot);
   const inject = useGame((s) => s.inject);
   const [open, setOpen] = useState(true);
+  const t = useT();
   return (
-    <aside className="hud hud-tools" aria-label="샌드박스 도구">
+    <aside className="hud hud-tools" aria-label={t("ui.hud.tools")}>
       <header className="hud-head">
-        <h2>샌드박스</h2>
+        <h2>{t("mode.title.sandbox")}</h2>
         <button type="button" className="hud-fold" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
-          {open ? "접기" : "도구"}
+          {open ? t("ui.hud.fold") : t("ui.hud.unfold")}
         </button>
       </header>
       {open && (
         <>
           <label className="hud-switch">
             <input type="checkbox" checked={autopilot} onChange={(e) => setAutopilot(e.target.checked)} />
-            자동 관제
+            {t("ui.hud.autopilot")}
           </label>
-          <div className="hud-group" role="group" aria-label="날씨 바꾸기">
-            <span className="hud-label">날씨</span>
+          <div className="hud-group" role="group" aria-label={t("ui.hud.setWeather")}>
+            <span className="hud-label">{t("ui.hud.weather")}</span>
             <div className="seg small">
               {WEATHERS.map((w) => (
                 <button
@@ -139,17 +143,17 @@ function SandboxTools({ autopilot, weather }: { autopilot: boolean; weather: Wea
                   aria-pressed={weather === w}
                   onClick={() => inject({ weather: w })}
                 >
-                  {WEATHER_LABEL[w]}
+                  {t(`sim.weather.${w}`)}
                 </button>
               ))}
             </div>
           </div>
-          <div className="hud-group" role="group" aria-label="돌발 상황 일으키기">
-            <span className="hud-label">돌발 상황</span>
+          <div className="hud-group" role="group" aria-label={t("ui.hud.trigger")}>
+            <span className="hud-label">{t("ui.hud.events")}</span>
             <div className="chips">
               {EVENTS.map((e) => (
-                <button key={e.kind} type="button" onClick={() => inject({ event: e.kind })}>
-                  {e.label}
+                <button key={e} type="button" onClick={() => inject({ event: e })}>
+                  {t(`ui.event.${e}`)}
                 </button>
               ))}
             </div>

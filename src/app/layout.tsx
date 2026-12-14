@@ -7,7 +7,9 @@ const mono = B612_Mono({ weight: ["400", "700"], subsets: ["latin"], variable: "
 
 export const metadata: Metadata = {
   title: "AIRPORT 24H — 실시간 공항 관제 시뮬레이터",
-  description: "활주로 하나, 게이트 네 개. 착륙부터 이륙까지 공항의 하루를 관제하세요.",
+  description:
+    "활주로 하나, 게이트 네 개. 착륙부터 이륙까지 공항의 하루를 관제하세요. " +
+    "One runway, four gates. Run an airport's day, from landing to takeoff.",
 };
 
 export const viewport: Viewport = {

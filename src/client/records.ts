@@ -1,3 +1,4 @@
+import { type Text, tx } from "@/i18n/text";
 import { saves } from "./storage";
 
 /** Endless-mode best run. */
@@ -58,8 +59,9 @@ export async function submitRun(run: EndlessRecord): Promise<{ previous: Endless
   return { previous, isBest };
 }
 
-export function hoursMinutes(minutes: number): string {
+/** A duration in game minutes, e.g. "1시간 42분" / "1 h 42 min". */
+export function hoursMinutes(minutes: number): Text {
   const h = Math.floor(minutes / 60);
   const m = minutes % 60;
-  return h > 0 ? `${h}시간 ${m}분` : `${m}분`;
+  return h > 0 ? tx("ui.duration.hm", { h, m }) : tx("ui.duration.m", { m });
 }

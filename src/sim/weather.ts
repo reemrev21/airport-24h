@@ -10,17 +10,14 @@
  *   strong wind   (any condition) gusts on short final; a tailwind on the
  *                 runway in use forces a change of direction
  */
+import { type Text, tx } from "@/i18n/text";
 import type { Rng } from "./rng";
 import type { Weather, WeatherKind } from "./types";
 
-export const WEATHER_LABEL: Record<WeatherKind, string> = {
-  CLEAR: "맑음",
-  CLOUDY: "흐림",
-  RAIN: "비",
-  FOG: "안개",
-  STORM: "뇌우",
-  SNOW: "눈",
-};
+/** The condition's name (`sim.weather.<kind>`), for use inside other messages. */
+export function weatherName(kind: WeatherKind): Text {
+  return tx(`sim.weather.${kind}`);
+}
 
 const NEXT: Record<WeatherKind, ReadonlyArray<readonly [WeatherKind, number]>> = {
   CLEAR: [
@@ -135,15 +132,15 @@ export const STRONG_WIND = 22;
  * Chance that an approach is abandoned close in, with the height it happens at
  * and the reason given on frequency.
  */
-export function finalRisk(w: Weather, cat3 = false): { chance: number; height: number; reason: string } | null {
+export function finalRisk(w: Weather, cat3 = false): { chance: number; height: number; reason: Text } | null {
   // A CAT III landing system brings the decision height down to almost nothing.
   const lowVis = cat3 ? 0.25 : 1;
-  if (w.kind === "FOG") return { chance: 0.2 * lowVis, height: 60, reason: "결심고도에서 활주로 미확인" };
-  if (w.kind === "STORM") return { chance: 0.3, height: 250, reason: "윈드시어 경보" };
+  if (w.kind === "FOG") return { chance: 0.2 * lowVis, height: 60, reason: tx("sim.reason.minimums") };
+  if (w.kind === "STORM") return { chance: 0.3, height: 250, reason: tx("sim.reason.windshear") };
   if (w.kind === "SNOW" && w.visibility < 1200) {
-    return { chance: 0.15 * lowVis, height: 60, reason: "강설로 활주로 미확인" };
+    return { chance: 0.15 * lowVis, height: 60, reason: tx("sim.reason.snowMinimums") };
   }
-  if (w.windSpeed >= STRONG_WIND) return { chance: 0.15, height: 120, reason: "돌풍" };
+  if (w.windSpeed >= STRONG_WIND) return { chance: 0.15, height: 120, reason: tx("sim.reason.gusts") };
   return null;
 }
 
@@ -159,21 +156,8 @@ export function headwind(w: Weather, course: number): number {
 export const TAILWIND_LIMIT = 5;
 
 /** One-line operational note logged when the condition sets in. */
-export function weatherNotice(w: Weather): string {
-  switch (w.kind) {
-    case "CLEAR":
-      return `기상 변화: 맑음. 바람 ${pad3(w.windFrom)}° ${w.windSpeed}kt.`;
-    case "CLOUDY":
-      return `기상 변화: 흐림. 바람 ${pad3(w.windFrom)}° ${w.windSpeed}kt.`;
-    case "RAIN":
-      return `기상 변화: 비. 활주로가 젖어 착륙 활주 거리가 늘어납니다.`;
-    case "FOG":
-      return `기상 변화: 안개, 시정 ${w.visibility}m. 저시정 절차 — 지상 이동 속도 제한, 결심고도 복행 가능.`;
-    case "STORM":
-      return `기상 변화: 뇌우, 바람 ${pad3(w.windFrom)}° ${w.windSpeed}kt. 최종 접근 중 윈드시어 복행 가능.`;
-    case "SNOW":
-      return `기상 변화: 눈, 시정 ${w.visibility}m. 활주로에 눈이 쌓이면 제설 작업으로 폐쇄됩니다. 출발기는 제빙이 필요합니다.`;
-  }
+export function weatherNotice(w: Weather): Text {
+  return tx(`sim.weatherNotice.${w.kind}`, { dir: pad3(w.windFrom), kt: w.windSpeed, vis: w.visibility });
 }
 
 function pad3(n: number): string {

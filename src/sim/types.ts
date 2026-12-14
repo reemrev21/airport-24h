@@ -5,7 +5,11 @@
  *   x  → east, y → north, alt → height above ground.
  *   heading is radians, 0 = east, counter-clockwise positive (math convention).
  * The renderer maps (x, alt, y) to three.js (x, alt, -y).
+ *
+ * Words the player reads are `Words`: a message key and arguments that the
+ * main thread puts into the player's language (see src/i18n).
  */
+import type { Words } from "@/i18n/text";
 
 export type AircraftTypeCode = "A320" | "B737" | "B777" | "B787" | "A380";
 
@@ -77,8 +81,8 @@ export type Command =
   | { type: "ASSIGN_GATE"; aircraftId: string; gate: GateId };
 
 export interface TurnaroundTask {
+  /** Named on screen by key (`ui.task.<key>`). */
   key: "DEBOARD" | "BAGGAGE" | "FUEL" | "CLEAN" | "BOARD" | "DEICE";
-  label: string;
   /** 0..1 */
   progress: number;
 }
@@ -158,7 +162,7 @@ export interface Weather {
 
 export interface RunwayClosure {
   kind: "INSPECTION" | "BIRD_STRIKE" | "SNOW_REMOVAL";
-  reason: string;
+  reason: Words;
   until: number;
 }
 
@@ -174,7 +178,7 @@ export interface SimEvent {
   id: number;
   time: number;
   level: EventLevel;
-  message: string;
+  message: Words;
   aircraftIds: string[];
 }
 
@@ -206,25 +210,27 @@ export interface GateStatus {
 export type ModeId = "tutorial" | "endless" | "scenario" | "sandbox" | "observe" | "career";
 
 export interface SessionGoal {
-  label: string;
+  /** Stable across snapshots (React key). */
+  id: string;
+  label: Words;
   /** Current value, formatted. */
-  value: string;
-  /** What it must reach, formatted. */
-  target: string;
+  value: Words;
+  /** What it must reach, formatted; "" when there is no target. */
+  target: Words;
   state: "met" | "open" | "failed";
 }
 
 export interface SessionResult {
   /** won / lost: a scenario's verdict. over: an endless run came to its end. */
   outcome: "won" | "lost" | "over";
-  title: string;
-  reason: string;
+  title: Words;
+  reason: Words;
 }
 
 /** What the current game mode asks of the player and how it is going. */
 export interface SessionStatus {
   mode: ModeId;
-  title: string;
+  title: Words;
   /** The automatic controller is issuing clearances. */
   autopilot: boolean;
   /** Sim time the session ends at (scenarios), null if open-ended. */
@@ -240,11 +246,11 @@ export interface SessionStatus {
 export type Grade = "S" | "A" | "B" | "C" | "D";
 
 export interface EvaluationPart {
+  /** Named on screen by key (`ui.eval.<key>`). */
   key: "safety" | "punctuality" | "throughput" | "emergency";
-  label: string;
   /** 0–100. */
   score: number;
-  note: string;
+  note: Words;
 }
 
 export interface Evaluation {

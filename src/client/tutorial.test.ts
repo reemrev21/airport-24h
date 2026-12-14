@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { Simulation } from "@/sim/engine";
 import { TUTORIAL_ARRIVAL, TUTORIAL_DEPARTURE, sessionOptions } from "@/sim/modes";
+import { words } from "@/i18n/format";
 import type { SimSnapshot } from "@/sim/types";
 import { COACH_STEPS, type CoachStepId, closedSyllable, coachFocus, coachStep } from "./tutorial";
 
@@ -54,7 +55,8 @@ describe("tutorial coach", () => {
     expect(coachFocus(next.todo)).toEqual([`.strip[data-aircraft="${TUTORIAL_ARRIVAL}"]`]);
     const selected = coachStep(view(snap, TUTORIAL_ARRIVAL));
     expect(selected.todo).toEqual({ kind: "command", aircraftId: TUTORIAL_ARRIVAL, command: "CLEAR_TO_LAND" });
-    expect(selected.body).toContain("CLEARED TO LAND");
+    expect(words("ko", selected.body)).toContain("CLEARED TO LAND");
+    expect(words("en", selected.body)).toContain("CLEARED TO LAND");
   });
 
   it("has only the two tutorial flights, the departure parked at G1", () => {
@@ -73,5 +75,27 @@ describe("tutorial coach", () => {
     expect(closedSyllable("PGN216")).toBe(true); // 육
     expect(closedSyllable("출발기")).toBe(false);
     expect(closedSyllable("활주로 진입")).toBe(true);
+  });
+
+  it("words each card in both languages, with the Korean particle following the callsign", () => {
+    const sim = new Simulation(sessionOptions({ mode: "tutorial", seed: 4 }));
+    sim.step(10);
+    const snap = sim.snapshot();
+    const arr = snap.aircraft.find((a) => a.id === TUTORIAL_ARRIVAL)!;
+    const coach = coachStep(view(snap, null));
+    const ko = words("ko", coach.body);
+    const en = words("en", coach.body);
+    expect(ko).toContain(`${arr.callsign}${closedSyllable(arr.callsign) ? "을" : "를"} 누르세요`);
+    expect(en).toContain(`Tap ${arr.callsign}`);
+    expect(en).not.toMatch(/[가-힣]/);
+    expect(`${ko}${en}`).not.toMatch(/undefined|\{\w+\}/);
+  });
+
+  it("names the departure before it shows up", () => {
+    const empty = coachStep({ aircraft: [], selectedId: null, runway: "09", welcomed: true });
+    expect(empty.step).toBe("clear");
+    const card = { k: "tut.done.body", p: {} } as const;
+    expect(words("ko", card)).toMatch(/^출발기가 /);
+    expect(words("en", card)).toMatch(/^The departure /);
   });
 });

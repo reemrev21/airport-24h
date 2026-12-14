@@ -1,13 +1,14 @@
 "use client";
 import { useEffect, useState } from "react";
 import { loadCareer, resetCareer, saveCareer } from "@/client/careerSave";
+import { type T, useLang, useT } from "@/client/lang";
 import { type EndlessRecord, hoursMinutes, loadBest } from "@/client/records";
 import { newSeed, useGame } from "@/client/store";
 import { tutorialDone } from "@/client/tutorial";
 import { type CareerProfile, planShift } from "@/sim/career";
 import { DEFAULT_SANDBOX, SCENARIOS, type SandboxSettings, type ScenarioId } from "@/sim/modes";
 import type { ModeId, WeatherKind } from "@/sim/types";
-import { WEATHER_LABEL } from "@/sim/weather";
+import { LANGS, type Lang } from "@/i18n/text";
 import { CareerPanel } from "./CareerPanel";
 
 /**
@@ -15,55 +16,65 @@ import { CareerPanel } from "./CareerPanel";
  * direction signs point to the modes; the chosen one turns into a black
  * location sign, the "you are here" of an airfield.
  */
-const MODES: Array<{ id: ModeId; title: string; arrow: string; line: string }> = [
-  { id: "tutorial", title: "튜토리얼", arrow: "↙", line: "착륙 한 대, 이륙 한 대로 관제를 배웁니다." },
-  { id: "endless", title: "무한 관제", arrow: "↖", line: "교통량이 계속 늘어납니다. 얼마나 버틸 수 있을까요?" },
-  { id: "career", title: "커리어", arrow: "↑", line: "지방 공항에서 시작해 국제공항으로 키웁니다." },
-  { id: "scenario", title: "시나리오", arrow: "←", line: "정해진 상황과 목표, 제한 시간." },
-  { id: "sandbox", title: "샌드박스", arrow: "→", line: "시각·날씨·교통량을 직접 정합니다." },
-  { id: "observe", title: "관찰", arrow: "↗", line: "자동 관제가 공항을 운영합니다." },
+const MODES: Array<{ id: ModeId; arrow: string }> = [
+  { id: "tutorial", arrow: "↙" },
+  { id: "endless", arrow: "↖" },
+  { id: "career", arrow: "↑" },
+  { id: "scenario", arrow: "←" },
+  { id: "sandbox", arrow: "→" },
+  { id: "observe", arrow: "↗" },
 ];
 
-const HOURS: Array<{ hour: number; label: string }> = [
-  { hour: 5, label: "새벽 5시" },
-  { hour: 8, label: "아침 8시" },
-  { hour: 13, label: "낮 1시" },
-  { hour: 18, label: "저녁 6시" },
-  { hour: 22, label: "밤 10시" },
-];
+/** Named by `ui.menu.hour.<hour>`. */
+const HOURS = [5, 8, 13, 18, 22] as const;
 
 const WEATHERS: WeatherKind[] = ["CLEAR", "CLOUDY", "RAIN", "FOG", "STORM", "SNOW"];
 
-const DENSITIES: Array<{ value: number; label: string }> = [
-  { value: 0.6, label: "한산" },
-  { value: 1, label: "보통" },
-  { value: 1.5, label: "혼잡" },
-  { value: 2, label: "최대" },
-];
+const DENSITIES = [
+  { value: 0.6, key: "ui.menu.density.low" },
+  { value: 1, key: "ui.menu.density.normal" },
+  { value: 1.5, key: "ui.menu.density.busy" },
+  { value: 2, key: "ui.menu.density.max" },
+] as const;
 
-function goalText(g: (typeof SCENARIOS)[number]["goals"][number]): string {
+function goalText(t: T, g: (typeof SCENARIOS)[number]["goals"][number]): string {
   switch (g.kind) {
     case "movements":
-      return `${g.min}편 이상 처리`;
+      return t("ui.goal.movements", { n: g.min });
     case "maxIncidents":
-      return g.max === 0 ? "사고·위반 없이" : `사고·위반 ${g.max}회 이하`;
+      return g.max === 0 ? t("ui.goal.noIncidents") : t("ui.goal.maxIncidents", { n: g.max });
     case "onTime":
-      return `정시율 ${Math.round(g.min * 100)}% 이상`;
+      return t("ui.goal.onTime", { pct: Math.round(g.min * 100) });
     case "emergencies":
-      return `비상기 ${g.min}대를 제한 시간 안에 착륙`;
+      return t("ui.goal.emergencies", { n: g.min });
   }
-}
-
-function durationText(min: number): string {
-  return hoursMinutes(min);
 }
 
 function pad(h: number): string {
   return `${String(h).padStart(2, "0")}:00`;
 }
 
+/** Korean or English, in the menu's top corner. */
+function LangSwitch() {
+  const t = useT();
+  const setLang = useLang((s) => s.set);
+  return (
+    <div className="lang-switch" role="group" aria-label={t("ui.lang.label")}>
+      {LANGS.map((l) => (
+        <button key={l} type="button" lang={l} aria-pressed={t.lang === l} onClick={() => setLang(l)}>
+          {LANG_NAME[l]}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** Each language by its own name. */
+const LANG_NAME: Record<Lang, string> = { ko: "한국어", en: "English" };
+
 export function ModeMenu() {
   const start = useGame((s) => s.start);
+  const t = useT();
   const [mode, setMode] = useState<ModeId>(() => useGame.getState().lastMode ?? "endless");
   // null until the save has been read.
   const [learned, setLearned] = useState<boolean | null>(null);
@@ -119,13 +130,14 @@ export function ModeMenu() {
     <div className="menu" role="dialog" aria-modal="true" aria-labelledby="menu-title">
       <div className="menu-side">
         <header className="menu-head">
+          <LangSwitch />
           <h1 id="menu-title" className="menu-title">
             AIRPORT <b>24H</b>
           </h1>
-          <p className="menu-lede">활주로 하나, 게이트 네 개. 착륙부터 이륙까지 공항의 하루를 관제하세요.</p>
+          <p className="menu-lede">{t("ui.menu.lede")}</p>
         </header>
 
-        <nav className="msigns" aria-label="게임 모드">
+        <nav className="msigns" aria-label={t("ui.menu.modes")}>
           {MODES.map((m) => (
             <button
               key={m.id}
@@ -138,54 +150,45 @@ export function ModeMenu() {
                 {m.arrow}
               </span>
               <span className="msign-title">
-                {m.title}
-                {m.id === "tutorial" && learned === false && <span className="msign-new">처음이라면</span>}
+                {t(`mode.title.${m.id}`)}
+                {m.id === "tutorial" && learned === false && <span className="msign-new">{t("ui.menu.new")}</span>}
               </span>
-              <span className="msign-line">{m.line}</span>
+              <span className="msign-line">{t(`ui.menu.line.${m.id}`)}</span>
             </button>
           ))}
         </nav>
       </div>
 
-      <section className="menu-detail" aria-label={`${MODES.find((m) => m.id === shown)!.title} 설정`}>
+      <section className="menu-detail" aria-label={t("ui.menu.settings", { mode: t(`mode.title.${shown}`) })}>
         {shown === "tutorial" && (
           <>
-            <h2>튜토리얼</h2>
-            <p>
-              맑은 오전, 착륙기 한 대와 게이트에서 출발을 준비하는 항공기 한 대뿐입니다. 화면 아래쪽 안내 카드를
-              따라 지시를 내리면 됩니다. 다음에 누를 곳은 노란 테두리로 깜빡입니다.
-            </p>
-            <ol className="goals-list tutorial-steps" aria-label="배우는 순서">
-              <li>착륙 허가</li>
-              <li>게이트 배정</li>
-              <li>푸시백 승인</li>
-              <li>활주로까지 지상 유도</li>
-              <li>활주로 진입과 이륙 허가</li>
+            <h2>{t("mode.title.tutorial")}</h2>
+            <p>{t("ui.menu.tutorial.about")}</p>
+            <ol className="goals-list tutorial-steps" aria-label={t("ui.menu.tutorial.steps")}>
+              <li>{t("ui.menu.tutorial.step1")}</li>
+              <li>{t("ui.menu.tutorial.step2")}</li>
+              <li>{t("ui.menu.tutorial.step3")}</li>
+              <li>{t("ui.menu.tutorial.step4")}</li>
+              <li>{t("ui.menu.tutorial.step5")}</li>
             </ol>
-            <p className="menu-note">몇 분이면 끝납니다. 점수와 기록은 남지 않습니다.</p>
+            <p className="menu-note">{t("ui.menu.tutorial.note")}</p>
           </>
         )}
 
         {shown === "endless" && (
           <>
-            <h2>무한 관제</h2>
-            <p>
-              아침 6시에 문을 엽니다. 한 시간마다 들어오고 나가는 비행기가 늘어나고, 날씨와 돌발 상황도 이어집니다.
-            </p>
-            <p>
-              사고·위반이 <b>3회</b> 쌓이거나 충돌이 한 번이라도 나면 끝납니다.
-            </p>
+            <h2>{t("mode.title.endless")}</h2>
+            <p>{t("ui.menu.endless.about")}</p>
+            <p>{t("ui.menu.endless.rule")}</p>
             <div className="menu-record">
               {best ? (
                 <>
-                  <span>최고 기록</span>
-                  <b>{best.movements}편</b>
-                  <span>
-                    {hoursMinutes(best.minutes)} 운영, {best.score}점
-                  </span>
+                  <span>{t("ui.hud.best")}</span>
+                  <b>{t("ui.flights", { n: best.movements })}</b>
+                  <span>{t("ui.menu.endless.record", { time: hoursMinutes(best.minutes), score: best.score })}</span>
                 </>
               ) : (
-                <span>아직 기록이 없습니다. 첫 기록을 세워 보세요.</span>
+                <span>{t("ui.menu.endless.noRecord")}</span>
               )}
             </div>
           </>
@@ -193,8 +196,8 @@ export function ModeMenu() {
 
         {shown === "scenario" && (
           <>
-            <h2>시나리오</h2>
-            <ul className="scenarios" role="radiogroup" aria-label="시나리오">
+            <h2>{t("mode.title.scenario")}</h2>
+            <ul className="scenarios" role="radiogroup" aria-label={t("mode.title.scenario")}>
               {SCENARIOS.map((s) => (
                 <li key={s.id}>
                   <button
@@ -204,21 +207,21 @@ export function ModeMenu() {
                     className={`scenario${s.id === scenario ? " on" : ""}`}
                     onClick={() => setScenario(s.id)}
                   >
-                    <span className="scenario-title">{s.title}</span>
+                    <span className="scenario-title">{t(`mode.scenario.${s.id}.title`)}</span>
                     <span className="scenario-meta">
                       <span>{pad(s.startHour)}</span>
-                      <span>{WEATHER_LABEL[s.weather]}</span>
-                      <span>{durationText(s.duration)}</span>
+                      <span>{t(`sim.weather.${s.weather}`)}</span>
+                      <span>{t.w(hoursMinutes(s.duration))}</span>
                     </span>
-                    <span className="scenario-brief">{s.brief}</span>
+                    <span className="scenario-brief">{t(`mode.scenario.${s.id}.brief`)}</span>
                   </button>
                 </li>
               ))}
             </ul>
-            <p className="scenario-detail">{sc.detail}</p>
-            <ul className="goals-list" aria-label="목표">
+            <p className="scenario-detail">{t(`mode.scenario.${sc.id}.detail`)}</p>
+            <ul className="goals-list" aria-label={t("ui.result.goals")}>
               {sc.goals.map((g) => (
-                <li key={g.kind}>{goalText(g)}</li>
+                <li key={g.kind}>{goalText(t, g)}</li>
               ))}
             </ul>
           </>
@@ -226,25 +229,25 @@ export function ModeMenu() {
 
         {shown === "sandbox" && (
           <>
-            <h2>샌드박스</h2>
+            <h2>{t("mode.title.sandbox")}</h2>
             <fieldset className="field">
-              <legend>시작 시각</legend>
+              <legend>{t("ui.menu.startTime")}</legend>
               <div className="seg">
                 {HOURS.map((h) => (
                   <button
-                    key={h.hour}
+                    key={h}
                     type="button"
-                    aria-pressed={sandbox.startHour === h.hour}
-                    className={sandbox.startHour === h.hour ? "on" : ""}
-                    onClick={() => patch({ startHour: h.hour })}
+                    aria-pressed={sandbox.startHour === h}
+                    className={sandbox.startHour === h ? "on" : ""}
+                    onClick={() => patch({ startHour: h })}
                   >
-                    {h.label}
+                    {t(`ui.menu.hour.${h}`)}
                   </button>
                 ))}
               </div>
             </fieldset>
             <fieldset className="field">
-              <legend>날씨</legend>
+              <legend>{t("ui.hud.weather")}</legend>
               <div className="seg">
                 {WEATHERS.map((w) => (
                   <button
@@ -254,13 +257,13 @@ export function ModeMenu() {
                     className={sandbox.weather === w ? "on" : ""}
                     onClick={() => patch({ weather: w })}
                   >
-                    {WEATHER_LABEL[w]}
+                    {t(`sim.weather.${w}`)}
                   </button>
                 ))}
               </div>
             </fieldset>
             <fieldset className="field">
-              <legend>교통량</legend>
+              <legend>{t("ui.menu.traffic")}</legend>
               <div className="seg">
                 {DENSITIES.map((d) => (
                   <button
@@ -270,7 +273,7 @@ export function ModeMenu() {
                     className={sandbox.density === d.value ? "on" : ""}
                     onClick={() => patch({ density: d.value })}
                   >
-                    {d.label}
+                    {t(d.key)}
                   </button>
                 ))}
               </div>
@@ -282,11 +285,11 @@ export function ModeMenu() {
                   checked={sandbox.weatherChanges}
                   onChange={(e) => patch({ weatherChanges: e.target.checked })}
                 />
-                날씨가 저절로 바뀜
+                {t("ui.menu.weatherChanges")}
               </label>
               <label>
                 <input type="checkbox" checked={sandbox.events} onChange={(e) => patch({ events: e.target.checked })} />
-                돌발 상황 (비상기, 고장, 활주로 점검 등)
+                {t("ui.menu.events")}
               </label>
               <label>
                 <input
@@ -294,10 +297,10 @@ export function ModeMenu() {
                   checked={sandbox.autopilot}
                   onChange={(e) => patch({ autopilot: e.target.checked })}
                 />
-                자동 관제를 켠 채로 시작
+                {t("ui.menu.autopilot")}
               </label>
             </div>
-            <p className="menu-note">게임 중에도 날씨와 돌발 상황을 직접 일으킬 수 있습니다. 점수와 기록은 남지 않습니다.</p>
+            <p className="menu-note">{t("ui.menu.sandboxNote")}</p>
           </>
         )}
 
@@ -309,28 +312,25 @@ export function ModeMenu() {
               onReset={() => void resetCareer(newSeed()).then(setCareer)}
             />
           ) : (
-            <p>저장된 커리어를 불러오는 중…</p>
+            <p>{t("ui.menu.loadingCareer")}</p>
           ))}
 
         {shown === "observe" && (
           <>
-            <h2>관찰</h2>
-            <p>
-              자동 관제가 착륙 순서, 게이트, 푸시백, 이륙까지 모두 처리합니다. 항공기를 눌러 정보를 보거나, 관제탑과
-              추적 카메라로 공항을 둘러보세요.
-            </p>
+            <h2>{t("mode.title.observe")}</h2>
+            <p>{t("ui.menu.observe.about")}</p>
             <fieldset className="field">
-              <legend>시작 시각</legend>
+              <legend>{t("ui.menu.startTime")}</legend>
               <div className="seg">
                 {HOURS.map((h) => (
                   <button
-                    key={h.hour}
+                    key={h}
                     type="button"
-                    aria-pressed={observeHour === h.hour}
-                    className={observeHour === h.hour ? "on" : ""}
-                    onClick={() => setObserveHour(h.hour)}
+                    aria-pressed={observeHour === h}
+                    className={observeHour === h ? "on" : ""}
+                    onClick={() => setObserveHour(h)}
                   >
-                    {h.label}
+                    {t(`ui.menu.hour.${h}`)}
                   </button>
                 ))}
               </div>
@@ -346,14 +346,14 @@ export function ModeMenu() {
         >
           <span>
             {shown === "tutorial"
-              ? "튜토리얼 시작"
+              ? t("ui.menu.start.tutorial")
               : shown === "observe"
-              ? "관찰 시작"
-              : shown === "scenario"
-                ? `${sc.title} 시작`
-                : shown === "career"
-                  ? `${career ? planShift(career).day : 1}일차 근무 시작`
-                  : "관제 시작"}
+                ? t("ui.menu.start.observe")
+                : shown === "scenario"
+                  ? t("ui.menu.start.scenario", { title: t(`mode.scenario.${sc.id}.title`) })
+                  : shown === "career"
+                    ? t("ui.menu.start.career", { day: career ? planShift(career).day : 1 })
+                    : t("ui.menu.start.control")}
           </span>
           <span aria-hidden>→</span>
         </button>

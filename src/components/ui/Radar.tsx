@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef } from "react";
 import { interpolatedPose } from "@/client/interpolate";
+import { useT } from "@/client/lang";
 import { useGame } from "@/client/store";
 import { edgesFor, layoutFor } from "@/client/layout";
 import { APPROACH, RUNWAY } from "@/sim/airport";
@@ -12,6 +13,7 @@ export function Radar() {
   const expanded = useGame((s) => s.radarExpanded);
   const toggle = useGame((s) => s.toggleRadar);
   const select = useGame((s) => s.select);
+  const t = useT();
   const view = useRef({ cx: -3500, cy: -500, scale: 1 });
 
   useEffect(() => {
@@ -153,10 +155,10 @@ export function Radar() {
   };
 
   return (
-    <section className={`radar${expanded ? " radar-expanded" : ""}`} aria-label="레이더">
-      <canvas ref={canvas} onClick={onClick} />
+    <section className={`radar${expanded ? " radar-expanded" : ""}`} aria-label={t("ui.radar.label")}>
+      <canvas ref={canvas} onClick={onClick} aria-hidden="true" />
       <button type="button" className="radar-toggle" onClick={toggle}>
-        {expanded ? "레이더 축소" : "레이더 확대"}
+        {expanded ? t("ui.radar.shrink") : t("ui.radar.expand")}
       </button>
     </section>
   );

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { tx } from "@/i18n/text";
 import { airportLayout, drawableEdges } from "./airport";
 import {
   FACILITIES,
@@ -89,7 +90,7 @@ describe("new aircraft and facilities", () => {
     const sim = new Simulation({ schedule: [arrival("J", 180, "A380")], facilities: ["EXTRA_GATES", "HEAVY_GATE"] });
     const no = sim.command({ type: "ASSIGN_GATE", aircraftId: "J", gate: "G5" });
     expect(no.ok).toBe(false);
-    expect(no.reason).toContain("A380");
+    expect(no.reason).toEqual(tx("sim.gate.heavyOnly", { gate: "G5" }));
     expect(sim.command({ type: "ASSIGN_GATE", aircraftId: "J", gate: "G2" }).ok).toBe(true);
     sim.command({ type: "CLEAR_TO_LAND", aircraftId: "J" });
     runUntil(sim, () => phaseOf(sim, "J") === "TURNAROUND", 1500);
@@ -220,18 +221,18 @@ describe("career", () => {
 
   it("buys facilities with funds, in order, and grows the airport's rank", () => {
     let p = { ...newCareer(1), funds: 20000 };
-    expect(cannotBuy(p, "HEAVY_GATE")).toContain("필요");
+    expect(cannotBuy(p, "HEAVY_GATE")).toEqual(tx("mode.career.requires", { name: tx("mode.facility.EXTRA_GATES.name") }));
     expect(airportRank(p.facilities).tier).toBe(1);
     for (const f of FACILITIES) p = buyFacility(p, f.id);
     expect(p.facilities.length).toBe(FACILITIES.length);
     expect(p.funds).toBe(20000 - FACILITIES.reduce((s, f) => s + f.cost, 0));
-    expect(airportRank(p.facilities)).toEqual({ tier: 3, name: "국제공항" });
-    expect(cannotBuy(p, "CAT3")).toBe("완공");
+    expect(airportRank(p.facilities)).toEqual({ tier: 3, name: tx("mode.rank.3") });
+    expect(cannotBuy(p, "CAT3")).toEqual(tx("mode.career.built"));
   });
 
   it("refuses a purchase it can't afford", () => {
     const p = newCareer(1);
-    expect(cannotBuy(p, "GROUND_CREW")).toBe("예산 부족");
+    expect(cannotBuy(p, "GROUND_CREW")).toEqual(tx("mode.career.noFunds"));
     expect(buyFacility(p, "GROUND_CREW")).toBe(p);
   });
 

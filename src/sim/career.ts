@@ -6,14 +6,13 @@
  *
  * Everything here is pure: the profile is stored by the client.
  */
+import { type Text, tx } from "@/i18n/text";
 import { Rng } from "./rng";
 import type { Evaluation, FacilityId, Grade, Stats, WeatherKind } from "./types";
 
+/** Words on screen: `mode.facility.<id>.name`, `.effect` (what it changes, in one line). */
 export interface FacilityDef {
   id: FacilityId;
-  name: string;
-  /** What it changes, in one line. */
-  effect: string;
   cost: number;
   /** Has to be built first. */
   requires?: FacilityId;
@@ -21,18 +20,12 @@ export interface FacilityDef {
 
 /** In the order the shop lists them: cheapest first. */
 export const FACILITIES: readonly FacilityDef[] = [
-  { id: "GROUND_CREW", name: "지상 조업 인력 증원", effect: "지상 조업 시간 20% 단축", cost: 1500 },
-  { id: "SNOW_FLEET", name: "제설·제빙 장비", effect: "활주로 제설과 제빙 시간 절반", cost: 1800 },
-  { id: "RAPID_EXITS", name: "고속 탈출 유도로", effect: "착륙기가 더 빨리 활주로를 비움", cost: 2000 },
-  { id: "CAT3", name: "CAT III 계기착륙시설", effect: "안개·눈 속 복행 확률 75% 감소", cost: 2500 },
-  { id: "EXTRA_GATES", name: "터미널 확장", effect: "게이트 G5·G6 추가, 주기장 여유", cost: 3500 },
-  {
-    id: "HEAVY_GATE",
-    name: "대형기 전용 게이트",
-    effect: "G2를 코드 F로 개조, A380 취항",
-    cost: 3000,
-    requires: "EXTRA_GATES",
-  },
+  { id: "GROUND_CREW", cost: 1500 },
+  { id: "SNOW_FLEET", cost: 1800 },
+  { id: "RAPID_EXITS", cost: 2000 },
+  { id: "CAT3", cost: 2500 },
+  { id: "EXTRA_GATES", cost: 3500 },
+  { id: "HEAVY_GATE", cost: 3000, requires: "EXTRA_GATES" },
 ];
 
 export function facilityById(id: FacilityId): FacilityDef {
@@ -88,14 +81,15 @@ export function isCareerProfile(v: unknown): v is CareerProfile {
 
 export interface AirportRank {
   tier: 1 | 2 | 3;
-  name: string;
+  /** `mode.rank.<tier>`. */
+  name: Text;
 }
 
 export function airportRank(facilities: readonly FacilityId[]): AirportRank {
   const has = (id: FacilityId) => facilities.includes(id);
-  if (has("EXTRA_GATES") && has("HEAVY_GATE")) return { tier: 3, name: "국제공항" };
-  if (facilities.length >= 2 || has("EXTRA_GATES")) return { tier: 2, name: "지역 거점공항" };
-  return { tier: 1, name: "지방 공항" };
+  if (has("EXTRA_GATES") && has("HEAVY_GATE")) return { tier: 3, name: tx("mode.rank.3") };
+  if (facilities.length >= 2 || has("EXTRA_GATES")) return { tier: 2, name: tx("mode.rank.2") };
+  return { tier: 1, name: tx("mode.rank.1") };
 }
 
 /** A shift's conditions: deterministic from the career seed and the day. */
@@ -205,11 +199,13 @@ export function settleShift(
 }
 
 /** Why a facility can't be bought yet, or null if it can. */
-export function cannotBuy(profile: CareerProfile, id: FacilityId): string | null {
+export function cannotBuy(profile: CareerProfile, id: FacilityId): Text | null {
   const def = facilityById(id);
-  if (profile.facilities.includes(id)) return "완공";
-  if (def.requires && !profile.facilities.includes(def.requires)) return `${facilityById(def.requires).name} 필요`;
-  if (profile.funds < def.cost) return "예산 부족";
+  if (profile.facilities.includes(id)) return tx("mode.career.built");
+  if (def.requires && !profile.facilities.includes(def.requires)) {
+    return tx("mode.career.requires", { name: tx(`mode.facility.${def.requires}.name`) });
+  }
+  if (profile.funds < def.cost) return tx("mode.career.noFunds");
   return null;
 }
 

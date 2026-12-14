@@ -15,6 +15,7 @@ import { type BloomEffect, ToneMappingMode } from "postprocessing";
 import { useEffect, useRef } from "react";
 import { HalfFloatType } from "three";
 import { effectiveQuality, type Quality, useGraphics } from "@/client/graphics";
+import { useReducedMotion } from "@/client/motion";
 import { HeatHaze } from "./HeatHaze";
 import { sceneLight } from "./materials";
 
@@ -29,6 +30,7 @@ function useNightBloom() {
 }
 
 function HighEffects() {
+  const calm = useReducedMotion();
   const bloom = useNightBloom();
   // n8ao ships no types; only this setting is touched.
   const ao = useRef<{ configuration: { transparencyAware: boolean } }>(null);
@@ -41,7 +43,7 @@ function HighEffects() {
     <EffectComposer multisampling={0} frameBufferType={HalfFloatType}>
       {/* Screen-space radius: the camera ranges from a stand close-up to the whole field. */}
       <N8AO ref={ao} halfRes quality="medium" screenSpaceRadius aoRadius={64} distanceFalloff={0.4} intensity={4} />
-      <HeatHaze />
+      {!calm && <HeatHaze />}
       <Bloom ref={bloom} mipmapBlur luminanceThreshold={1} luminanceSmoothing={0.3} radius={0.72} />
       <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
       <SMAA />
@@ -51,10 +53,11 @@ function HighEffects() {
 }
 
 function MediumEffects() {
+  const calm = useReducedMotion();
   const bloom = useNightBloom();
   return (
     <EffectComposer multisampling={4} frameBufferType={HalfFloatType}>
-      <HeatHaze />
+      {!calm && <HeatHaze />}
       <Bloom ref={bloom} mipmapBlur luminanceThreshold={1} luminanceSmoothing={0.3} radius={0.72} />
       <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
       <Vignette offset={0.32} darkness={0.4} />
