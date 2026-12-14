@@ -70,7 +70,7 @@ export const SIM = {
 
   // Command refusals.
   "sim.cmd.noAircraft": { ko: "해당 항공기가 없습니다", en: "No such aircraft" },
-  "sim.cmd.notNow": { ko: "{cs}: 현재 단계({phase})에서 불가능한 지시", en: "{cs}: not possible during {phase}" },
+  "sim.cmd.notNow": { ko: "{cs}: 현재 단계({phase})에서 불가능한 지시", en: "{cs} can't take that instruction now ({phase})" },
   "sim.cmd.noRoute": { ko: "경로 없음", en: "No route" },
   "sim.gate.unknown": { ko: "{gate} 게이트 없음", en: "There is no gate {gate}" },
   "sim.gate.heavyOnly": {
@@ -122,7 +122,7 @@ export const SIM = {
   "sim.noGate": { ko: "{cs} 게이트 미배정 — 유도로 대기 중.", en: "{cs} has no gate — waiting on the taxiway." },
   "sim.deice": {
     ko: "{cs} 강설 — 출발 전 제빙 작업 추가 (+{min}분).",
-    en: "{cs} snow — de-icing added before departure (+{min} min).",
+    en: "{cs}: snowing — de-icing added before departure (+{min} min).",
   },
   "sim.ready": { ko: "{cs} 지상 조업 완료 — 푸시백 요청.", en: "{cs} turnaround complete — requesting pushback." },
   "sim.pushedBack": { ko: "{cs} 푸시백 완료 — 지상 이동 허가 대기.", en: "{cs} pushback complete — awaiting taxi clearance." },
@@ -201,6 +201,6 @@ export const SIM = {
   "sim.eval.noMovements": { ko: "처리 편수 없음", en: "No flights handled" },
   "sim.eval.onTimeRate": { ko: "정시율 {pct}%", en: "{pct}% on time" },
   "sim.eval.handled": { ko: "{n}편 처리", en: (p) => `${plural(p.n!, "flight")} handled` },
-  "sim.eval.handledOfDue": { ko: "{n}편 / 예정 {due}편", en: "{n} of {due} flights due" },
+  "sim.eval.handledOfDue": { ko: "{n}편 / 예정 {due}편", en: "{n} of {due} scheduled flights" },
   "sim.eval.emergencyLanded": { ko: "{n} / {of}대 착륙", en: "{n} of {of} landed" },
 } satisfies Record<string, Entry>;

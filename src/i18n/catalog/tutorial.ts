@@ -32,7 +32,7 @@ export const TUTORIAL = {
   // coach card) is the phone layout, where strips and panel sit under the view.
   "tut.select": {
     ko: (p) => `${p.why} ${p.stacked ? "아래 스트립 줄" : "왼쪽 스트립"}에서 ${ul(p.cs)} 누르세요. 화면 속 항공기를 눌러도 됩니다.`,
-    en: (p) => `${p.why} Tap ${p.cs} in the ${p.stacked ? "strip row below" : "strips on the left"}, or tap the aircraft itself.`,
+    en: (p) => `${p.why} Select ${p.cs} in the ${p.stacked ? "strip row below" : "strips on the left"}, or the aircraft itself.`,
   },
   "tut.press": {
     ko: (p) => `${p.why} ${p.stacked ? "아래" : "오른쪽"} 패널에서 ${p.label} 버튼을 누르세요.`,
@@ -71,7 +71,7 @@ export const TUTORIAL = {
   "tut.gate.title": { ko: "게이트를 정하세요", en: "Pick a gate" },
   "tut.gate.select": {
     ko: (p) => `${ga(p.cs)} 내린 뒤 들어갈 게이트가 필요합니다. ${p.stacked ? "아래 스트립 줄" : "왼쪽 스트립"}에서 ${ul(p.cs)} 누르세요.`,
-    en: (p) => `${p.cs} needs a gate to go to after landing. Tap ${p.cs} in the ${p.stacked ? "strip row below" : "strips on the left"}.`,
+    en: (p) => `${p.cs} needs a gate to go to after landing. Select ${p.cs} in the ${p.stacked ? "strip row below" : "strips on the left"}.`,
   },
   "tut.gate.pick": {
     ko: "패널 아래 게이트 중 비어 있는 곳을 하나 고르세요. 흐리게 보이는 게이트는 다른 항공기가 쓰고 있습니다. 착륙 전이라도 미리 정해 두면 내리자마자 곧장 들어갑니다.",
@@ -83,7 +83,7 @@ export const TUTORIAL = {
     ko: (p) =>
       `${ga(p.cs)} 활주로 ${p.rwy}에 내립니다. 기다리는 동안 위쪽의 ×4, ×8로 시간을 빨리 감을 수 있습니다. 바쁠 때는 ‘정지’를 눌러 두고 생각해도 됩니다.`,
     en: (p) =>
-      `${p.cs} is landing on runway ${p.rwy}. While you wait, ×4 and ×8 at the top speed time up. When it gets busy, press ‘Pause’ and think.`,
+      `${p.cs} is landing on runway ${p.rwy}. While you wait, ×4 and ×8 at the top speed things up. When it gets busy, press Pause and take your time.`,
   },
 
   "tut.pushback.waitTitle": { ko: "출발 준비를 기다립니다", en: "Waiting for the departure" },

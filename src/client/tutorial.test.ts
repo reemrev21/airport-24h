@@ -86,7 +86,7 @@ describe("tutorial coach", () => {
     const ko = words("ko", coach.body);
     const en = words("en", coach.body);
     expect(ko).toContain(`${arr.callsign}${closedSyllable(arr.callsign) ? "을" : "를"} 누르세요`);
-    expect(en).toContain(`Tap ${arr.callsign}`);
+    expect(en).toContain(`Select ${arr.callsign}`);
     expect(en).not.toMatch(/[가-힣]/);
     expect(`${ko}${en}`).not.toMatch(/undefined|\{\w+\}/);
   });
