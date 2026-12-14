@@ -1988,3 +1988,78 @@ input[type="checkbox"] {
     transition: none;
   }
 }
+
+/* ---------- Tutorial coach ---------- */
+
+.coach {
+  width: 340px;
+  gap: 6px;
+  padding: 12px 14px 14px;
+  border-color: rgba(243, 198, 35, 0.45);
+}
+
+/* Progress as a runway centreline: one dash per step. */
+.coach-track {
+  display: flex;
+  gap: 5px;
+  margin: 0 0 4px;
+  padding: 0;
+  list-style: none;
+}
+
+.coach-track li {
+  flex: 1;
+  height: 4px;
+  border-radius: 1px;
+  background: var(--panel-line);
+}
+
+.coach-track li.past {
+  background: var(--sign-yellow);
+}
+
+.coach-track li.now {
+  background: var(--ink);
+}
+
+.coach-title {
+  font-size: 15px;
+  color: var(--sign-yellow);
+}
+
+.coach-body {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--ink);
+  word-break: keep-all;
+}
+
+.coach-ack {
+  margin-top: 6px;
+}
+
+/* The control the coach points at (the selector is set by the coach). */
+@keyframes coach-pulse {
+  0%,
+  100% {
+    outline-color: rgba(243, 198, 35, 0.95);
+    outline-offset: 2px;
+  }
+  50% {
+    outline-color: rgba(243, 198, 35, 0.25);
+    outline-offset: 5px;
+  }
+}
+
+/* Tutorial entry on the mode menu: shown until the tutorial has been finished once. */
+.msign-new {
+  margin-left: 8px;
+  padding: 1px 6px;
+  border-radius: 2px;
+  background: var(--sign-red);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  vertical-align: 2px;
+}

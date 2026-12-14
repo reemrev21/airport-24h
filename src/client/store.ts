@@ -59,8 +59,8 @@ interface GameState {
    * until the new session reports in.
    */
   snapshotSetup: GameSetup | null;
-  /** The mode last started: the menu opens on it. */
-  lastMode: ModeId;
+  /** The mode last started: the menu opens on it (null before the first game). */
+  lastMode: ModeId | null;
   /** The pause menu is open. */
   menuOpen: boolean;
   connect: () => () => void;
@@ -120,7 +120,7 @@ export const useGame = create<GameState>((set, get) => ({
   screen: "menu",
   setup: null,
   snapshotSetup: null,
-  lastMode: "endless",
+  lastMode: null,
   menuOpen: false,
 
   connect: () => {

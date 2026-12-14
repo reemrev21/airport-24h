@@ -166,6 +166,7 @@ export function AircraftPanel() {
               key={c}
               type="button"
               className={STOP_COMMANDS.has(c) ? "sign sign-stop" : "sign sign-go"}
+              data-command={c}
               onClick={() => send({ type: c, aircraftId: a.id })}
             >
               {c === "TAXI_TO_RUNWAY" ? `${COMMAND_LABEL[c]} ${runway}` : COMMAND_LABEL[c]}

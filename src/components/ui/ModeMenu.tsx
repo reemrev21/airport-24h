@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { loadCareer, resetCareer, saveCareer } from "@/client/careerSave";
 import { type EndlessRecord, hoursMinutes, loadBest } from "@/client/records";
 import { newSeed, useGame } from "@/client/store";
+import { tutorialDone } from "@/client/tutorial";
 import { type CareerProfile, planShift } from "@/sim/career";
 import { DEFAULT_SANDBOX, SCENARIOS, type SandboxSettings, type ScenarioId } from "@/sim/modes";
 import type { ModeId, WeatherKind } from "@/sim/types";
@@ -15,6 +16,7 @@ import { CareerPanel } from "./CareerPanel";
  * location sign, the "you are here" of an airfield.
  */
 const MODES: Array<{ id: ModeId; title: string; arrow: string; line: string }> = [
+  { id: "tutorial", title: "튜토리얼", arrow: "↙", line: "착륙 한 대, 이륙 한 대로 관제를 배웁니다." },
   { id: "endless", title: "무한 관제", arrow: "↖", line: "교통량이 계속 늘어납니다. 얼마나 버틸 수 있을까요?" },
   { id: "career", title: "커리어", arrow: "↑", line: "지방 공항에서 시작해 국제공항으로 키웁니다." },
   { id: "scenario", title: "시나리오", arrow: "←", line: "정해진 상황과 목표, 제한 시간." },
@@ -62,7 +64,10 @@ function pad(h: number): string {
 
 export function ModeMenu() {
   const start = useGame((s) => s.start);
-  const [mode, setMode] = useState<ModeId>(() => useGame.getState().lastMode);
+  const [mode, setMode] = useState<ModeId>(() => useGame.getState().lastMode ?? "endless");
+  // null until the save has been read.
+  const [learned, setLearned] = useState<boolean | null>(null);
+  const [picked, setPicked] = useState(false);
   const [scenario, setScenario] = useState<ScenarioId>("snow");
   const [sandbox, setSandbox] = useState<SandboxSettings>(DEFAULT_SANDBOX);
   const [observeHour, setObserveHour] = useState(8);
@@ -73,10 +78,19 @@ export function ModeMenu() {
     let live = true;
     void loadBest().then((r) => live && setBest(r));
     void loadCareer(newSeed()).then((p) => live && setCareer(p));
+    void tutorialDone().then((done) => live && setLearned(done));
     return () => {
       live = false;
     };
   }, []);
+
+  // Someone who has never finished the tutorial and hasn't played yet this visit lands on it.
+  const firstVisit = learned === false && !picked && useGame.getState().lastMode === null;
+  const shown: ModeId = firstVisit ? "tutorial" : mode;
+  const choose = (m: ModeId) => {
+    setPicked(true);
+    setMode(m);
+  };
 
   const changeCareer = (p: CareerProfile) => {
     setCareer(p);
@@ -88,7 +102,9 @@ export function ModeMenu() {
 
   const go = () => {
     const seed = newSeed();
-    if (mode === "endless") start({ mode, seed });
+    const mode = shown;
+    if (mode === "tutorial") start({ mode, seed });
+    else if (mode === "endless") start({ mode, seed });
     else if (mode === "scenario") start({ mode, seed, scenario });
     else if (mode === "sandbox") start({ mode, seed, sandbox });
     else if (mode === "career") {
@@ -114,22 +130,43 @@ export function ModeMenu() {
             <button
               key={m.id}
               type="button"
-              className={`msign${m.id === mode ? " here" : ""}`}
-              aria-pressed={m.id === mode}
-              onClick={() => setMode(m.id)}
+              className={`msign${m.id === shown ? " here" : ""}`}
+              aria-pressed={m.id === shown}
+              onClick={() => choose(m.id)}
             >
               <span className="msign-arrow" aria-hidden>
                 {m.arrow}
               </span>
-              <span className="msign-title">{m.title}</span>
+              <span className="msign-title">
+                {m.title}
+                {m.id === "tutorial" && learned === false && <span className="msign-new">처음이라면</span>}
+              </span>
               <span className="msign-line">{m.line}</span>
             </button>
           ))}
         </nav>
       </div>
 
-      <section className="menu-detail" aria-label={`${MODES.find((m) => m.id === mode)!.title} 설정`}>
-        {mode === "endless" && (
+      <section className="menu-detail" aria-label={`${MODES.find((m) => m.id === shown)!.title} 설정`}>
+        {shown === "tutorial" && (
+          <>
+            <h2>튜토리얼</h2>
+            <p>
+              맑은 오전, 착륙기 한 대와 게이트에서 출발을 준비하는 항공기 한 대뿐입니다. 화면 아래쪽 안내 카드를
+              따라 지시를 내리면 됩니다. 다음에 누를 곳은 노란 테두리로 깜빡입니다.
+            </p>
+            <ol className="goals-list tutorial-steps" aria-label="배우는 순서">
+              <li>착륙 허가</li>
+              <li>게이트 배정</li>
+              <li>푸시백 승인</li>
+              <li>활주로까지 지상 유도</li>
+              <li>활주로 진입과 이륙 허가</li>
+            </ol>
+            <p className="menu-note">몇 분이면 끝납니다. 점수와 기록은 남지 않습니다.</p>
+          </>
+        )}
+
+        {shown === "endless" && (
           <>
             <h2>무한 관제</h2>
             <p>
@@ -154,7 +191,7 @@ export function ModeMenu() {
           </>
         )}
 
-        {mode === "scenario" && (
+        {shown === "scenario" && (
           <>
             <h2>시나리오</h2>
             <ul className="scenarios" role="radiogroup" aria-label="시나리오">
@@ -187,7 +224,7 @@ export function ModeMenu() {
           </>
         )}
 
-        {mode === "sandbox" && (
+        {shown === "sandbox" && (
           <>
             <h2>샌드박스</h2>
             <fieldset className="field">
@@ -264,7 +301,7 @@ export function ModeMenu() {
           </>
         )}
 
-        {mode === "career" &&
+        {shown === "career" &&
           (career ? (
             <CareerPanel
               profile={career}
@@ -275,7 +312,7 @@ export function ModeMenu() {
             <p>저장된 커리어를 불러오는 중…</p>
           ))}
 
-        {mode === "observe" && (
+        {shown === "observe" && (
           <>
             <h2>관찰</h2>
             <p>
@@ -305,14 +342,16 @@ export function ModeMenu() {
           type="button"
           className="sign sign-go menu-start"
           onClick={go}
-          disabled={mode === "career" && !career}
+          disabled={shown === "career" && !career}
         >
           <span>
-            {mode === "observe"
+            {shown === "tutorial"
+              ? "튜토리얼 시작"
+              : shown === "observe"
               ? "관찰 시작"
-              : mode === "scenario"
+              : shown === "scenario"
                 ? `${sc.title} 시작`
-                : mode === "career"
+                : shown === "career"
                   ? `${career ? planShift(career).day : 1}일차 근무 시작`
                   : "관제 시작"}
           </span>

@@ -4,6 +4,7 @@ import { loadCareer, settleSaved } from "@/client/careerSave";
 import { gameMinutes } from "@/client/format";
 import { type EndlessRecord, hoursMinutes, submitRun } from "@/client/records";
 import { newSeed, useGame } from "@/client/store";
+import { markTutorialDone } from "@/client/tutorial";
 import { type CareerProfile, type ShiftPay, airportRank, planShift } from "@/sim/career";
 import { GRADE_LABEL } from "@/sim/evaluation";
 import type { Evaluation } from "@/sim/types";
@@ -42,7 +43,9 @@ export function ResultOverlay() {
     if (!st || !setup || recordedFor.current === setup) return;
     recordedFor.current = setup;
     let live = true;
-    if (setup.mode === "endless") {
+    if (setup.mode === "tutorial") {
+      if (st.session.result?.outcome === "won") void markTutorialDone();
+    } else if (setup.mode === "endless") {
       void submitRun({ movements: st.stats.completedMovements, minutes: gameMinutes(st.time), score: st.stats.score }).then(
         (r) => live && setRecord(r),
       );
@@ -63,6 +66,8 @@ export function ResultOverlay() {
     start({ mode: "career", seed: newSeed(), plan: planShift(p), facilities: [...p.facilities] });
   };
   const career = setup?.mode === "career";
+  // After the tutorial the way on is the menu, not another lap.
+  const learned = setup?.mode === "tutorial" && result?.outcome === "won";
 
   if (!session || !result || !stats) return null;
   const onTime = stats.completedMovements > 0 ? Math.round((stats.onTimeMovements / stats.completedMovements) * 100) : null;
@@ -131,6 +136,15 @@ export function ResultOverlay() {
               </button>
               <button type="button" className="sign sign-location" onClick={returnToMenu}>
                 시설 공사·메뉴
+              </button>
+            </>
+          ) : learned ? (
+            <>
+              <button ref={first} type="button" className="sign sign-go" onClick={returnToMenu}>
+                모드 선택으로
+              </button>
+              <button type="button" className="sign sign-location" onClick={restart}>
+                한 번 더
               </button>
             </>
           ) : (

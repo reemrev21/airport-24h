@@ -34,6 +34,7 @@ function Strip({ a, now, selected }: { a: AircraftSnapshot; now: number; selecte
       <button
         type="button"
         className={`strip ${arrival ? "strip-arr" : "strip-dep"}${selected ? " strip-selected" : ""}${a.phase === "CRASHED" ? " strip-crashed" : ""}${a.emergency ? " strip-emergency" : ""}`}
+        data-aircraft={a.id}
         onClick={() => select(a.id)}
       >
         <span className="strip-cs">{a.callsign}</span>

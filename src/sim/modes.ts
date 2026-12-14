@@ -7,11 +7,12 @@
  *   sandbox   the player picks the hour, weather, traffic and events
  *   observe   the automatic controller runs the field; the player watches
  *   career    one shift a day; the grade pays for facilities (see career.ts)
+ *   tutorial  one arrival and one departure, walked through step by step
  */
 import type { ShiftPlan } from "./career";
 import { CLOCK_FACTOR } from "./constants";
 import type { RandomEventKind, SimulationOptions } from "./engine";
-import { endlessRate, fleetFor, generateSchedule } from "./schedule";
+import { AIRLINES, APPROACH_DURATION, GROUND_ALLOWANCE, type ScheduledFlight, endlessRate, fleetFor, generateSchedule } from "./schedule";
 import type {
   Evaluation,
   FacilityId,
@@ -56,7 +57,8 @@ export type GameSetup =
   | { mode: "scenario"; seed: number; scenario: ScenarioId }
   | { mode: "sandbox"; seed: number; sandbox: SandboxSettings }
   | { mode: "observe"; seed: number; startHour: number }
-  | { mode: "career"; seed: number; plan: ShiftPlan; facilities: FacilityId[] };
+  | { mode: "career"; seed: number; plan: ShiftPlan; facilities: FacilityId[] }
+  | { mode: "tutorial"; seed: number };
 
 /** A scripted event: fired at `at` (sim seconds), retried until it can happen. */
 export interface ScriptedEvent {
@@ -163,6 +165,7 @@ export const SCENARIOS: readonly ScenarioDef[] = [
 ];
 
 export const MODE_TITLE: Record<ModeId, string> = {
+  tutorial: "튜토리얼",
   endless: "무한 관제",
   scenario: "시나리오",
   sandbox: "샌드박스",
@@ -268,6 +271,18 @@ export function buildSession(setup: GameSetup): Session {
         rules: careerRules(plan),
       };
     }
+    case "tutorial":
+      return {
+        options: {
+          seed,
+          startHour: 10,
+          schedule: tutorialSchedule(),
+          weather: "CLEAR",
+          randomEvents: false,
+          weatherChanges: false,
+        },
+        rules: tutorialRules(),
+      };
     case "observe":
       return {
         options: {
@@ -281,6 +296,75 @@ export function buildSession(setup: GameSetup): Session {
         rules: openRules("observe"),
       };
   }
+}
+
+/** The tutorial's arrival: it enters the approach as the session starts. */
+export const TUTORIAL_ARRIVAL = "T1";
+/** The tutorial's departure: parked at G1, its turnaround just begun. */
+export const TUTORIAL_DEPARTURE = "T2";
+
+/** Two flights and nothing else, so the tutorial can't be crowded out. */
+export function tutorialSchedule(): ScheduledFlight[] {
+  const airline = AIRLINES.find((a) => a.code === "PGN") ?? AIRLINES[0]!;
+  const sta = APPROACH_DURATION + 6;
+  return [
+    {
+      id: TUTORIAL_DEPARTURE,
+      type: "B737",
+      airline,
+      arrivalCallsign: `${airline.code}101`,
+      departureCallsign: `${airline.code}102`,
+      origin: "CJU",
+      destination: "NRT",
+      sta: null,
+      // Turnaround (110 s) and the arrival's handling fit well before this.
+      std: 480,
+      spawnTime: 0,
+      startGate: "G1",
+      startProgress: 0,
+    },
+    {
+      id: TUTORIAL_ARRIVAL,
+      type: "A320",
+      airline,
+      arrivalCallsign: `${airline.code}215`,
+      departureCallsign: `${airline.code}216`,
+      origin: "KIX",
+      destination: "FUK",
+      sta,
+      std: sta + 110 + GROUND_ALLOWANCE + 60,
+      spawnTime: sta - APPROACH_DURATION,
+    },
+  ];
+}
+
+function tutorialRules(): SessionRules {
+  return {
+    mode: "tutorial",
+    title: MODE_TITLE.tutorial,
+    endsAt: null,
+    strikesMax: null,
+    evaluate(st) {
+      if (st.collisions > 0) {
+        return {
+          goals: [],
+          result: { outcome: "lost", title: "튜토리얼 중단", reason: "충돌 사고가 났습니다. 처음부터 다시 해 보세요." },
+        };
+      }
+      if (st.arrivals >= 1 && st.departures >= 1) {
+        return {
+          goals: [],
+          result: {
+            outcome: "won",
+            title: "튜토리얼 완료",
+            reason:
+              "착륙 허가, 게이트 배정, 푸시백, 지상 유도, 이륙 허가까지 관제의 한 바퀴를 마쳤습니다. 이제 무한 관제나 커리어에서 실제 교통량을 맡아 보세요.",
+          },
+        };
+      }
+      return { goals: [], result: null };
+    },
+  };
 }
 
 function openRules(mode: ModeId): SessionRules {

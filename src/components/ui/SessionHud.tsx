@@ -7,6 +7,7 @@ import { useGame } from "@/client/store";
 import type { RandomEventKind } from "@/sim/engine";
 import type { WeatherKind } from "@/sim/types";
 import { WEATHER_LABEL } from "@/sim/weather";
+import { TutorialCoach } from "./TutorialCoach";
 
 const WEATHERS: WeatherKind[] = ["CLEAR", "CLOUDY", "RAIN", "FOG", "STORM", "SNOW"];
 
@@ -30,11 +31,14 @@ export function SessionHud() {
       time: st.snapshot?.time ?? 0,
       weather: st.snapshot?.weather.kind ?? "CLEAR",
       moves: st.snapshot?.stats.completedMovements ?? 0,
+      // A restart gets a new seed, and with it a fresh coach.
+      seed: st.setup?.seed ?? 0,
     })),
   );
   const session = s.session;
   if (!session || session.result) return null;
 
+  if (session.mode === "tutorial") return <TutorialCoach key={s.seed} />;
   if (session.mode === "observe") {
     return (
       <aside className="hud hud-observe" aria-label="관찰 모드">

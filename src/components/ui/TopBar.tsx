@@ -90,7 +90,7 @@ export function TopBar() {
         </div>
       </dl>
 
-      <div className="speed" role="group" aria-label="시뮬레이션 속도">
+      <div className="speed" role="group" aria-label="시뮬레이션 속도" data-ui="speed">
         <button type="button" className={s.paused ? "on" : ""} onClick={togglePause} title="일시정지 (Space)">
           {s.paused ? "재개" : "정지"}
         </button>

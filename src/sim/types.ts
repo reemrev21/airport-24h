@@ -203,7 +203,7 @@ export interface GateStatus {
   outOfServiceUntil: number | null;
 }
 
-export type ModeId = "endless" | "scenario" | "sandbox" | "observe" | "career";
+export type ModeId = "tutorial" | "endless" | "scenario" | "sandbox" | "observe" | "career";
 
 export interface SessionGoal {
   label: string;
