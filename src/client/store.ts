@@ -4,7 +4,9 @@ import { clockStart, setClockStart } from "@/sim/clock";
 import type { ShotKind } from "./director";
 import type { RandomEventKind } from "@/sim/engine";
 import type { GameSetup } from "@/sim/modes";
+import { SIM_STEP } from "@/sim/constants";
 import type { FromWorker, ToWorker } from "@/sim/protocol";
+import { arrive, createPlayback, PLAYBACK_HISTORY, type Playback } from "./playback";
 import type { Command, ModeId, SimEvent, SimSnapshot, WeatherKind } from "@/sim/types";
 import { tx, type Words } from "@/i18n/text";
 
@@ -40,10 +42,9 @@ interface Toast {
 
 interface GameState {
   snapshot: SimSnapshot | null;
-  /** Previous snapshot and arrival times, for render interpolation. */
-  prev: SimSnapshot | null;
-  receivedAt: number;
-  interval: number;
+  /** The last few snapshots with distinct sim times (oldest first) and the playhead over them, for render interpolation. */
+  history: SimSnapshot[];
+  playback: Playback;
   events: SimEvent[];
   selectedId: string | null;
   camera: CameraMode;
@@ -107,8 +108,8 @@ function post(msg: ToWorker): void {
 /** Per-session view state, cleared whenever a new session starts. */
 const FRESH = {
   // The last snapshot stays up until the new session's first one replaces it.
-  prev: null,
-  receivedAt: 0,
+  history: [] as SimSnapshot[],
+  playback: createPlayback(),
   events: [] as SimEvent[],
   selectedId: null,
   toast: null,
@@ -118,11 +119,18 @@ const FRESH = {
   guideOpen: false,
 };
 
+/** Appends a snapshot, replacing the last one when the sim has not moved on since. */
+function nextHistory(history: SimSnapshot[], snapshot: SimSnapshot): SimSnapshot[] {
+  const last = history[history.length - 1];
+  if (last && snapshot.time < last.time) return [snapshot]; // a new session
+  const kept = last && snapshot.time === last.time ? history.slice(0, -1) : history;
+  return [...kept.slice(-(PLAYBACK_HISTORY - 1)), snapshot];
+}
+
 export const useGame = create<GameState>((set, get) => ({
   snapshot: null,
-  prev: null,
-  receivedAt: 0,
-  interval: 50,
+  history: [],
+  playback: createPlayback(),
   events: [],
   selectedId: null,
   // The menu shows the field through the director.
@@ -149,15 +157,14 @@ export const useGame = create<GameState>((set, get) => ({
       if (msg.type === "snapshot") {
         if (msg.snapshot.clockStart !== clockStart()) setClockStart(msg.snapshot.clockStart);
         const now = performance.now();
-        const { snapshot, receivedAt, events, selectedId } = get();
+        const { history, playback, events, selectedId } = get();
         const merged = msg.snapshot.events.length ? [...events, ...msg.snapshot.events].slice(-150) : events;
         const stillThere = selectedId && msg.snapshot.aircraft.some((a) => a.id === selectedId);
         set({
-          prev: snapshot,
+          history: nextHistory(history, msg.snapshot),
+          playback: arrive(playback, now, msg.snapshot.time, msg.snapshot.timeScale, SIM_STEP),
           snapshot: msg.snapshot,
           snapshotSetup: get().setup,
-          receivedAt: now,
-          interval: receivedAt ? Math.min(120, Math.max(16, now - receivedAt)) : 50,
           events: merged,
           selectedId: stillThere ? selectedId : null,
         });
