@@ -243,6 +243,7 @@ export const ES: Locale = {
   "ui.error.body": "La pantalla ha tenido un error. Si al reintentar sigue igual, recarga la página.",
   "ui.error.retry": "Volver a llamar",
   "ui.error.reload": "Recargar",
+  "ui.contact.label": "Colaboraciones y alianzas",
   "ui.notFound.title": "No hay pista en esta dirección",
   "ui.notFound.body": "La dirección es incorrecta o ha cambiado.",
   "ui.notFound.home": "Volver a la torre",

@@ -58,7 +58,7 @@
   --ink: #17232e;
   --ink-dim: #55636f;
   --sign-red: #b8232c;
-  --cleared: #1f7f85;
+  --cleared: #1b7379;
   --strip-arr: #cddff1;
   --strip-dep: #f3e6b8;
   --alert: #c2391a;
@@ -74,7 +74,7 @@
   --who: #136b70;
   --tower: #17232e;
   --alert-ink: #a82d12;
-  --cleared-ink: #1f7f85;
+  --cleared-ink: #1b7379;
   --detail: #fbfbf8;
   --scrim-rgb: 236, 237, 232;
   --over-scene-shadow: 0 0 3px rgba(255, 255, 255, 0.9);
@@ -2005,10 +2005,25 @@ input[type="checkbox"] {
 }
 
 /* Under the mode signs: the way into the guide for anyone new to the tower. */
+/* Enquiries: the address is text to copy, not a link that opens a mail app. */
+.menu-contact {
+  position: absolute;
+  left: 56px;
+  bottom: 22px;
+  margin: 0;
+  color: var(--ink-dim);
+  font-size: 13px;
+}
+
+.menu-contact span {
+  color: var(--ink);
+  user-select: all;
+}
+
 .menu-guide {
   align-self: flex-start;
-  margin-top: 16px;
-  padding: 0;
+  margin-top: 8px;
+  padding: 8px 0; /* taller target, same place */
   border: 0;
   background: none;
   color: var(--ink);
@@ -2598,6 +2613,10 @@ input[type="checkbox"] {
     gap: 24px;
     padding: 32px;
   }
+  .menu-contact {
+    left: 32px;
+    bottom: 12px;
+  }
 }
 
 @media (max-width: 800px) and (orientation: portrait), (max-width: 800px) and (min-height: 521px) {
@@ -2608,6 +2627,10 @@ input[type="checkbox"] {
     padding: 20px 16px;
     overflow-y: auto;
     background: rgba(var(--scrim-rgb), 0.8);
+  }
+  .menu-contact {
+    position: static;
+    padding-bottom: 8px;
   }
   .menu-lede {
     margin-bottom: 16px;
@@ -2832,8 +2855,9 @@ input[type="checkbox"] {
   /* Mode menu: signs and details side by side, each scrolling. */
   .game > .menu {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
     align-content: stretch;
-    gap: 16px;
+    gap: 8px 16px;
     padding: 14px 20px;
     background: rgba(var(--scrim-rgb), 0.82);
   }
@@ -2842,6 +2866,11 @@ input[type="checkbox"] {
     min-height: 0;
     max-height: 100%;
     overflow-y: auto;
+  }
+  .menu-contact {
+    position: static;
+    grid-column: 1 / -1;
+    font-size: 12px;
   }
   .menu-title {
     font-size: 30px;

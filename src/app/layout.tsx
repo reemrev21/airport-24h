@@ -18,7 +18,16 @@ export const metadata: Metadata = {
   title: TITLE,
   description: DESCRIPTION,
   applicationName: "AIRPORT 24H",
-  openGraph: { type: "website", siteName: "AIRPORT 24H", title: TITLE, description: DESCRIPTION },
+  keywords: ["airport game", "air traffic control", "ATC simulator", "tower control", "browser game", "공항 게임", "관제 시뮬레이터"],
+  openGraph: {
+    type: "website",
+    url: "/",
+    siteName: "AIRPORT 24H",
+    title: TITLE,
+    description: DESCRIPTION,
+    locale: "en_US",
+    alternateLocale: ["ko_KR", "ja_JP", "zh_CN", "zh_TW", "es_ES"],
+  },
   twitter: { card: "summary_large_image", title: TITLE, description: DESCRIPTION },
 };
 

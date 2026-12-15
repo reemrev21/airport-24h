@@ -230,6 +230,7 @@ export const JA: Locale = {
   "ui.error.body": "画面でエラーが起きました。もう一度試しても直らない場合は、再読み込みしてください。",
   "ui.error.retry": "もう一度交信",
   "ui.error.reload": "再読み込み",
+  "ui.contact.label": "協業・コラボのお問い合わせ",
   "ui.notFound.title": "このアドレスに滑走路はありません",
   "ui.notFound.body": "アドレスが間違っているか、変更されています。",
   "ui.notFound.home": "管制塔に戻る",

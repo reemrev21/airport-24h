@@ -223,6 +223,7 @@ export const ZH_HANS: Locale = {
   "ui.error.body": "画面出现错误。如果重试后仍然如此，请刷新页面。",
   "ui.error.retry": "重新呼叫",
   "ui.error.reload": "刷新",
+  "ui.contact.label": "合作与联名咨询",
   "ui.notFound.title": "这个地址没有跑道",
   "ui.notFound.body": "地址有误，或已变更。",
   "ui.notFound.home": "返回塔台",

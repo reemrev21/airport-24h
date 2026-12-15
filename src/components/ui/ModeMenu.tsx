@@ -1,4 +1,5 @@
 "use client";
+import { CONTACT_EMAIL } from "@/client/contact";
 import { useEffect, useState } from "react";
 import { loadCareer, resetCareer, saveCareer } from "@/client/careerSave";
 import { type T, useT } from "@/client/lang";
@@ -348,6 +349,9 @@ export function ModeMenu() {
           <span aria-hidden>→</span>
         </button>
       </section>
+      <p className="menu-contact">
+        {t("ui.contact.label")} <span>{CONTACT_EMAIL}</span>
+      </p>
     </div>
   );
 }

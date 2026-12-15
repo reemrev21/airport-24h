@@ -14,6 +14,7 @@ export const UI = {
   },
   "ui.error.retry": { ko: "다시 교신", en: "Call again" },
   "ui.error.reload": { ko: "새로 고침", en: "Reload" },
+  "ui.contact.label": { ko: "협업·콜라보 문의", en: "Partnerships and collaborations" },
   "ui.notFound.title": { ko: "이 주소에는 활주로가 없습니다", en: "No runway at this address" },
   "ui.notFound.body": { ko: "주소가 잘못됐거나 바뀌었습니다.", en: "The address is wrong, or it has changed." },
   "ui.notFound.home": { ko: "관제탑으로 돌아가기", en: "Back to the tower" },
