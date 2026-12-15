@@ -6,10 +6,10 @@ const sans = B612({ weight: ["400", "700"], subsets: ["latin"], variable: "--fon
 const mono = B612_Mono({ weight: ["400", "700"], subsets: ["latin"], variable: "--font-mono", display: "swap" });
 
 export const metadata: Metadata = {
-  title: "AIRPORT 24H — 실시간 공항 관제 시뮬레이터",
+  title: "AIRPORT 24H — Real-Time Airport Control Simulator",
   description:
-    "활주로 하나, 게이트 네 개. 착륙부터 이륙까지 공항의 하루를 관제하세요. " +
-    "One runway, four gates. Run an airport's day, from landing to takeoff.",
+    "One runway, four gates. Run an airport's day, from landing to takeoff. " +
+    "활주로 하나, 게이트 네 개. 착륙부터 이륙까지 공항의 하루를 관제하세요.",
 };
 
 export const viewport: Viewport = {
@@ -19,7 +19,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="ko" className={`${sans.variable} ${mono.variable}`}>
+    <html lang="en" className={`${sans.variable} ${mono.variable}`}>
       <body>{children}</body>
     </html>
   );

@@ -7,8 +7,43 @@
  */
 import type { MsgKey } from "./catalog";
 
-export type Lang = "ko" | "en";
-export const LANGS: readonly Lang[] = ["ko", "en"];
+/** Languages every message is written in, side by side in the catalog. */
+export type BaseLang = "ko" | "en";
+/** Every language on offer; the others each have a file of their own (catalog/locales). */
+export type Lang = BaseLang | "ja" | "zh-Hans" | "zh-Hant" | "es";
+export const LANGS: readonly Lang[] = ["en", "ko", "ja", "zh-Hans", "zh-Hant", "es"];
+
+/** Each language by its own name. */
+export const LANG_NAMES: Record<Lang, string> = {
+  en: "English",
+  ko: "한국어",
+  ja: "日本語",
+  "zh-Hans": "简体中文",
+  "zh-Hant": "繁體中文",
+  es: "Español",
+};
+
+export function isBaseLang(lang: Lang): lang is BaseLang {
+  return lang === "ko" || lang === "en";
+}
+
+/**
+ * The language to offer someone whose browser asks for `tags` (most wanted
+ * first, as in navigator.languages); English when none is on offer.
+ */
+export function matchLang(tags: readonly string[]): Lang {
+  for (const raw of tags) {
+    const tag = raw.toLowerCase();
+    const primary = tag.split("-")[0];
+    if (primary === "zh") {
+      // Traditional script by name, or by the regions that write it.
+      return /hant|-(tw|hk|mo)\b/.test(tag) ? "zh-Hant" : "zh-Hans";
+    }
+    const found = LANGS.find((l) => l === primary);
+    if (found) return found;
+  }
+  return "en";
+}
 
 /** An argument: a value as it is (a callsign, a count) or a nested message. */
 export type Arg = string | number | Text;
@@ -31,4 +66,4 @@ export type Params = Record<string, string | number>;
 
 /** A catalog entry: a template with `{name}` slots, or a function for grammar a template can't do. */
 export type Template = string | ((p: Params) => string);
-export type Entry = Record<Lang, Template>;
+export type Entry = Record<BaseLang, Template>;

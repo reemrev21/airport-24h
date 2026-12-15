@@ -1,9 +1,11 @@
 import { CATALOG, type MsgKey } from "./catalog";
-import type { Lang, Params, Text, Words } from "./text";
+import { locale } from "./locales";
+import { isBaseLang, type Lang, type Params, type Text, type Words } from "./text";
 
 /** Fills a message into words in `lang`. */
 export function translate(lang: Lang, k: MsgKey, p?: Text["p"]): string {
-  const template = CATALOG[k][lang];
+  // A language still on its way reads in English meanwhile.
+  const template = isBaseLang(lang) ? CATALOG[k][lang] : (locale(lang)?.[k] ?? CATALOG[k].en);
   const params: Params = {};
   if (p) for (const [name, v] of Object.entries(p)) params[name] = typeof v === "object" ? words(lang, v) : v;
   if (typeof template === "function") return template(params);

@@ -31,24 +31,24 @@ export const TUTORIAL = {
   // Select the aircraft, then press the button. `stacked` (1 or 0, added by the
   // coach card) is the phone layout, where strips and panel sit under the view.
   "tut.select": {
-    ko: (p) => `${p.why} ${p.stacked ? "아래 스트립 줄" : "왼쪽 스트립"}에서 ${ul(p.cs)} 누르세요. 화면 속 항공기를 눌러도 됩니다.`,
-    en: (p) => `${p.why} Select ${p.cs} in the ${p.stacked ? "strip row below" : "strips on the left"}, or the aircraft itself.`,
+    ko: (p) => `${p.why} ${p.stacked ? "아래" : "왼쪽"} 스트립에서 ${ul(p.cs)} 누르세요. 화면 속 항공기를 눌러도 됩니다.`,
+    en: (p) => `${p.why} Select ${p.cs} in the strips ${p.stacked ? "below" : "on the left"}, or the aircraft itself.`,
   },
   "tut.press": {
-    ko: (p) => `${p.why} ${p.stacked ? "아래" : "오른쪽"} 패널에서 ${p.label} 버튼을 누르세요.`,
-    en: (p) => `${p.why} Press ${p.label} in the panel ${p.stacked ? "below" : "on the right"}.`,
+    ko: (p) => `${p.why} 펼쳐진 스트립에서 ${p.label} 버튼을 누르세요.`,
+    en: (p) => `${p.why} Press ${p.label} in the open strip.`,
   },
 
   "tut.welcome.title": { ko: "관제석에 앉았습니다", en: "You're in the tower seat" },
   "tut.welcome.body": {
     ko: (p) =>
       p.stacked
-        ? "화면 아래에 항공기마다 한 장씩 붙는 비행 스트립이 한 줄로 있고, 그 아래에 고른 항공기의 정보와 지시 버튼이 나옵니다. 맨 아래에 최근 무전과 레이더가 있고, 지난 무전은 「전체 기록」에서 봅니다. 착륙기 한 대와 출발기 한 대를 함께 처리해 봅시다."
-        : "왼쪽은 항공기마다 한 장씩 붙는 비행 스트립, 오른쪽은 고른 항공기의 정보와 지시 버튼입니다. 아래에 최근 무전과 레이더가 있고, 지난 무전은 「전체 기록」(L)에서 봅니다. 착륙기 한 대와 출발기 한 대를 함께 처리해 봅시다.",
+        ? "화면 아래에 항공기마다 한 장씩 비행 스트립이 쌓입니다. 스트립을 누르면 그 자리에서 펼쳐져 정보와 지시 버튼이 나옵니다. 최근 무전과 레이더는 맨 아래에 있고, 지난 무전은 「전체 기록」에서 봅니다. 착륙기 한 대와 출발기 한 대를 함께 처리해 봅시다."
+        : "왼쪽에 항공기마다 한 장씩 비행 스트립이 쌓입니다. 스트립을 누르면 그 자리에서 펼쳐져 정보와 지시 버튼이 나옵니다. 아래에 최근 무전과 레이더가 있고, 지난 무전은 「전체 기록」(L)에서 봅니다. 착륙기 한 대와 출발기 한 대를 함께 처리해 봅시다.",
     en: (p) =>
       p.stacked
-        ? "Under the view, the flight strips run in a row, one per aircraft; below them come the selected aircraft's details and instruction buttons. The latest radio calls and the radar are at the bottom; older calls are under Full log. Let's handle one arrival and one departure together."
-        : "On the left, one flight strip per aircraft; on the right, the selected aircraft's details and instruction buttons. The latest radio calls and the radar are below; older calls are under Full log (L). Let's handle one arrival and one departure together.",
+        ? "Under the view, the flight strips stack up, one per aircraft. Select a strip and it opens in place with the details and instruction buttons. The latest radio calls and the radar are at the bottom; older calls are under Full log. Let's handle one arrival and one departure together."
+        : "On the left, the flight strips stack up, one per aircraft. Select a strip and it opens in place with the details and instruction buttons. The latest radio calls and the radar are below; older calls are under Full log (L). Let's handle one arrival and one departure together.",
   },
 
   "tut.clear.waitTitle": { ko: "첫 항공기를 기다립니다", en: "Waiting for the first aircraft" },
@@ -70,12 +70,12 @@ export const TUTORIAL = {
 
   "tut.gate.title": { ko: "게이트를 정하세요", en: "Pick a gate" },
   "tut.gate.select": {
-    ko: (p) => `${ga(p.cs)} 내린 뒤 들어갈 게이트가 필요합니다. ${p.stacked ? "아래 스트립 줄" : "왼쪽 스트립"}에서 ${ul(p.cs)} 누르세요.`,
-    en: (p) => `${p.cs} needs a gate to go to after landing. Select ${p.cs} in the ${p.stacked ? "strip row below" : "strips on the left"}.`,
+    ko: (p) => `${ga(p.cs)} 내린 뒤 들어갈 게이트가 필요합니다. ${p.stacked ? "아래" : "왼쪽"} 스트립에서 ${ul(p.cs)} 누르세요.`,
+    en: (p) => `${p.cs} needs a gate to go to after landing. Select ${p.cs} in the strips ${p.stacked ? "below" : "on the left"}.`,
   },
   "tut.gate.pick": {
-    ko: "패널 아래 게이트 중 비어 있는 곳을 하나 고르세요. 흐리게 보이는 게이트는 다른 항공기가 쓰고 있습니다. 착륙 전이라도 미리 정해 두면 내리자마자 곧장 들어갑니다.",
-    en: "Choose a free gate at the bottom of the panel; dimmed gates are in use. Assign it before landing and the aircraft heads straight there once down.",
+    ko: "펼쳐진 스트립의 게이트 중 비어 있는 곳을 하나 고르세요. 흐리게 보이는 게이트는 다른 항공기가 쓰고 있습니다. 착륙 전이라도 미리 정해 두면 내리자마자 곧장 들어갑니다.",
+    en: "Choose a free gate in the open strip; dimmed gates are in use. Assign it before landing and the aircraft heads straight there once down.",
   },
 
   "tut.land.title": { ko: "착륙을 지켜보세요", en: "Watch it land" },

@@ -3,10 +3,10 @@ import dynamic from "next/dynamic";
 import { useEffect } from "react";
 import { useSoundSystem } from "@/client/audio/useSoundSystem";
 import { useGraphics } from "@/client/graphics";
+import { useTheme } from "@/client/theme";
 import { useLang, useT } from "@/client/lang";
 import { useGame } from "@/client/store";
 import { AircraftTags } from "./scene/AircraftTags";
-import { AircraftPanel } from "./ui/AircraftPanel";
 import { Callouts } from "./ui/Callouts";
 import { CameraBar } from "./ui/CameraBar";
 import { CommsLog } from "./ui/CommsLog";
@@ -39,6 +39,7 @@ export function GameShell() {
 
   useEffect(() => connect(), [connect]);
   useEffect(() => useGraphics.getState().load(), []);
+  useEffect(() => useTheme.getState().load(), []);
   useEffect(() => useLang.getState().load(), []);
 
   useEffect(() => {
@@ -89,7 +90,6 @@ export function GameShell() {
       </div>
       <TopBar />
       <StripBay />
-      <AircraftPanel />
       <div className="bottom">
         <CommsLog />
         <Radar />

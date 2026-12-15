@@ -3,7 +3,7 @@ import { useShallow } from "zustand/react/shallow";
 import { clock, simClock, weatherLine } from "@/client/format";
 import { useSoundSettings } from "@/client/audio/settings";
 import { effectiveQuality, useGraphics } from "@/client/graphics";
-import { useLang, useT } from "@/client/lang";
+import { useT } from "@/client/lang";
 import { useGame } from "@/client/store";
 
 const SPEEDS = [1, 2, 4, 8] as const;
@@ -111,17 +111,14 @@ export function TopBar() {
   );
 }
 
-/** Sound, radio voice, graphics quality and language: in the top bar (hidden on small screens) and the pause menu. */
-/** Sound, radio and graphics; `language` adds the 한국어/English switch (pause menu only — the bar has no room). */
-export function SettingsToggles({ className, language = false }: { className: string; language?: boolean }) {
+/** Sound, radio voice and graphics quality: in the top bar (hidden on small screens) and the pause menu. */
+export function SettingsToggles({ className }: { className: string }) {
   const sound = useSoundSettings(useShallow((st) => ({ enabled: st.enabled, radio: st.radio })));
   const toggleSound = useSoundSettings((st) => st.toggle);
   const toggleRadio = useSoundSettings((st) => st.toggleRadio);
   const graphics = useGraphics(useShallow((st) => ({ choice: st.choice, level: effectiveQuality(st) })));
   const cycleGraphics = useGraphics((st) => st.cycle);
-  const setLang = useLang((st) => st.set);
   const t = useT();
-  const other = t.lang === "ko" ? "en" : "ko";
   return (
     <div className={className} role="group" aria-label={t("ui.settings.label")}>
       <button
@@ -154,16 +151,6 @@ export function SettingsToggles({ className, language = false }: { className: st
       >
         {t("ui.settings.graphics", { q: t(`ui.quality.${graphics.choice}`) })}
       </button>
-      {language && (
-        <button
-          type="button"
-          lang={other}
-          aria-label={`${t("ui.lang.label")}: ${t("ui.lang.other")}`}
-          onClick={() => setLang(other)}
-        >
-          {t("ui.lang.other")}
-        </button>
-      )}
     </div>
   );
 }

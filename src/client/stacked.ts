@@ -1,8 +1,8 @@
 "use client";
 /**
- * Whether the game is in its stacked phone layout: strips in a row under the
- * view, the aircraft panel under them. Mirrors the stacked-layout media query
- * in globals.css; landscape phones keep strips left and panel right.
+ * Whether the game is in its stacked phone layout: the strip rack under the
+ * view. Mirrors the stacked-layout media query in globals.css; landscape
+ * phones keep the rack on the left.
  */
 import { useSyncExternalStore } from "react";
 

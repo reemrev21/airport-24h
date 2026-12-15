@@ -5,6 +5,7 @@ import { flightDelay, gameMinutes, isArrivalSide, simClock } from "@/client/form
 import { useT } from "@/client/lang";
 import { useGame } from "@/client/store";
 import type { AircraftSnapshot, Phase, UpcomingFlight } from "@/sim/types";
+import { StripDetail } from "./StripDetail";
 
 const NO_AIRCRAFT: AircraftSnapshot[] = [];
 const NO_UPCOMING: UpcomingFlight[] = [];
@@ -32,20 +33,19 @@ function Strip({ a, now, selected }: { a: AircraftSnapshot; now: number; selecte
   const scheduled = arrival ? a.flight.sta : a.flight.std;
   const late = flightDelay(a, now) ?? 0;
   const needsYou = a.available.some((c) => c !== "ASSIGN_GATE" && c !== "HOLD_POSITION") || (arrival && !a.gate && a.phase !== "CRASHED");
-  const ref = useRef<HTMLButtonElement>(null);
-  // An aircraft picked in the scene brings its strip into the rack's view.
+  const ref = useRef<HTMLLIElement>(null);
+  // An aircraft picked in the scene brings its strip, and what opens under it, into the rack's view.
   useEffect(() => {
     if (selected) ref.current?.scrollIntoView({ block: "nearest", inline: "nearest" });
   }, [selected]);
   return (
-    <li>
+    <li ref={ref} className={selected ? "open" : undefined}>
       <button
-        ref={ref}
         type="button"
         className={`strip ${arrival ? "strip-arr" : "strip-dep"}${selected ? " strip-selected" : ""}${a.phase === "CRASHED" ? " strip-crashed" : ""}${a.emergency ? " strip-emergency" : ""}`}
         data-aircraft={a.id}
-        aria-pressed={selected}
-        onClick={() => select(a.id)}
+        aria-expanded={selected}
+        onClick={() => select(selected ? null : a.id)}
       >
         <span className="strip-cs">{a.callsign}</span>
         <span className="strip-type">{a.type}</span>
@@ -71,6 +71,7 @@ function Strip({ a, now, selected }: { a: AircraftSnapshot; now: number; selecte
         </span>
         {needsYou && <span className="strip-flag" aria-label={t("ui.strip.needsYou")} />}
       </button>
+      {selected && <StripDetail a={a} />}
     </li>
   );
 }
@@ -142,6 +143,23 @@ export function StripBay() {
           ))}
         </ul>
       </section>
+      {selectedId === null && (
+        <div className="bay-help">
+          <p>{t("ui.panel.empty")}</p>
+          <p className="panel-keys">
+            {/* Each key keeps its label on the same line. */}
+            <span>
+              <kbd>Space</kbd> {t("ui.panel.keyPause")}
+            </span>
+            <span>
+              <kbd>Esc</kbd> {t("ui.panel.keyEsc")}
+            </span>
+            <span>
+              <kbd>L</kbd> {t("ui.panel.keyLog")}
+            </span>
+          </p>
+        </div>
+      )}
     </aside>
   );
 }

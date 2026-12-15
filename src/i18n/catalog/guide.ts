@@ -47,8 +47,8 @@ export const GUIDE = {
     en: "Arrivals count from touchdown and departures from pushback, against the scheduled time. Takeoff time doesn't count.",
   },
   "guide.onTime.grace": {
-    ko: "예정보다 15분 늦은 것까지는 정시로 칩니다. 항공기를 고르면 패널에 그 마감 시각이 나옵니다.",
-    en: "Up to 15 minutes late still counts as on time. Select an aircraft and the panel shows that deadline.",
+    ko: "예정보다 15분 늦은 것까지는 정시로 칩니다. 항공기를 고르면 펼쳐진 스트립에 그 마감 시각이 나옵니다.",
+    en: "Up to 15 minutes late still counts as on time. Select an aircraft and its open strip shows that deadline.",
   },
 
   "guide.tips.title": { ko: "정시를 지키는 요령", en: "Keeping flights on time" },
@@ -87,8 +87,8 @@ export const GUIDE = {
     en: "Only approve pushback when nothing is passing behind the gate; a pushing aircraft can hit it.",
   },
   "guide.safety.mayday": {
-    ko: "MAYDAY를 선언한 비행기는 다른 착륙기보다 먼저 내리세요. 착륙 마감 시각이 패널에 나옵니다.",
-    en: "Land an aircraft that declares MAYDAY ahead of other arrivals. Its deadline is in the panel.",
+    ko: "MAYDAY를 선언한 비행기는 다른 착륙기보다 먼저 내리세요. 착륙 마감 시각이 펼쳐진 스트립에 나옵니다.",
+    en: "Land an aircraft that declares MAYDAY ahead of other arrivals. Its deadline is in its open strip.",
   },
 
   "guide.real.title": { ko: "실제 관제와 다른 점", en: "How real towers differ" },
@@ -136,8 +136,8 @@ export const GUIDE = {
     en: "An emergency didn't land in time. When MAYDAY comes up, hold the other arrivals and clear that aircraft to land first.",
   },
   "advice.noFlights": {
-    ko: "처리한 편이 없습니다. 스트립에 노란 표시가 붙은 비행기를 골라 패널의 버튼을 눌러 보세요.",
-    en: "No flights were handled. Pick an aircraft whose strip has a yellow mark and press a button in its panel.",
+    ko: "처리한 편이 없습니다. 스트립에 노란 표시가 붙은 비행기를 골라 펼쳐진 스트립의 버튼을 눌러 보세요.",
+    en: "No flights were handled. Pick an aircraft whose strip has a yellow mark and press a button in its open strip.",
   },
   "advice.onTime": {
     ko: "출발편은 푸시백한 순간 정시 여부가 정해집니다. 출발 준비가 끝나면 바로 푸시백을 승인하고, 게이트는 착륙 전에 미리 정해 두세요.",

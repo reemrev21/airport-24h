@@ -40,7 +40,7 @@ export function CameraBar() {
   );
 }
 
-/** What the director is showing; click to open that aircraft's panel. */
+/** What the director is showing; click to open that aircraft's strip. */
 function ShotCaption() {
   const subject = useGame((s) => s.directed?.subject ?? null);
   const aircraft = useGame((s) => (subject ? s.snapshot?.aircraft.find((a) => a.id === subject) : undefined));

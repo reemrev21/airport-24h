@@ -53,7 +53,7 @@ export function TutorialCoach() {
 /** Outlines the controls; the outline pulses unless motion is reduced. */
 function focusCss(selector: string): string {
   return (
-    `${selector} { outline: 3px solid var(--sign-yellow); outline-offset: 2px; }\n` +
+    `${selector} { outline: 3px solid var(--flag); outline-offset: 2px; }\n` +
     `@media (prefers-reduced-motion: no-preference) { ${selector} { animation: coach-pulse 1.3s ease-in-out infinite; } }`
   );
 }

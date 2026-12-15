@@ -205,9 +205,9 @@ export function coachFocus(todo: CoachTodo | null): string[] {
     case "select":
       return [`.strip[data-aircraft="${todo.aircraftId}"]`];
     case "command":
-      return [`.panel [data-command="${todo.command}"]`];
+      return [`.detail [data-command="${todo.command}"]`];
     case "gate":
-      return [".panel .gates .sign-location:not(:disabled)"];
+      return [".detail .gates .sign-location:not(:disabled)"];
     case "speed":
       return ['[data-ui="speed"]'];
   }

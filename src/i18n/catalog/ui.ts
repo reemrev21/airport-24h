@@ -10,8 +10,8 @@ export const UI = {
 
   // ── Language ──────────────────────────────────────────────────────────────
   "ui.lang.label": { ko: "언어", en: "Language" },
-  /** The other language, in its own words: the switch's label. */
-  "ui.lang.other": { ko: "English", en: "한국어" },
+  /** The browser tab. */
+  "ui.meta.title": { ko: "AIRPORT 24H — 실시간 공항 관제 시뮬레이터", en: "AIRPORT 24H — Real-Time Airport Control Simulator" },
 
   // ── Top bar ───────────────────────────────────────────────────────────────
   "ui.top.localTime": { ko: "현지 시각", en: "Local time" },
@@ -127,9 +127,13 @@ export const UI = {
 
   // ── Aircraft panel ────────────────────────────────────────────────────────
   "ui.panel.empty": {
-    ko: "항공기를 선택하면 비행 정보와 관제 지시가 여기에 표시됩니다.",
-    en: "Select an aircraft to see its flight details and instructions here.",
+    ko: "스트립을 누르면 그 자리에서 펼쳐져 비행 정보와 지시 버튼이 나옵니다.",
+    en: "Select a strip and it opens in place with the flight's details and instruction buttons.",
   },
+  "ui.theme.label": { ko: "색 테마", en: "Colour theme" },
+  "ui.theme.sign": { ko: "표지판", en: "Signs" },
+  "ui.theme.paper": { ko: "종이", en: "Paper" },
+  "ui.theme.board": { ko: "전광판", en: "Board" },
   "ui.panel.keyPause": { ko: "일시정지", en: "pause" },
   "ui.panel.keyEsc": { ko: "선택 해제·메뉴", en: "deselect / menu" },
   "ui.panel.keyLog": { ko: "교신 기록", en: "radio log" },

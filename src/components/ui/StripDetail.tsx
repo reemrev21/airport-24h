@@ -14,7 +14,7 @@ import { useLayout } from "@/client/layout";
 import { useGame } from "@/client/store";
 import { Refusal } from "./Refusal";
 import { AIRCRAFT_TYPES, ON_TIME_TOLERANCE } from "@/sim/constants";
-import type { CommandType, GateStatus, Phase } from "@/sim/types";
+import type { AircraftSnapshot, CommandType, GateStatus, Phase } from "@/sim/types";
 
 const NO_GATES: GateStatus[] = [];
 
@@ -26,8 +26,11 @@ function hasHint(p: Phase): p is HintPhase {
   return (HINT_PHASES as readonly Phase[]).includes(p);
 }
 
-export function AircraftPanel() {
-  const a = useGame((s) => s.snapshot?.aircraft.find((x) => x.id === s.selectedId) ?? null);
+/**
+ * What hangs under the selected strip in the rack: why the aircraft waits,
+ * the instructions it can take, its gates and its figures.
+ */
+export function StripDetail({ a }: { a: AircraftSnapshot }) {
   const gates = useGame((s) => s.snapshot?.gates ?? NO_GATES);
   const now = useGame((s) => s.snapshot?.time ?? 0);
   const closure = useGame((s) => s.snapshot?.runwayClosure ?? null);
@@ -41,26 +44,6 @@ export function AircraftPanel() {
   const autopilot = useGame((s) => s.snapshot?.session.autopilot ?? false);
   const layout = useLayout();
   const t = useT();
-
-  if (!a) {
-    return (
-      <aside className="panel panel-empty">
-        <p>{t("ui.panel.empty")}</p>
-        <p className="panel-keys">
-          {/* Each key keeps its label on the same line. */}
-          <span>
-            <kbd>Space</kbd> {t("ui.panel.keyPause")}
-          </span>
-          <span>
-            <kbd>Esc</kbd> {t("ui.panel.keyEsc")}
-          </span>
-          <span>
-            <kbd>L</kbd> {t("ui.panel.keyLog")}
-          </span>
-        </p>
-      </aside>
-    );
-  }
 
   const arrival = isArrivalSide(a.phase);
   const scheduled = arrival ? a.flight.sta : a.flight.std;
@@ -78,52 +61,7 @@ export function AircraftPanel() {
   const changeNote = !closureNote && runwayChange !== null && waitsForRunway;
 
   return (
-    <aside className="panel" aria-label={t("ui.panel.label", { cs: a.callsign })}>
-      <header className={`panel-head ${arrival ? "strip-arr" : "strip-dep"}`}>
-        <div>
-          <h2>{a.callsign}</h2>
-          <p>
-            {a.flight.airline} · {perf.name}
-          </p>
-        </div>
-        <button type="button" className="panel-close" onClick={() => select(null)} aria-label={t("ui.panel.close")}>
-          ×
-        </button>
-      </header>
-
-      <p className="panel-route">
-        {a.flight.origin} <span aria-hidden>—</span> RKXX <span aria-hidden>—</span> {a.flight.destination}
-      </p>
-
-      <dl className="panel-data">
-        <div>
-          <dt>{t("ui.panel.phase")}</dt>
-          <dd>{t(`ui.phase.${a.phase}`)}</dd>
-        </div>
-        <div>
-          <dt>{t("ui.panel.alt")}</dt>
-          <dd>{a.onGround ? t("ui.panel.onGround") : `${Math.round((a.alt * M_TO_FT) / 10) * 10} ft`}</dd>
-        </div>
-        <div>
-          <dt>{t("ui.panel.speed")}</dt>
-          <dd>{Math.round(a.speed * MS_TO_KT)} kt</dd>
-        </div>
-        <div>
-          <dt>{t("ui.panel.gate")}</dt>
-          <dd>{a.gate ?? t("ui.panel.noGate")}</dd>
-        </div>
-        <div>
-          <dt>{t(arrival ? "ui.panel.sta" : "ui.panel.std")}</dt>
-          <dd>{scheduled !== null ? simClock(scheduled) : "—"}</dd>
-        </div>
-        <div>
-          <dt>{t("ui.panel.delay")}</dt>
-          <dd className={delay !== null && delay > 15 ? "late" : undefined}>
-            {delay === null ? "—" : delay > 0 ? `+${t("ui.duration.m", { m: delay })}` : t("ui.panel.onTime")}
-          </dd>
-        </div>
-      </dl>
-
+    <div className="detail" role="group" aria-label={t("ui.panel.label", { cs: a.callsign })}>
       {deadline !== null && !handsOff && (
         <p className={`panel-deadline${now > deadline ? " late" : ""}`}>
           {now > deadline
@@ -234,6 +172,31 @@ export function AircraftPanel() {
 
       <Refusal aircraftId={a.id} />
 
+      <dl className="panel-data">
+        <div>
+          <dt>{t("ui.panel.alt")}</dt>
+          <dd>{a.onGround ? t("ui.panel.onGround") : `${Math.round((a.alt * M_TO_FT) / 10) * 10} ft`}</dd>
+        </div>
+        <div>
+          <dt>{t("ui.panel.speed")}</dt>
+          <dd>{Math.round(a.speed * MS_TO_KT)} kt</dd>
+        </div>
+        <div>
+          <dt>{t("ui.panel.delay")}</dt>
+          <dd className={delay !== null && delay > 15 ? "late" : undefined}>
+            {delay === null ? "—" : delay > 0 ? `+${t("ui.duration.m", { m: delay })}` : t("ui.panel.onTime")}
+          </dd>
+        </div>
+      </dl>
+
+      <p className="detail-who">
+        {a.flight.airline} · {perf.name}
+        <br />
+        <span className="panel-route">
+          {a.flight.origin} <span aria-hidden>—</span> RKXX <span aria-hidden>—</span> {a.flight.destination}
+        </span>
+      </p>
+
       <div className="panel-views" role="group" aria-label={t("ui.panel.views")}>
         <button type="button" className={camera === "follow" ? "on" : ""} onClick={() => setCamera("follow")}>
           {t("ui.camera.follow")}
@@ -241,7 +204,10 @@ export function AircraftPanel() {
         <button type="button" className={camera === "tower" ? "on" : ""} onClick={() => setCamera("tower")}>
           {t("ui.panel.viewTower")}
         </button>
+        <button type="button" className="panel-close" onClick={() => select(null)} aria-label={t("ui.panel.close")}>
+          ×
+        </button>
       </div>
-    </aside>
+    </div>
   );
 }

@@ -1,6 +1,8 @@
 "use client";
 import { useRef } from "react";
 import { useT } from "@/client/lang";
+import { LangPicker } from "./LangPicker";
+import { ThemePicker } from "./ThemePicker";
 import { useGame } from "@/client/store";
 import { useFocusTrap } from "@/client/useFocusTrap";
 import { SettingsToggles } from "./TopBar";
@@ -44,7 +46,11 @@ export function PauseMenu() {
             {t("ui.pause.toMenu")}
           </button>
         </div>
-        <SettingsToggles className="speed overlay-settings" language />
+        <div className="overlay-prefs">
+          <SettingsToggles className="speed overlay-settings" />
+          <ThemePicker />
+          <LangPicker />
+        </div>
         <p className="overlay-note">{t("ui.pause.note")}</p>
       </div>
     </div>

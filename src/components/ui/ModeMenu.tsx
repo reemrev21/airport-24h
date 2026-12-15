@@ -1,14 +1,15 @@
 "use client";
 import { useEffect, useState } from "react";
 import { loadCareer, resetCareer, saveCareer } from "@/client/careerSave";
-import { type T, useLang, useT } from "@/client/lang";
+import { type T, useT } from "@/client/lang";
+import { LangPicker } from "./LangPicker";
+import { ThemePicker } from "./ThemePicker";
 import { type EndlessRecord, hoursMinutes, loadBest } from "@/client/records";
 import { newSeed, useGame } from "@/client/store";
 import { tutorialDone } from "@/client/tutorial";
 import { type CareerProfile, planShift } from "@/sim/career";
 import { DEFAULT_SANDBOX, SCENARIOS, type SandboxSettings, type ScenarioId } from "@/sim/modes";
 import type { ModeId, WeatherKind } from "@/sim/types";
-import { LANGS, type Lang } from "@/i18n/text";
 import { CareerPanel } from "./CareerPanel";
 
 /**
@@ -53,24 +54,6 @@ function goalText(t: T, g: (typeof SCENARIOS)[number]["goals"][number]): string 
 function pad(h: number): string {
   return `${String(h).padStart(2, "0")}:00`;
 }
-
-/** Korean or English, in the menu's top corner. */
-function LangSwitch() {
-  const t = useT();
-  const setLang = useLang((s) => s.set);
-  return (
-    <div className="lang-switch" role="group" aria-label={t("ui.lang.label")}>
-      {LANGS.map((l) => (
-        <button key={l} type="button" lang={l} aria-pressed={t.lang === l} onClick={() => setLang(l)}>
-          {LANG_NAME[l]}
-        </button>
-      ))}
-    </div>
-  );
-}
-
-/** Each language by its own name. */
-const LANG_NAME: Record<Lang, string> = { ko: "한국어", en: "English" };
 
 export function ModeMenu() {
   const start = useGame((s) => s.start);
@@ -131,7 +114,10 @@ export function ModeMenu() {
     <div className="menu" role="dialog" aria-modal="true" aria-labelledby="menu-title">
       <div className="menu-side">
         <header className="menu-head">
-          <LangSwitch />
+          <div className="lang-corner prefs-corner">
+            <ThemePicker />
+            <LangPicker />
+          </div>
           <h1 id="menu-title" className="menu-title">
             AIRPORT <b>24H</b>
           </h1>
