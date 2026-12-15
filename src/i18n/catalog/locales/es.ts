@@ -239,6 +239,13 @@ export const ES: Locale = {
   "ui.duration.m": "{m} min",
   "ui.loading.airport": "Cargando el aeropuerto…",
   "ui.loading.connect": "Conectando con el sistema de control…",
+  "ui.error.title": "Se ha perdido el contacto",
+  "ui.error.body": "La pantalla ha tenido un error. Si al reintentar sigue igual, recarga la página.",
+  "ui.error.retry": "Volver a llamar",
+  "ui.error.reload": "Recargar",
+  "ui.notFound.title": "No hay pista en esta dirección",
+  "ui.notFound.body": "La dirección es incorrecta o ha cambiado.",
+  "ui.notFound.home": "Volver a la torre",
 
   // ── Language ──────────────────────────────────────────────────────────────
   "ui.lang.label": "Idioma",

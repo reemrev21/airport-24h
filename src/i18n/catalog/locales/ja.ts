@@ -226,6 +226,13 @@ export const JA: Locale = {
   "ui.duration.m": "{m}分",
   "ui.loading.airport": "空港を読み込み中…",
   "ui.loading.connect": "管制システムに接続中…",
+  "ui.error.title": "交信が途絶えました",
+  "ui.error.body": "画面でエラーが起きました。もう一度試しても直らない場合は、再読み込みしてください。",
+  "ui.error.retry": "もう一度交信",
+  "ui.error.reload": "再読み込み",
+  "ui.notFound.title": "このアドレスに滑走路はありません",
+  "ui.notFound.body": "アドレスが間違っているか、変更されています。",
+  "ui.notFound.home": "管制塔に戻る",
 
   // ── Language ──────────────────────────────────────────────────────────────
   "ui.lang.label": "言語",

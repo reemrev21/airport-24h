@@ -17,6 +17,8 @@ const TERRAIN = "/models/terrain.glb";
 const TREES = "/models/trees.glb";
 const TOWN = "/models/town.glb";
 const SCENERY = "/models/scenery.json";
+const INNER_2K = "/textures/terrain_inner_2k.webp";
+const OUTER_MAP = "/textures/terrain_outer.webp";
 for (const path of [TERRAIN, TREES, TOWN]) useGLTF.preload(path, false, true);
 
 /** Sea level, m: blender/terrain.py SEA. */
@@ -34,9 +36,17 @@ function colourMap(t: THREE.Texture): void {
 
 function Land() {
   const { scene } = useGLTF(TERRAIN, false, true);
-  const low = useGraphics((s) => effectiveQuality(s) === "low");
+  const quality = useGraphics(effectiveQuality);
+  const low = quality === "low";
+  // One step from low: fetch the smaller map, so a drop doesn't blank the land while it loads.
+  // Not at once: a capable phone starts at medium and is back at high within seconds.
+  useEffect(() => {
+    if (quality !== "medium") return;
+    const timer = setTimeout(() => useTexture.preload([INNER_2K, OUTER_MAP]), 12_000);
+    return () => clearTimeout(timer);
+  }, [quality]);
   const maps = useTexture(
-    [low ? "/textures/terrain_inner_2k.webp" : "/textures/terrain_inner.webp", "/textures/terrain_outer.webp"],
+    [low ? INNER_2K : "/textures/terrain_inner.webp", OUTER_MAP],
     (loaded) => loaded.forEach(colourMap),
   );
   const inner = maps[0]!;

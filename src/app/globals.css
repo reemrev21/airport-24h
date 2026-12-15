@@ -3130,3 +3130,16 @@ html:not([data-lang="ready"]) .game > :not(.scene) {
     scroll-behavior: auto !important;
   }
 }
+
+/* Error and not-found screens: one card on the plain backdrop. */
+.notice {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+}
+
+.notice a.sign {
+  text-decoration: none;
+  text-align: center;
+}

@@ -219,6 +219,13 @@ export const ZH_HANS: Locale = {
   "ui.duration.m": "{m}分钟",
   "ui.loading.airport": "正在加载机场…",
   "ui.loading.connect": "正在连接管制系统…",
+  "ui.error.title": "通信中断",
+  "ui.error.body": "画面出现错误。如果重试后仍然如此，请刷新页面。",
+  "ui.error.retry": "重新呼叫",
+  "ui.error.reload": "刷新",
+  "ui.notFound.title": "这个地址没有跑道",
+  "ui.notFound.body": "地址有误，或已变更。",
+  "ui.notFound.home": "返回塔台",
 
   // ── Language ──────────────────────────────────────────────────────────────
   "ui.lang.label": "语言",

@@ -1,1 +1,1 @@
-AIRPORT 24H: a terminal, its stands and taxiways seen from above
+AIRPORT 24H: an airliner pushing back from the terminal, seen from above

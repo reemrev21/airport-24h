@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { effectiveQuality, nextChoice, stepQuality, useGraphics } from "./graphics";
+import { effectiveQuality, nextChoice, startLevel, stepQuality, useGraphics } from "./graphics";
 
 describe("graphics quality", () => {
   beforeEach(() => useGraphics.setState({ choice: "auto", autoLevel: "high" }));
@@ -33,5 +33,13 @@ describe("graphics quality", () => {
     useGraphics.setState({ choice: "low", autoLevel: "low" });
     useGraphics.getState().cycle();
     expect(useGraphics.getState()).toMatchObject({ choice: "auto", autoLevel: "high" });
+  });
+
+  it("starts auto one level down on phones and small machines", () => {
+    expect(startLevel({})).toBe("high");
+    expect(startLevel({ memory: 8, cores: 8, touch: false })).toBe("high");
+    expect(startLevel({ touch: true })).toBe("medium");
+    expect(startLevel({ memory: 4 })).toBe("medium");
+    expect(startLevel({ cores: 4 })).toBe("medium");
   });
 });

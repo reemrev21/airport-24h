@@ -7,6 +7,16 @@ export const UI = {
   "ui.duration.m": { ko: "{m}분", en: "{m} min" },
   "ui.loading.airport": { ko: "공항을 불러오는 중…", en: "Loading the airport…" },
   "ui.loading.connect": { ko: "관제 시스템을 연결하는 중…", en: "Connecting to the control system…" },
+  "ui.error.title": { ko: "교신이 끊겼습니다", en: "Lost contact" },
+  "ui.error.body": {
+    ko: "화면에 오류가 났습니다. 다시 시도해도 그대로면 새로 고침하세요.",
+    en: "The screen hit an error. If trying again doesn't help, reload the page.",
+  },
+  "ui.error.retry": { ko: "다시 교신", en: "Call again" },
+  "ui.error.reload": { ko: "새로 고침", en: "Reload" },
+  "ui.notFound.title": { ko: "이 주소에는 활주로가 없습니다", en: "No runway at this address" },
+  "ui.notFound.body": { ko: "주소가 잘못됐거나 바뀌었습니다.", en: "The address is wrong, or it has changed." },
+  "ui.notFound.home": { ko: "관제탑으로 돌아가기", en: "Back to the tower" },
 
   // ── Language ──────────────────────────────────────────────────────────────
   "ui.lang.label": { ko: "언어", en: "Language" },

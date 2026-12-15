@@ -223,6 +223,13 @@ export const ZH_HANT: Locale = {
   "ui.duration.m": "{m} 分",
   "ui.loading.airport": "正在載入機場…",
   "ui.loading.connect": "正在連接管制系統…",
+  "ui.error.title": "通訊中斷",
+  "ui.error.body": "畫面發生錯誤。如果重試後仍然如此，請重新整理頁面。",
+  "ui.error.retry": "重新呼叫",
+  "ui.error.reload": "重新整理",
+  "ui.notFound.title": "這個網址沒有跑道",
+  "ui.notFound.body": "網址有誤，或已變更。",
+  "ui.notFound.home": "返回塔台",
 
   // ── Language ──────────────────────────────────────────────────────────────
   "ui.lang.label": "語言",
