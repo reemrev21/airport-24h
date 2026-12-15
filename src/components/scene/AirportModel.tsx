@@ -20,6 +20,7 @@ import {
   Terminal,
 } from "./Buildings";
 import { AirfieldDetails } from "./AirfieldDetails";
+import { ApronMarkings } from "./ApronMarkings";
 import { Boxes } from "./Boxes";
 import { LAMPS, SURFACES } from "./materials";
 import { FlatGround, Land3D, Scenery } from "./Terrain";
@@ -229,6 +230,7 @@ function TerminalArea() {
           <Flat x={g.x} y={(300 + g.y + 44) / 2} w={0.6} d={g.y + 44 - 300} h={0.05} elevation={0.12} color={MARK_YELLOW} />
         </group>
       ))}
+      <ApronMarkings />
       {/* Landside road and car park */}
       <Flat x={150} y={600} w={2200} d={22} h={0.1} color="#45474a" />
       <Flat x={0} y={690} w={700} d={130} h={0.1} color="#57595b" />

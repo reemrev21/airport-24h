@@ -52,6 +52,7 @@ const WALLS: Record<string, Parameters<typeof wallLook>[1]> = {
   HangarDoor: { ribs: { pitch: 1.0, depth: 0.14 }, weathering: 0.35, grime: 0.3 },
   HangarRoof: ROOFING,
   Roof: ROOFING,
+  Spandrel: PAINTED,
   RoofFlat: { weathering: 0.6, grime: 0 },
   Concrete: MASONRY,
   TowerConcrete: MASONRY,

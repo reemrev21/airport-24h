@@ -233,6 +233,14 @@ export function Environment() {
   const light = useRef<THREE.DirectionalLight>(null);
   const hemi = useRef<THREE.HemisphereLight>(null);
   const flood = useRef<THREE.SpotLight>(null);
+  // The lights hang off the terminal roof and shine out over the stands. The target is
+  // not in the scene graph, so its world matrix is set here once.
+  const floodTarget = useMemo(() => {
+    const target = new THREE.Object3D();
+    target.position.set(0, 0, -370);
+    target.updateMatrixWorld();
+    return target;
+  }, []);
   const dome = useRef<THREE.Mesh<THREE.SphereGeometry, THREE.MeshBasicMaterial>>(null);
   const rain = useRef(0);
   const snow = useRef(0);
@@ -447,13 +455,13 @@ export function Environment() {
       {/* Apron floodlights, on after dusk. */}
       <spotLight
         ref={flood}
-        position={[0, 160, -330]}
-        angle={1.15}
-        penumbra={0.7}
+        position={[0, 170, -470]}
+        angle={1.25}
+        penumbra={0.6}
         decay={0}
         intensity={0}
         color="#ffe2b0"
-        target-position={[0, 0, -360]}
+        target={floodTarget}
       />
       <Rain amount={rain} />
       <Snow amount={snow} />

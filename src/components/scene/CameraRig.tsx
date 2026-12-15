@@ -47,6 +47,20 @@ export function CameraRig() {
     if (mode !== "auto") useGame.getState().setDirected(null);
   }, [mode, camera]);
 
+  // Development: __camera([x, y, z], [x, y, z]) places the airport view (three.js coordinates).
+  useEffect(() => {
+    if (process.env.NODE_ENV === "production") return;
+    const w = window as { __camera?: (position: [number, number, number], target: [number, number, number]) => void };
+    w.__camera = (position, target) => {
+      camera.position.set(...position);
+      controls.current?.target.set(...target);
+      controls.current?.update();
+    };
+    return () => {
+      delete w.__camera;
+    };
+  }, [camera]);
+
   useFrame((state, delta) => {
     if (mode === "airport") return;
     if (mode === "auto") {

@@ -24,6 +24,7 @@ def _mats():
         concrete=material("Concrete", "#bdb8ad", 0.0, 0.85),
         light_concrete=material("TowerConcrete", "#dcd8cf", 0.0, 0.7),
         roof=material("Roof", "#e4e1da", 0.1, 0.6),
+        spandrel=material("Spandrel", "#c9ccce", 0.2, 0.55),
         steel=material("Steel", "#d9d9d6", 0.6, 0.4),
         mullion=material("Mullion", "#3b4148", 0.6, 0.4),
         plant=material("Plant", "#8c9196", 0.3, 0.6),
@@ -79,12 +80,72 @@ def terminal():
     for x in (-360, -180, 0, 180, 360):
         box(p, (x, 34, _roof_top(34) + 1.4), (14, 7, 3), m["plant"])
 
+    # Structural ribs over the column lines, and a dark fascia closing both eaves.
+    rib = [(y, _roof_top(y) + 0.3) for y in top] + [(y, _roof_top(y) - 0.1) for y in reversed(top)]
+    for x in range(-480, 481, 40):
+        extrude_x(p, rib, x - 0.7, x + 0.7, m["plant"])
+    for y in (ROOF_FRONT, ROOF_BACK):
+        box(p, (0, y, _roof_top(y) - 0.7), (1011, 0.6, 1.7), m["mullion"])
+    # Maintenance walkway along the crown, with its handrail.
+    box(p, (0, 6, _roof_top(6) + 0.2), (930, 1.6, 0.15), m["plant"])
+    for dy in (-0.8, 0.8):
+        box(p, (0, 6 + dy, _roof_top(6) + 1.25), (930, 0.08, 0.08), m["steel"])
+        for x in range(-464, 465, 16):
+            box(p, (x, 6 + dy, _roof_top(6) + 0.75), (0.08, 0.08, 1.1), m["steel"])
+    # More plant: louvred air handlers, exhaust stacks and two aerials.
+    for x in range(-420, 421, 60):
+        z = _roof_top(40)
+        box(p, (x, 40, z + 1.0), (9, 4.5, 2.2), m["plant"])
+        for dz in (0.5, 1.0, 1.5):
+            box(p, (x, 37.72, z + dz), (8, 0.08, 0.28), m["shadow"])
+        for dx in (-2.4, 0, 2.4):
+            cylinder(p, (x + dx, 40, z + 2.1), (x + dx, 40, z + 2.5), 0.9, m["mullion"], 12)
+    for x in (-270, -90, 90, 270):
+        z = _roof_top(26)
+        cylinder(p, (x + 22, 26, z), (x + 22, 26, z + 3.4), 0.55, m["steel"], 10)
+        cylinder(p, (x + 22, 26, z + 3.4), (x + 22, 26, z + 3.7), 0.8, m["steel"], 10)
+    for x in (-430, 430):
+        z = _roof_top(20)
+        cylinder(p, (x, 20, z), (x, 20, z + 11), 0.18, m["steel"], 6)
+        for dz in (6, 8.5, 10.5):
+            box(p, (x, 20, z + dz), (2.2, 0.1, 0.1), m["steel"])
+
+    # Facade: a floor band between concourse and mezzanine, and a head band under the roof.
+    for y in (-38.35, 38.35):
+        box(p, (0, y, 11.2), (961, 0.5, 1.1), m["spandrel"])
+        box(p, (0, y, 19.6), (961, 0.5, 0.9), m["spandrel"])
+    # Fixed links where the bridges meet the concourse, one per stand position.
+    for gx in (-450, -270, -90, 90, 270, 450):
+        x = gx - 8
+        box(p, (x, -40.6, 8.4), (8.5, 5.2, 5.6), m["bridge"])
+        box(p, (x, -40.6, 11.35), (9.3, 6.0, 0.35), m["mullion"])
+        for dx in (-4.3, 4.3):
+            box(p, (x + dx, -41.2, 8.6), (0.08, 3.0, 2.2), m["window"])
+        # Apron stair down from the link, for crew and ground staff.
+        for i in range(8):
+            box(p, (x + 5.4, -39.2 - i * 0.55, 5.6 - i * 0.7), (1.6, 0.55, 0.2), m["steel"])
+        box(p, (x + 5.4, -41.2, 3.2), (1.7, 4.6, 0.12), m["steel"])
+    # Podium: loading-dock canopies over the service doors and a kerb line.
+    box(p, (0, -41.2, 5.0), (960, 2.4, 0.3), m["plant"])
+    box(p, (0, -40.4, 0.2), (980, 1.0, 0.4), m["spandrel"])
+
     # Steel columns under the airside overhang.
     for x in range(-480, 481, 40):
         cylinder(p, (x, -52, 0), (x, -52, _roof_top(-52) - 1.4), 0.7, m["steel"], 10)
 
     # Landside drop-off canopy.
     box(p, (0, 56, 8.6), (700, 30, 0.8), m["roof"])
+    box(p, (0, 71.2, 8.6), (700.4, 0.5, 1.5), m["mullion"])
+    for x in range(-340, 341, 34):
+        box(p, (x, 55, 7.9), (0.5, 28, 0.6), m["steel"])
+    # Entrance vestibules under the canopy.
+    for x in range(-300, 301, 100):
+        box(glass, (x, 41.5, 3.6), (16, 6, 7.2), m["terminal_glass"])
+        box(p, (x, 41.5, 7.35), (17, 7, 0.4), m["mullion"])
+        for dx in (-8, -2.7, 2.7, 8):
+            box(p, (x + dx, 44.55, 3.6), (0.3, 0.3, 7.2), m["mullion"])
+    # Kerb between the forecourt and the drop-off lanes.
+    box(p, (0, 46.5, 0.15), (700, 5.0, 0.3), m["spandrel"])
     for x in range(-340, 341, 34):
         cylinder(p, (x, 68, 0), (x, 68, 8.2), 0.4, m["steel"], 8)
 

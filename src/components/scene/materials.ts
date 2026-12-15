@@ -60,6 +60,8 @@ export const LAMPS = {
   approach: lamp("#ffffff"),
   /** Taxiway edge lights. */
   taxi: lamp("#3f7bff"),
+  /** Apron floodlight lenses under the terminal roof edge. */
+  flood: lamp("#ffe9c4"),
 };
 
 /** Multiplies every lamp's base colour by `level` (1 = plain colour). */
