@@ -4,7 +4,7 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useRef } from "react";
 import * as THREE from "three";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
-import { framing, nextShot, type Shot, shouldCut, TOWER_CAB } from "@/client/director";
+import { framing, nextShot, type Shot, shouldCut, TOWER_CAB, TOWER_OUTSIDE } from "@/client/director";
 import { interpolatedPose } from "@/client/interpolate";
 import { prefersReducedMotion } from "@/client/motion";
 import { useGame } from "@/client/store";
@@ -74,7 +74,11 @@ export function CameraRig() {
     if (mode === "tower") {
       const target = pose ? new THREE.Vector3(pose.x, pose.alt + 5, -pose.y) : new THREE.Vector3(-200, 0, 0);
       look.current.lerp(target, k);
-      camera.position.set(...TOWER_CAB);
+      // Stand at the glass on the side being watched, so no window frame crosses the view.
+      const dx = look.current.x - TOWER_CAB[0];
+      const dz = look.current.z - TOWER_CAB[2];
+      const h = Math.hypot(dx, dz) || 1;
+      camera.position.set(TOWER_CAB[0] + (dx / h) * TOWER_OUTSIDE, TOWER_CAB[1], TOWER_CAB[2] + (dz / h) * TOWER_OUTSIDE);
       camera.lookAt(look.current);
       // Zoom like binoculars: keep about 260 m of scene around the target, widening
       // with altitude so airborne traffic keeps the horizon in frame.

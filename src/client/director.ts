@@ -229,7 +229,7 @@ const FIELD_CENTRE: [number, number] = [-60, -230];
 /** Tower cab eye point (cab centre), world [x, up, z]. */
 export const TOWER_CAB: [number, number, number] = [650, 62, -520];
 /** The director's tower camera stands this far out from the cab centre, past the glass and its frames. */
-const TOWER_OUTSIDE = 12;
+export const TOWER_OUTSIDE = 12;
 
 const DEG = 180 / Math.PI;
 

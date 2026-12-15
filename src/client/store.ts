@@ -186,6 +186,8 @@ export const useGame = create<GameState>((set, get) => ({
     if (process.env.NODE_ENV !== "production") {
       // Console hook for trying events: __airport({ event: "FUEL_EMERGENCY" }) / __airport({ weather: "FOG" })
       (window as unknown as { __airport: GameState["inject"] }).__airport = (m) => post({ type: "inject", ...m });
+      // And for starting any setup directly: __start({ mode: "endless", seed: 1, facilities: ["EXTRA_GATES"] })
+      (window as unknown as { __start: GameState["start"] }).__start = (setup) => get().start(setup);
     }
     return () => {
       w.terminate();
