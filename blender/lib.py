@@ -241,13 +241,13 @@ def wing_section(le, chord, thickness, tilt_deg, camber=0.02, n=10, sweep_dir=(-
 
 # ------------------------------------------------------------------- export
 
-def export(path):
+def export(path, texcoords=False):
     bpy.ops.export_scene.gltf(
         filepath=path,
         export_format="GLB",
         export_yup=True,
         export_apply=True,
-        export_texcoords=False,
+        export_texcoords=texcoords,
         export_normals=True,
         export_materials="EXPORT",
         export_cameras=False,

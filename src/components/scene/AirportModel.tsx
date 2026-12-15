@@ -2,14 +2,27 @@
 /**
  * The airfield. Pavement, markings and scenery are built here from the same
  * layout data the simulation uses, so what you see is exactly where aircraft
- * move; the terminal, tower and jet bridges are Blender models (Buildings.tsx).
+ * move; the buildings are Blender models (Buildings.tsx), and so is the
+ * country around the field (Terrain.tsx).
  */
-import { Suspense, useLayoutEffect, useMemo, useRef } from "react";
+import { Suspense, useMemo } from "react";
 import * as THREE from "three";
-import { ControlTower, JetBridges, Terminal } from "./Buildings";
+import {
+  CARGO_AT,
+  Cargo,
+  ControlTower,
+  FUEL_FARM_AT,
+  FireStation,
+  FuelFarm,
+  HANGAR_AT,
+  Hangar,
+  JetBridges,
+  Terminal,
+} from "./Buildings";
 import { AirfieldDetails } from "./AirfieldDetails";
 import { Boxes } from "./Boxes";
 import { LAMPS, SURFACES } from "./materials";
+import { FlatGround, Land3D, Scenery } from "./Terrain";
 import { LampReflections } from "./WetReflections";
 import { STATION, STATION_ROAD } from "@/client/airsideOps";
 import { useGame } from "@/client/store";
@@ -17,7 +30,6 @@ import { RUNWAY } from "@/sim/airport";
 import { edgesFor, useLayout } from "@/client/layout";
 import { Rng } from "@/sim/rng";
 
-const CONCRETE = "#a3a39c";
 const MARK_WHITE = "#f1f1ec";
 const MARK_YELLOW = "#e8b923";
 
@@ -218,7 +230,7 @@ function TerminalArea() {
         </group>
       ))}
       {/* Landside road and car park */}
-      <Flat x={0} y={600} w={1600} d={22} h={0.1} color="#45474a" />
+      <Flat x={150} y={600} w={2200} d={22} h={0.1} color="#45474a" />
       <Flat x={0} y={690} w={700} d={130} h={0.1} color="#57595b" />
       <CarPark />
     </group>
@@ -241,14 +253,13 @@ function CarPark() {
   return <Boxes items={cars} color="#ffffff" castShadow />;
 }
 
-/** Fire station and airside ops base, south of the runway at midfield (client/airsideOps). */
-function FireStation() {
-  const { x, doorY, width, depth } = STATION;
-  const cy = doorY - depth / 2;
-  const doors = [-18, -6, 6, 18, 30, 42, 54];
+/** Pads and roads around the buildings that stand off the main apron. */
+function Outbuildings() {
+  const { x, doorY, width } = STATION;
   return (
     <group>
-      <Flat x={x} y={doorY + 14} w={width + 10} d={28} h={0.12} material={SURFACES.apron.material} />
+      {/* Fire station forecourt (the shed runs 16 m past its nominal east end) and its road to the runway */}
+      <Flat x={x + 8} y={doorY + 14} w={width + 26} d={28} h={0.12} material={SURFACES.apron.material} />
       <Flat
         x={STATION_ROAD.x}
         y={(doorY - 30) / 2}
@@ -257,129 +268,22 @@ function FireStation() {
         h={0.1}
         material={SURFACES.apron.material}
       />
-      <mesh position={[x, 5, -cy]} castShadow receiveShadow>
-        <boxGeometry args={[width, 10, depth]} />
-        <meshStandardMaterial color="#d9d6cf" roughness={0.8} />
-      </mesh>
-      <mesh position={[x - width / 2 + 10, 8, -(cy - 2)]} castShadow>
-        <boxGeometry args={[14, 16, 18]} />
-        <meshStandardMaterial color="#c9c5bc" roughness={0.8} />
-      </mesh>
-      <mesh position={[x, 9.2, -(doorY + 0.15)]}>
-        <boxGeometry args={[width, 1.2, 0.3]} />
-        <meshStandardMaterial color="#b3261e" roughness={0.6} />
-      </mesh>
-      {doors.map((dx) => (
-        <mesh key={dx} position={[x + dx, 3.4, -(doorY + 0.1)]}>
-          <boxGeometry args={[9, 6.8, 0.2]} />
-          <meshStandardMaterial color={dx < 12 ? "#a3241d" : "#7d8489"} roughness={0.5} metalness={0.3} />
-        </mesh>
-      ))}
+      {/* Hangar apron, and the freight apron joining it to the main one */}
+      <Flat x={HANGAR_AT.x} y={HANGAR_AT.y - 70} w={200} d={60} h={0.12} material={SURFACES.apron.material} />
+      <Flat x={CARGO_AT.x + 10} y={CARGO_AT.y - 87} w={240} d={120} h={0.11} material={SURFACES.apron.material} />
+      {/* Fuel farm hardstanding */}
+      <Flat x={FUEL_FARM_AT.x + 8} y={FUEL_FARM_AT.y} w={136} d={74} h={0.08} material={SURFACES.taxi.material} />
     </group>
-  );
-}
-
-function Hangar() {
-  return (
-    <group position={[-900, 0, -440]}>
-      <Flat x={0} y={-70} w={200} d={60} h={0.12} color={CONCRETE} />
-      <mesh position={[0, 12, 0]} castShadow receiveShadow>
-        <boxGeometry args={[140, 24, 80]} />
-        <meshStandardMaterial color="#9aa3a8" metalness={0.3} roughness={0.5} />
-      </mesh>
-      <mesh position={[0, 24, 0]} rotation={[0, 0, Math.PI / 2]} castShadow>
-        <cylinderGeometry args={[40, 40, 140, 24, 1, false, 0, Math.PI]} />
-        <meshStandardMaterial color="#8a949a" metalness={0.3} roughness={0.5} side={THREE.DoubleSide} />
-      </mesh>
-    </group>
-  );
-}
-
-/** Trees, hills and a distant town, to give the field a sense of place and scale. */
-function Surroundings() {
-  const trees = useMemo(() => {
-    const rng = new Rng(17);
-    const out: Array<{ p: [number, number, number]; s: [number, number, number]; c: string }> = [];
-    const greens = ["#3d5a32", "#46663a", "#354f2c", "#52703f"];
-    while (out.length < 1400) {
-      const x = rng.range(-7000, 7000);
-      const y = rng.range(-3500, 4500);
-      const insideField = x > -2300 && x < 2000 && y > -350 && y < 800;
-      const onApproach = Math.abs(x) > 1200 && Math.abs(y) < 250;
-      if (insideField || onApproach) continue;
-      const h = rng.range(9, 20);
-      out.push({ p: [x, h / 2, -y], s: [h * 0.55, h, h * 0.55], c: rng.pick(greens) });
-    }
-    return out;
-  }, []);
-
-  const town = useMemo(() => {
-    const rng = new Rng(29);
-    const out: Array<{ p: [number, number, number]; s: [number, number, number]; c: string }> = [];
-    const tones = ["#c9c4b8", "#b3b0a8", "#d8d3c6", "#9da3a6", "#e0dccf"];
-    for (let i = 0; i < 260; i++) {
-      const x = rng.range(3000, 6500);
-      const y = rng.range(1400, 4200);
-      const h = rng.range(8, 60) * (rng.next() < 0.1 ? 2.2 : 1);
-      out.push({ p: [x, h / 2, -y], s: [rng.range(18, 40), h, rng.range(18, 40)], c: rng.pick(tones) });
-    }
-    return out;
-  }, []);
-
-  return (
-    <group>
-      <TreeInstances items={trees} />
-      <Boxes items={town} color="#ffffff" castShadow />
-      {[
-        [-14000, 16000, 2600, 900],
-        [-6000, 19000, 3200, 1300],
-        [5000, 18000, 2800, 1000],
-        [15000, 12000, 3000, 1100],
-        [18000, -8000, 3500, 800],
-      ].map(([x, y, r, h], i) => (
-        <mesh key={i} position={[x!, h! / 2 - 5, -y!]}>
-          <coneGeometry args={[r!, h!, 7]} />
-          <meshStandardMaterial color="#64735a" roughness={1} flatShading />
-        </mesh>
-      ))}
-    </group>
-  );
-}
-
-function TreeInstances({
-  items,
-}: {
-  items: Array<{ p: [number, number, number]; s: [number, number, number]; c: string }>;
-}) {
-  const ref = useRef<THREE.InstancedMesh>(null);
-  useLayoutEffect(() => {
-    const mesh = ref.current;
-    if (!mesh) return;
-    const m = new THREE.Matrix4();
-    const col = new THREE.Color();
-    items.forEach((it, i) => {
-      m.compose(new THREE.Vector3(...it.p), new THREE.Quaternion(), new THREE.Vector3(...it.s));
-      mesh.setMatrixAt(i, m);
-      mesh.setColorAt(i, col.set(it.c));
-    });
-    mesh.instanceMatrix.needsUpdate = true;
-    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-  }, [items]);
-  return (
-    <instancedMesh ref={ref} args={[undefined, undefined, items.length]} castShadow>
-      <coneGeometry args={[0.5, 1, 7]} />
-      <meshStandardMaterial color="#ffffff" roughness={1} flatShading />
-    </instancedMesh>
   );
 }
 
 export function AirportModel() {
   return (
     <group>
-      {/* Ground: open country, with the mown airfield slightly lighter */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.05, 0]} receiveShadow material={SURFACES.ground.material}>
-        <planeGeometry args={[120000, 120000]} />
-      </mesh>
+      {/* Ground: the terrain, with the mown airfield slightly lighter on its flat middle */}
+      <Suspense fallback={<FlatGround />}>
+        <Land3D />
+      </Suspense>
       <mesh
         rotation={[-Math.PI / 2, 0, 0]}
         position={[-150, -0.02, -230]}
@@ -396,10 +300,15 @@ export function AirportModel() {
         <Terminal />
         <JetBridges />
         <ControlTower />
+        <Hangar />
+        <FireStation />
+        <Cargo />
+        <FuelFarm />
       </Suspense>
-      <Hangar />
-      <FireStation />
-      <Surroundings />
+      <Outbuildings />
+      <Suspense fallback={null}>
+        <Scenery />
+      </Suspense>
     </group>
   );
 }

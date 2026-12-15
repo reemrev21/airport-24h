@@ -6,13 +6,15 @@
  */
 import { Sky, Stars } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
-import { useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import type { Sky as SkyImpl } from "three-stdlib";
 import { sound } from "@/client/audio/soundSystem";
+import { effectiveQuality, useGraphics } from "@/client/graphics";
 import { useGame } from "@/client/store";
 import type { WeatherKind } from "@/sim/types";
 import { SNOW_BUILDUP, SNOW_MELT } from "@/sim/constants";
+import { cloudMaterial, moonTexture } from "./skyClouds";
 import { NAV_LIGHTS, applyGround, sceneLight, setLampLevel, terminalGlass, towerGlass } from "./materials";
 
 /** Sunrise and sunset, game hours. */
@@ -57,6 +59,12 @@ const C = {
   sunLow: new THREE.Color("#ffa860"),
   moon: new THREE.Color("#9fb4d8"),
   flash: new THREE.Color("#e8eeff"),
+  cloudLit: new THREE.Color("#ffffff"),
+  cloudLitNight: new THREE.Color("#1c2534"),
+  cloudShade: new THREE.Color("#b9c3ce"),
+  cloudShadeHeavy: new THREE.Color("#4f565d"),
+  cloudShadeNight: new THREE.Color("#070b11"),
+  black: new THREE.Color("#000000"),
 };
 
 /** Hermite step from 0 at `e0` to 1 at `e1` (either order). */
@@ -120,31 +128,67 @@ const FLAKES = 4000;
 const SNOW_BOX = 260;
 const SNOW_HEIGHT = 160;
 
+/** A soft round flake: bright in the middle, fading to nothing at the rim. */
+function flakeTexture(): THREE.Texture {
+  const size = 64;
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = size;
+  const ctx = canvas.getContext("2d")!;
+  const g = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+  g.addColorStop(0, "rgba(255,255,255,1)");
+  g.addColorStop(0.35, "rgba(255,255,255,0.85)");
+  g.addColorStop(0.7, "rgba(255,255,255,0.25)");
+  g.addColorStop(1, "rgba(255,255,255,0)");
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, size, size);
+  return new THREE.CanvasTexture(canvas);
+}
+
 /** Slow, drifting snowflakes in a box that follows the camera. */
 function Snow({ amount }: { amount: React.RefObject<number> }) {
   const group = useRef<THREE.Group>(null);
-  const { geometry, material, seeds } = useMemo(() => {
+  const { geometry, material, seeds, map } = useMemo(() => {
     const pos = new Float32Array(FLAKES * 3);
     const seeds = new Float32Array(FLAKES * 3);
+    const sizes = new Float32Array(FLAKES);
     for (let i = 0; i < FLAKES; i++) {
       seeds[i * 3] = (Math.random() - 0.5) * SNOW_BOX;
       seeds[i * 3 + 1] = Math.random() * SNOW_HEIGHT;
       seeds[i * 3 + 2] = (Math.random() - 0.5) * SNOW_BOX;
       pos.set([seeds[i * 3]!, seeds[i * 3 + 1]!, seeds[i * 3 + 2]!], i * 3);
+      // Mostly small flakes, a few big ones.
+      sizes[i] = 0.45 + 1.1 * Math.random() ** 2.5;
     }
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+    geometry.setAttribute("aSize", new THREE.BufferAttribute(sizes, 1));
+    const map = flakeTexture();
     const material = new THREE.PointsMaterial({
       color: "#ffffff",
-      size: 0.9,
+      map,
+      size: 1.1,
       sizeAttenuation: true,
       transparent: true,
       opacity: 0,
       depthWrite: false,
       fog: false,
     });
-    return { geometry, material, seeds };
+    material.onBeforeCompile = (shader) => {
+      shader.vertexShader = shader.vertexShader
+        .replace("#include <common>", "#include <common>\nattribute float aSize;")
+        .replace("gl_PointSize = size;", "gl_PointSize = size * aSize;");
+    };
+    material.customProgramCacheKey = () => "snowflake";
+    return { geometry, material, seeds, map };
   }, []);
+  useEffect(
+    () => () => {
+      geometry.dispose();
+      material.dispose();
+      map.dispose();
+    },
+    [geometry, material, map],
+  );
   const t = useRef(0);
 
   useFrame(({ camera }, dt) => {
@@ -196,6 +240,26 @@ export function Environment() {
   const cover = useRef({ ground: -1, wet: -1, simTime: 0 });
   const blend = useRef({ cloud: -1, far: 60000, flash: 0, beacon: 0, murk: 0 });
   const tmp = useMemo(() => ({ dir: new THREE.Vector3(), fog: new THREE.Color(), c: new THREE.Color() }), []);
+  const low = useGraphics((s) => effectiveQuality(s) === "low");
+  const clouds = useRef<THREE.Mesh>(null);
+  const moon = useRef<THREE.Sprite>(null);
+  const cloudMat = useMemo(() => cloudMaterial(low), [low]);
+  const moonMat = useMemo(
+    () => new THREE.SpriteMaterial({ map: moonTexture(), transparent: true, depthWrite: false, fog: false, opacity: 0 }),
+    [],
+  );
+  useEffect(() => () => cloudMat.dispose(), [cloudMat]);
+  useEffect(
+    () => () => {
+      moonMat.map?.dispose();
+      moonMat.dispose();
+    },
+    [moonMat],
+  );
+  // Stars sit behind the clouds, in front of the night veil.
+  useEffect(() => {
+    if (stars.current) stars.current.renderOrder = -0.8;
+  }, []);
 
   useFrame(({ camera }, rawDt) => {
     const dt = Math.min(rawDt, 0.1);
@@ -255,8 +319,8 @@ export function Environment() {
     if (sky.current) {
       const u = sky.current.material.uniforms;
       (u.sunPosition!.value as THREE.Vector3).copy(tmp.dir);
-      u.turbidity!.value = 6 + 10 * b.cloud;
-      u.rayleigh!.value = 1.2 + 1.5 * (1 - Math.abs(sinE));
+      u.turbidity!.value = 2.5 + 13 * b.cloud;
+      u.rayleigh!.value = 1.7 + 1.5 * (1 - Math.abs(sinE));
     }
 
     // Sun by day, moon by night: one shadow-casting light.
@@ -300,6 +364,34 @@ export function Environment() {
       d.visible = d.material.opacity > 0.01;
     }
 
+    // Clouds: a few fair-weather ones on clear days, a textured deck when overcast.
+    const sunColor = tmp.c.copy(C.sunLow).lerp(C.sunHigh, smooth(0, 0.35, sinE));
+    const cu = cloudMat.uniforms;
+    cu.uTime.value += dt;
+    cu.uCover.value = 0.22 + 0.78 * b.cloud;
+    // Low visibility hides the cloud base altogether.
+    cu.uAlpha.value = smooth(1500, 7000, b.far);
+    cu.uFlash.value = b.flash;
+    cu.uLit.value.copy(sunColor).lerp(C.fogOvercast, 0.45 * b.cloud).lerp(C.cloudLitNight, night);
+    cu.uShade.value.copy(C.cloudShade).lerp(C.cloudShadeHeavy, b.cloud * b.cloud).lerp(C.cloudShadeNight, night);
+    // The daytime sky is far brighter than white, so sunlit cloud has to be too.
+    const gain = 1 + 1.1 * smooth(0, 0.35, sinE) * (1 - 0.6 * b.cloud);
+    cu.uLit.value.multiplyScalar(gain);
+    cu.uShade.value.multiplyScalar(gain);
+    cu.uHaze.value.copy(tmp.fog);
+    cu.uBlueAmount.value = 0.8 * smooth(0.05, 0.4, sinE) * (1 - b.cloud);
+    cu.uGlow.value.copy(C.black).lerp(sunColor, 0.35 * day * (1 - b.cloud));
+    if (l) cu.uSun.value.copy(l.position).normalize();
+    if (clouds.current) clouds.current.position.copy(camera.position);
+
+    const m = moon.current;
+    if (m && l) {
+      moonMat.opacity = smooth(0.02, -0.15, sinE) * (1 - smooth(0.2, 0.7, b.cloud));
+      m.visible = moonMat.opacity > 0.01;
+      // Kept lower than the light it stands for, where the usual views can see it.
+      if (m.visible) m.position.set(-tmp.dir.x, 0.22 + 0.2 * Math.abs(sinE), -tmp.dir.z).normalize().multiplyScalar(50000).add(camera.position);
+    }
+
     if (starsGroup.current) {
       starsGroup.current.position.copy(camera.position);
       starsGroup.current.visible = night > 0.6 && b.cloud < 0.4;
@@ -332,6 +424,10 @@ export function Environment() {
       <group ref={starsGroup}>
         <Stars ref={stars} radius={2000} depth={400} count={3000} factor={60} saturation={0} fade />
       </group>
+      <sprite ref={moon} material={moonMat} scale={[7000, 7000, 1]} renderOrder={-0.7} />
+      <mesh ref={clouds} material={cloudMat} renderOrder={-0.5} frustumCulled={false}>
+        <sphereGeometry args={[55000, 32, 16]} />
+      </mesh>
       <hemisphereLight ref={hemi} args={["#dfe9f2", "#59603f", 0.9]} />
       <directionalLight
         ref={light}

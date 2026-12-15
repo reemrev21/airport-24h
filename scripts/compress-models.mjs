@@ -23,6 +23,16 @@ import { MeshoptDecoder, MeshoptEncoder } from "meshoptimizer";
 
 const MODELS = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "public", "models");
 
+/**
+ * Models spread over kilometres. The terrain keeps float positions: 14 bits
+ * over 120 km would lift the flat airfield through the pavement. The town
+ * gets 16 bits, about 0.15 m.
+ */
+const QUANTIZE = {
+  "terrain.glb": { pattern: /^NORMAL$/ },
+  "town.glb": { quantizePosition: 16, pattern: /^(POSITION|NORMAL)$/ },
+};
+
 await Promise.all([MeshoptEncoder.ready, MeshoptDecoder.ready]);
 const io = new NodeIO()
   .registerExtensions(ALL_EXTENSIONS)
@@ -45,7 +55,8 @@ for (const file of files) {
     // Keep empty parents: vehicle roots are looked up by name.
     prune({ keepLeaves: true, keepAttributes: true }),
     reorder({ encoder: MeshoptEncoder, target: "size" }),
-    quantize({ quantizePosition: 14, quantizeNormal: 10 }),
+    // UVs stay floats: the town's run past 0..1 to repeat the app's window texture.
+    quantize({ quantizeNormal: 10, ...(QUANTIZE[path.basename(file)] ?? { quantizePosition: 14, pattern: /^(POSITION|NORMAL)$/ }) }),
   );
   doc
     .createExtension(EXTMeshoptCompression)

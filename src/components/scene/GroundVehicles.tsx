@@ -3,17 +3,20 @@
  * Ground vehicles (blender/vehicles.py): the gate fleets (client/groundService)
  * and the fire station's fire trucks, snow plows and ops car
  * (client/airsideOps). Movement lives in those modules; this places one clone
- * per vehicle and flashes their beacons.
+ * per vehicle and flashes their beacons. The people who work around the gate
+ * vehicles (client/groundCrew) are advanced here too, right after them.
  */
 import { useGLTF } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import { useMemo } from "react";
 import * as THREE from "three";
 import { createOpsFleet, updateOpsFleet } from "@/client/airsideOps";
+import { createCrew, updateCrew } from "@/client/groundCrew";
 import { CART_OFFSETS, createFleet, trailPose, updateFleet, type Pose2 } from "@/client/groundService";
 import { useLayout } from "@/client/layout";
 import { interpolatedPose } from "@/client/interpolate";
 import { useGame } from "@/client/store";
+import { GroundCrew } from "./GroundCrew";
 import { GSE_LIGHTS } from "./materials";
 
 const VEHICLES = "/models/vehicles.glb";
@@ -53,6 +56,7 @@ export function GroundVehicles() {
   const { scene } = useGLTF(VEHICLES, false, true);
   const { gateIds } = useLayout();
   const fleet = useMemo(() => createFleet(gateIds), [gateIds]);
+  const crew = useMemo(() => createCrew(gateIds), [gateIds]);
   const ops = useMemo(() => createOpsFleet(), []);
   const { root, items, opsItems } = useMemo(() => {
     const root = new THREE.Group();
@@ -72,6 +76,7 @@ export function GroundVehicles() {
     if (!snapshot) return;
     const dt = snapshot.paused ? 0 : Math.min(delta, 0.1) * snapshot.timeScale;
     updateFleet(fleet, snapshot, dt, (id) => interpolatedPose(id));
+    updateCrew(crew, fleet, snapshot, dt, (id) => interpolatedPose(id));
     for (const { v, body, carts } of items) {
       const shown = v.status !== "idle";
       body.visible = shown;
@@ -94,5 +99,10 @@ export function GroundVehicles() {
     GSE_LIGHTS.blue.opacity = red ? 0.15 : 1;
   });
 
-  return <primitive object={root} />;
+  return (
+    <>
+      <primitive object={root} />
+      <GroundCrew crew={crew} />
+    </>
+  );
 }
