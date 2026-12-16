@@ -390,7 +390,7 @@ export const ZH_HANT: Locale = {
   "ui.pause.note": "重新開始或回到模式選擇後，目前的進度將會消失。",
 
   // ── Aircraft panel ────────────────────────────────────────────────────────
-  "ui.panel.empty": "點選管制條，它會原地展開，顯示飛航資訊與指示按鈕。",
+  "ui.panel.empty": "點選管制條，就會顯示飛航資訊與指示按鈕。",
   "ui.theme.label": "配色主題",
   "ui.theme.sign": "標誌牌",
   "ui.theme.paper": "紙本",
@@ -607,13 +607,13 @@ export const ZH_HANT: Locale = {
   // coach card) is the phone layout, where strips and panel sit under the view.
   "tut.select": (p) =>
     `${p.why}請在${p.stacked ? "下方" : "左側"}的管制條點選 ${p.cs}，也可以直接點畫面中的航機。`,
-  "tut.press": (p) => `${p.why}請在展開的管制條中按下${p.label}按鈕。`,
+  "tut.press": (p) => `${p.why}請在${p.stacked ? "展開的管制條" : "右側面板"}中按下${p.label}按鈕。`,
 
   "tut.welcome.title": "你已坐上管制席",
   "tut.welcome.body": (p) =>
     p.stacked
       ? "畫面下方排列著飛航管制條，每架航機一張。點選管制條，它會原地展開，顯示資訊與指示按鈕。最底下是最近的通話與雷達，先前的通話可在「完整紀錄」查看。我們一起來處理一架到場和一架離場班機吧。"
-      : "左側排列著飛航管制條，每架航機一張。點選管制條，它會原地展開，顯示資訊與指示按鈕。下方是最近的通話與雷達，先前的通話可在「完整紀錄」（L）查看。我們一起來處理一架到場和一架離場班機吧。",
+      : "左側排列著飛航管制條，每架航機一張。點選管制條，右側就會顯示該航機的資訊與指示按鈕。下方是最近的通話與雷達，先前的通話可在「完整紀錄」（L）查看。我們一起來處理一架到場和一架離場班機吧。",
 
   "tut.clear.waitTitle": "等待第一架航機",
   "tut.clear.waitBody": "正在從進場管制接手到場班機。",
@@ -626,8 +626,8 @@ export const ZH_HANT: Locale = {
   "tut.gate.title": "決定登機門",
   "tut.gate.select": (p) =>
     `${p.cs} 落地後需要一個登機門。請在${p.stacked ? "下方" : "左側"}的管制條點選 ${p.cs}。`,
-  "tut.gate.pick":
-    "請從展開的管制條裡的登機門中挑一個空的。變淡的登機門已有其他航機使用。落地前先分配好，航機一落地就會直接滑過去。",
+  "tut.gate.pick": (p) =>
+    `請從${p.stacked ? "展開的管制條" : "右側面板"}裡的登機門中挑一個空的。變淡的登機門已有其他航機使用。落地前先分配好，航機一落地就會直接滑過去。`,
 
   "tut.land.title": "觀看落地",
   "tut.land.body":
@@ -673,7 +673,7 @@ export const ZH_HANT: Locale = {
 
   "guide.onTime.title": "準點如何認定",
   "guide.onTime.when": "到場班機以落地時間、離場班機以後推時間與預定時間比較。離場班機看的不是起飛時間。",
-  "guide.onTime.grace": "比預定時間晚 15 分鐘以內仍算準點。選擇航機後，展開的管制條會顯示這個期限。",
+  "guide.onTime.grace": "比預定時間晚 15 分鐘以內仍算準點。選擇航機後，指示按鈕上方會顯示這個期限。",
 
   "guide.tips.title": "維持準點的要領",
   "guide.tips.pushback": "離場準備一完成，就立刻許可後推。是否準點就在那一刻決定。",
@@ -686,7 +686,7 @@ export const ZH_HANT: Locale = {
   "guide.safety.runway": "跑道上一次只能有一架。到場班機接近時，請讓離場班機在等待點等待。",
   "guide.safety.goAround": "到場班機前方的跑道上若有東西，請用 GO AROUND 讓它重飛。它會繞一圈再次進場。",
   "guide.safety.pushback": "請在登機門後方沒有飛機經過時才許可後推，否則後推時可能相撞。",
-  "guide.safety.mayday": "宣告 MAYDAY 的飛機要比其他到場班機優先落地。落地期限會顯示在展開的管制條上。",
+  "guide.safety.mayday": "宣告 MAYDAY 的飛機要比其他到場班機優先落地。選擇該飛機即可看到落地期限。",
 
   "guide.real.title": "與真實航管的差異",
   "guide.real.team":
@@ -706,7 +706,7 @@ export const ZH_HANT: Locale = {
     "你在跑道淨空前就許可了落地或起飛。到場班機接近時，讓離場班機在等待點等待；來不及的話，就用 GO AROUND 讓它重飛。",
   "advice.separation": "兩架飛機靠得太近了。請等前一架脫離跑道後，再許可下一架落地或起飛。",
   "advice.emergency": "緊急航機沒能在期限內落地。出現 MAYDAY 時，讓其他到場班機等待，優先給那架飛機落地許可。",
-  "advice.noFlights": "沒有處理任何班機。請選擇管制條上有黃色標記的飛機，再按展開的管制條上的按鈕。",
+  "advice.noFlights": "沒有處理任何班機。請選擇管制條上有黃色標記的飛機，再按隨之出現的指示按鈕。",
   "advice.onTime": "離場班機是否準點，在後推那一刻就決定了。離場準備一完成就立刻許可後推，登機門則在落地前先分配好。",
   "advice.more": "查看管制要領",
 };

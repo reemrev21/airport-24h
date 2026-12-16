@@ -17,7 +17,7 @@ import { PauseMenu } from "./ui/PauseMenu";
 import { Radar } from "./ui/Radar";
 import { ResultOverlay } from "./ui/ResultOverlay";
 import { SessionHud } from "./ui/SessionHud";
-import { StripBay } from "./ui/StripBay";
+import { DetailDock, StripBay } from "./ui/StripBay";
 import { TopBar } from "./ui/TopBar";
 
 const Scene = dynamic(() => import("./scene/Scene"), {
@@ -111,7 +111,10 @@ export function GameShell() {
         <Radar />
       </div>
       <CameraBar />
-      <Callouts key={epoch} />
+      <div className="rail">
+        <DetailDock />
+        <Callouts key={epoch} />
+      </div>
       <SessionHud />
       <PauseMenu />
       <ResultOverlay />

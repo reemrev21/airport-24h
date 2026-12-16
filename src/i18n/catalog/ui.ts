@@ -270,8 +270,8 @@ export const UI = {
 
   // ── Aircraft panel ────────────────────────────────────────────────────────
   "ui.panel.empty": {
-    ko: "스트립을 누르면 그 자리에서 펼쳐져 비행 정보와 지시 버튼이 나옵니다.",
-    en: "Select a strip and it opens in place with the flight's details and instruction buttons.",
+    ko: "스트립을 누르면 비행 정보와 지시 버튼이 나옵니다.",
+    en: "Select a strip to see the flight's details and instruction buttons.",
   },
   "ui.theme.label": { ko: "색 테마", en: "Colour theme" },
   "ui.theme.sign": { ko: "표지판", en: "Signs" },

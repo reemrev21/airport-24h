@@ -385,7 +385,7 @@ export const ZH_HANS: Locale = {
   "ui.pause.note": "重新开始或返回模式选择后，当前进度将丢失。",
 
   // ── Aircraft panel ────────────────────────────────────────────────────────
-  "ui.panel.empty": "点击进程单，它会就地展开，显示航班信息和指令按钮。",
+  "ui.panel.empty": "点击进程单，就会显示航班信息和指令按钮。",
   "ui.theme.label": "配色主题",
   "ui.theme.sign": "标志牌",
   "ui.theme.paper": "纸质",
@@ -602,13 +602,13 @@ export const ZH_HANS: Locale = {
   // coach card) is the phone layout, where strips and panel sit under the view.
   "tut.select": (p) =>
     `${p.why}请在${p.stacked ? "下方" : "左侧"}的进程单中点击 ${p.cs}，也可以直接点击画面中的航空器。`,
-  "tut.press": (p) => `${p.why}请在展开的进程单中按下${p.label}按钮。`,
+  "tut.press": (p) => `${p.why}请在${p.stacked ? "展开的进程单" : "右侧面板"}中按下${p.label}按钮。`,
 
   "tut.welcome.title": "你已坐上管制席",
   "tut.welcome.body": (p) =>
     p.stacked
       ? "画面下方排列着飞行进程单，每架航空器一张。点击进程单，它会就地展开，显示信息和指令按钮。最下面是最近的通话和雷达，更早的通话可在“完整记录”中查看。我们来一起处理一架进港航班和一架离港航班。"
-      : "左侧排列着飞行进程单，每架航空器一张。点击进程单，它会就地展开，显示信息和指令按钮。下方是最近的通话和雷达，更早的通话可在“完整记录”（L）中查看。我们来一起处理一架进港航班和一架离港航班。",
+      : "左侧排列着飞行进程单，每架航空器一张。点击进程单，右侧就会显示该航空器的信息和指令按钮。下方是最近的通话和雷达，更早的通话可在“完整记录”（L）中查看。我们来一起处理一架进港航班和一架离港航班。",
 
   "tut.clear.waitTitle": "等待第一架航空器",
   "tut.clear.waitBody": "进近管制正在把进港航班移交给你。",
@@ -621,8 +621,8 @@ export const ZH_HANS: Locale = {
   "tut.gate.title": "指定停机位",
   "tut.gate.select": (p) =>
     `${p.cs} 着陆后需要一个停机位。请在${p.stacked ? "下方" : "左侧"}的进程单中点击 ${p.cs}。`,
-  "tut.gate.pick":
-    "在展开的进程单里的停机位中选一个空闲的。变暗的停机位正被其他航空器使用。着陆前先定好，落地后它就会直接滑过去。",
+  "tut.gate.pick": (p) =>
+    `在${p.stacked ? "展开的进程单" : "右侧面板"}里的停机位中选一个空闲的。变暗的停机位正被其他航空器使用。着陆前先定好，落地后它就会直接滑过去。`,
 
   "tut.land.title": "观察着陆",
   "tut.land.body":
@@ -668,7 +668,7 @@ export const ZH_HANS: Locale = {
 
   "guide.onTime.title": "准点是这样判定的",
   "guide.onTime.when": "进港航班看着陆时刻，离港航班看推出时刻，与计划时刻相比。离港航班看的不是起飞时刻。",
-  "guide.onTime.grace": "比计划晚15分钟以内都算准点。选中航空器后，展开的进程单上会显示这个截止时刻。",
+  "guide.onTime.grace": "比计划晚15分钟以内都算准点。选中航空器后，指令按钮上方会显示这个截止时刻。",
 
   "guide.tips.title": "保持准点的要领",
   "guide.tips.pushback": "航班准备就绪后请立即批准推出。是否准点就在这一刻决定。",
@@ -681,7 +681,7 @@ export const ZH_HANS: Locale = {
   "guide.safety.runway": "跑道上一次只能有一架飞机。有飞机进近着陆时，让离港飞机在等待点等候。",
   "guide.safety.goAround": "如果着陆飞机前方的跑道上有东西，请用 GO AROUND 让它复飞。它会绕一圈重新进近。",
   "guide.safety.pushback": "确认停机位后方没有飞机经过时再批准推出。向后推出的飞机可能与之相撞。",
-  "guide.safety.mayday": "宣布 MAYDAY 的飞机要优先于其他着陆飞机落地。着陆截止时刻会显示在展开的进程单上。",
+  "guide.safety.mayday": "宣布 MAYDAY 的飞机要优先于其他着陆飞机落地。选中该飞机即可看到着陆截止时刻。",
 
   "guide.real.title": "与真实管制的不同",
   "guide.real.team":
@@ -700,7 +700,7 @@ export const ZH_HANS: Locale = {
     "你在跑道空出之前就发放了着陆或起飞许可。有飞机进近着陆时，让离港飞机在等待点等候；来不及时，用 GO AROUND 让它复飞。",
   "advice.separation": "两架飞机靠得太近了。等前一架飞机脱离跑道后，再发放下一个着陆或起飞许可。",
   "advice.emergency": "紧急航班没能在截止时刻前着陆。出现 MAYDAY 时，让其他着陆飞机等待，优先给它着陆许可。",
-  "advice.noFlights": "没有处理任何航班。请选中进程单上带黄色标记的飞机，按下展开的进程单中的按钮试试。",
+  "advice.noFlights": "没有处理任何航班。请选中进程单上带黄色标记的飞机，再按下随之出现的指令按钮试试。",
   "advice.onTime": "离港航班是否准点，在推出的那一刻决定。准备就绪后请立即批准推出，停机位要在着陆前提前定好。",
   "advice.more": "查看管制要领",
 };

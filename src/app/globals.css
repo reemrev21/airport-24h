@@ -507,6 +507,88 @@ h2 {
   box-shadow: none;
 }
 
+/* Wider than a phone held upright, the strip stays as it is and only shows it is the one picked. */
+.bay li.picked {
+  border-radius: 3px;
+  box-shadow: 0 0 0 2px var(--accent);
+  margin: 2px 0;
+}
+
+/* ---------- Right of the view: the selected aircraft's panel, callouts under it ---------- */
+
+.game > .rail {
+  grid-column: 2;
+  grid-row: 2;
+  justify-self: end;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(340px, 100%);
+  min-height: 0;
+  /* Only the panel takes clicks: the rest of the column is the view. */
+  pointer-events: none;
+}
+
+.dock {
+  align-self: flex-end;
+  width: min(300px, 100%);
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  border-radius: 4px;
+  background: linear-gradient(var(--detail), var(--detail)), var(--panel);
+  backdrop-filter: blur(10px) saturate(1.2);
+  -webkit-backdrop-filter: blur(10px) saturate(1.2);
+  box-shadow: 0 0 0 2px var(--accent);
+  margin: 2px;
+  pointer-events: auto;
+}
+
+.dock-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding: 10px 10px 0;
+  font-size: 12px;
+  color: var(--ink-dim);
+}
+
+.dock-head .strip-cs {
+  font-size: 16px;
+  color: var(--ink);
+}
+
+.rail > .callouts {
+  margin-top: auto;
+  width: 100%;
+  flex: none;
+}
+
+/* Narrower, the camera buttons reach this far across: the panel starts under them. */
+@media (max-width: 1280px) {
+  .game > .rail {
+    padding-top: 46px;
+  }
+}
+
+/* A wide, low window: the callouts stand beside an open panel, leaving it the height. */
+@media (min-width: 1101px) and (max-height: 800px) {
+  .game > .rail:has(.dock) {
+    flex-direction: row-reverse;
+    width: min(650px, 100%);
+  }
+  .rail > .dock {
+    align-self: flex-start;
+    max-height: 100%;
+    flex: none;
+  }
+  .rail:has(.dock) > .callouts {
+    align-self: flex-end;
+    flex: 0 1 340px;
+    min-width: 0;
+  }
+}
+
 .strip-crashed {
   background: #6a2a26;
   color: #ffd8cf;
@@ -1388,10 +1470,17 @@ kbd {
     height: min(440px, 70dvh);
   }
   /* The session card holds the bottom-left of the view here. */
-  .callouts {
+  /* No right-hand side here: the callouts are placed on their own. */
+  .game > .rail {
+    display: contents;
+  }
+  .rail > .callouts {
     grid-column: 1;
+    grid-row: 2;
     align-self: start;
+    width: min(340px, 100%);
     margin-top: 44px;
+    z-index: 1;
   }
   .game:has(.bay li.open) > .bottom {
     display: none;
@@ -2855,6 +2944,28 @@ input[type="checkbox"] {
     grid-template-rows: 40px minmax(0, 1fr) 84px;
     gap: 6px;
     --pad: 6px;
+  }
+  /* Little height: an open panel runs down over the radar's corner. */
+  .game > .rail {
+    padding-top: 38px;
+  }
+  .game > .rail:has(.dock) {
+    grid-row: 2 / 4;
+    z-index: 2;
+    flex-direction: row-reverse;
+    width: 100%;
+  }
+  .rail > .dock {
+    align-self: flex-start;
+    width: min(270px, 100%);
+    max-height: 100%;
+    flex: none;
+  }
+  .rail:has(.dock) > .callouts {
+    align-self: flex-start;
+    margin-top: 0;
+    flex: 0 1 270px;
+    min-width: 0;
   }
   .topbar {
     gap: 12px;

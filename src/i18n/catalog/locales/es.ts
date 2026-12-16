@@ -414,7 +414,7 @@ export const ES: Locale = {
   "ui.pause.note": "Si reinicias o vuelves a los modos, esta partida se pierde.",
 
   // ── Aircraft panel ────────────────────────────────────────────────────────
-  "ui.panel.empty": "Selecciona una ficha y se abrirá ahí mismo con los datos del vuelo y los botones de instrucciones.",
+  "ui.panel.empty": "Selecciona una ficha para ver los datos del vuelo y los botones de instrucciones.",
   "ui.theme.label": "Tema de color",
   "ui.theme.sign": "Señales",
   "ui.theme.paper": "Papel",
@@ -643,13 +643,13 @@ export const ES: Locale = {
   // coach card) is the phone layout, where strips and panel sit under the view.
   "tut.select": (p) =>
     `${p.why} Selecciona ${p.cs} en las fichas de ${p.stacked ? "abajo" : "la izquierda"}, o el propio avión.`,
-  "tut.press": (p) => `${p.why} Pulsa ${p.label} en la ficha abierta.`,
+  "tut.press": (p) => `${p.why} Pulsa ${p.label} en ${p.stacked ? "la ficha abierta" : "el panel de la derecha"}.`,
 
   "tut.welcome.title": "Estás en la torre",
   "tut.welcome.body": (p) =>
     p.stacked
       ? "Bajo la vista se apilan las fichas de vuelo, una por avión. Selecciona una ficha y se abrirá ahí mismo con los datos y los botones de instrucciones. Al final están las últimas comunicaciones y el radar; las anteriores, en Registro completo. Vamos a gestionar juntos una llegada y una salida."
-      : "A la izquierda se apilan las fichas de vuelo, una por avión. Selecciona una ficha y se abrirá ahí mismo con los datos y los botones de instrucciones. Abajo están las últimas comunicaciones y el radar; las anteriores, en Registro completo (L). Vamos a gestionar juntos una llegada y una salida.",
+      : "A la izquierda se apilan las fichas de vuelo, una por avión. Selecciona una ficha y a la derecha aparecerán sus datos y los botones de instrucciones. Abajo están las últimas comunicaciones y el radar; las anteriores, en Registro completo (L). Vamos a gestionar juntos una llegada y una salida.",
 
   "tut.clear.waitTitle": "Esperando al primer avión",
   "tut.clear.waitBody": "Control de aproximación te está transfiriendo la llegada.",
@@ -664,8 +664,8 @@ export const ES: Locale = {
   "tut.gate.title": "Elige una puerta",
   "tut.gate.select": (p) =>
     `${p.cs} necesita una puerta a la que ir tras aterrizar. Selecciona ${p.cs} en las fichas de ${p.stacked ? "abajo" : "la izquierda"}.`,
-  "tut.gate.pick":
-    "Elige una puerta libre en la ficha abierta; las atenuadas están en uso. Si la asignas antes del aterrizaje, el avión irá directo a ella al tomar tierra.",
+  "tut.gate.pick": (p) =>
+    `Elige una puerta libre en ${p.stacked ? "la ficha abierta" : "el panel de la derecha"}; las atenuadas están en uso. Si la asignas antes del aterrizaje, el avión irá directo a ella al tomar tierra.`,
 
   "tut.land.title": "Observa el aterrizaje",
   "tut.land.body": (p) =>
@@ -721,7 +721,7 @@ export const ES: Locale = {
   "guide.onTime.when":
     "En las llegadas cuenta la hora de aterrizaje y en las salidas la de retroceso, comparadas con la hora programada. La hora de despegue no cuenta.",
   "guide.onTime.grace":
-    "Hasta 15 minutos de retraso sigue contando como a tiempo. Selecciona un avión y su ficha abierta te mostrará ese límite.",
+    "Hasta 15 minutos de retraso sigue contando como a tiempo. Selecciona un avión y verás ese límite sobre sus botones de instrucciones.",
 
   "guide.tips.title": "Cómo mantener la puntualidad",
   "guide.tips.pushback":
@@ -743,7 +743,7 @@ export const ES: Locale = {
   "guide.safety.pushback":
     "Aprueba el retroceso solo cuando no pase nadie por detrás de la puerta; el avión podría chocar al salir.",
   "guide.safety.mayday":
-    "Haz aterrizar al avión que declare MAYDAY antes que a las demás llegadas. Su límite aparece en su ficha abierta.",
+    "Haz aterrizar al avión que declare MAYDAY antes que a las demás llegadas. Selecciónalo para ver su límite.",
 
   "guide.real.title": "Diferencias con una torre real",
   "guide.real.team":
@@ -770,7 +770,7 @@ export const ES: Locale = {
   "advice.emergency":
     "Un avión en emergencia no aterrizó a tiempo. Cuando aparezca MAYDAY, deja en espera a las demás llegadas y autoriza primero a ese avión.",
   "advice.noFlights":
-    "No se gestionó ningún vuelo. Elige un avión cuya ficha tenga una marca amarilla y pulsa un botón de su ficha abierta.",
+    "No se gestionó ningún vuelo. Elige un avión cuya ficha tenga una marca amarilla y pulsa uno de los botones de instrucciones que aparecen.",
   "advice.onTime":
     "La puntualidad de una salida se decide en el retroceso. Apruébalo en cuanto esté listo, y asigna las puertas antes del aterrizaje.",
   "advice.more": "Leer la guía",
