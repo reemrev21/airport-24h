@@ -3,7 +3,7 @@ import { create } from "zustand";
 import { clockStart, setClockStart } from "@/sim/clock";
 import type { ShotKind } from "./director";
 import type { RandomEventKind } from "@/sim/engine";
-import type { GameSetup } from "@/sim/modes";
+import type { GameSetup, ScenarioId } from "@/sim/modes";
 import { SIM_STEP } from "@/sim/constants";
 import type { FromWorker, ToWorker } from "@/sim/protocol";
 import { report } from "./report";
@@ -72,8 +72,12 @@ interface GameState {
   snapshotSetup: GameSetup | null;
   /** The mode last started: the menu opens on it (null before the first game). */
   lastMode: ModeId | null;
+  /** The scenario last started this visit, for the first screen to come back to. */
+  lastScenario: ScenarioId | null;
   /** The pause menu is open. */
   menuOpen: boolean;
+  /** It was opened by the browser's Back button, to ask before the game is left. */
+  leaveAsked: boolean;
   connect: () => () => void;
   /** Starts a game. */
   start: (setup: GameSetup) => void;
@@ -81,6 +85,8 @@ interface GameState {
   restart: () => void;
   returnToMenu: () => void;
   openMenu: () => void;
+  /** Back was pressed during a game: pauses and asks, if there is a game to lose. False if there was nothing to ask. */
+  askLeave: () => boolean;
   closeMenu: () => void;
   setAutopilot: (on: boolean) => void;
   inject: (m: { event?: RandomEventKind; weather?: WeatherKind }) => void;
@@ -116,6 +122,7 @@ const FRESH = {
   toast: null,
   ack: null,
   menuOpen: false,
+  leaveAsked: false,
   directed: null,
   guideOpen: false,
 };
@@ -147,7 +154,9 @@ export const useGame = create<GameState>((set, get) => ({
   setup: null,
   snapshotSetup: null,
   lastMode: null,
+  lastScenario: null,
   menuOpen: false,
+  leaveAsked: false,
 
   connect: () => {
     const w = new Worker(new URL("../sim/worker.ts", import.meta.url), { type: "module" });
@@ -198,7 +207,15 @@ export const useGame = create<GameState>((set, get) => ({
   start: (setup) => {
     // Watching is what observation is for: start it on the director.
     const camera: CameraMode = setup.mode === "observe" ? "auto" : "airport";
-    set((s) => ({ ...FRESH, camera, screen: "game", setup, lastMode: setup.mode, epoch: s.epoch + 1 }));
+    set((s) => ({
+      ...FRESH,
+      camera,
+      screen: "game",
+      setup,
+      lastMode: setup.mode,
+      lastScenario: setup.mode === "scenario" ? setup.scenario : s.lastScenario,
+      epoch: s.epoch + 1,
+    }));
     post({ type: "init", session: ++session, setup });
     report("start", { mode: setup.mode });
   },
@@ -216,8 +233,16 @@ export const useGame = create<GameState>((set, get) => ({
     set({ menuOpen: true, selectedId: null });
     post({ type: "setPaused", value: true });
   },
+  askLeave: () => {
+    const s = get();
+    // Asked once already, or nothing to lose: a finished game, or one that was only being watched.
+    if (s.screen !== "game" || s.leaveAsked || s.snapshot?.session.result || s.setup?.mode === "observe") return false;
+    set({ menuOpen: true, leaveAsked: true, selectedId: null, guideOpen: false });
+    post({ type: "setPaused", value: true });
+    return true;
+  },
   closeMenu: () => {
-    set({ menuOpen: false });
+    set({ menuOpen: false, leaveAsked: false });
     post({ type: "setPaused", value: false });
   },
   setAutopilot: (value) => post({ type: "setAutopilot", value }),

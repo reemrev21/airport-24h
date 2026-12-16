@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { adviceFor } from "@/client/advice";
 import { loadCareer, settleSaved } from "@/client/careerSave";
 import { figure, gameMinutes, percent } from "@/client/format";
+import { leavePlay } from "@/client/address";
 import { useT } from "@/client/lang";
 import { type EndlessRecord, hoursMinutes, submitRun } from "@/client/records";
 import { newSeed, useGame } from "@/client/store";
@@ -26,7 +27,9 @@ export function ResultOverlay() {
   // Just after a restart the previous session's result is still on screen: it is not this setup's.
   const current = useGame((s) => s.snapshotSetup === s.setup);
   const restart = useGame((s) => s.restart);
-  const returnToMenu = useGame((s) => s.returnToMenu);
+  const toMenu = useGame((s) => s.returnToMenu);
+  // Out the way the game was come into: a step back in the browser's history.
+  const returnToMenu = () => leavePlay(toMenu);
   const start = useGame((s) => s.start);
   const guideOpen = useGame((s) => s.guideOpen);
   const openGuide = useGame((s) => s.openGuide);
@@ -114,7 +117,10 @@ export function ResultOverlay() {
         : []),
       figures.join(" / "),
     ];
-    const done = await share(lines.join("\n"), location.origin + gamePath(t.lang, session.mode));
+    // A scenario is shared by its own address, so the link opens on the one that was played.
+    const setup = useGame.getState().setup;
+    const scenario = setup?.mode === "scenario" ? setup.scenario : null;
+    const done = await share(lines.join("\n"), location.origin + gamePath(t.lang, session.mode, scenario));
     setTold(done === "copied" || done === "failed" ? done : null);
     if (done !== "cancelled") report("share", { mode: session.mode, how: done });
   };

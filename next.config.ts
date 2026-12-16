@@ -5,6 +5,11 @@ const nextConfig: NextConfig = {
   // Each language's address has its own <html lang>, so there is no single layout to draw a
   // wrong address in: app/global-not-found.tsx is the whole page for those.
   experimental: { globalNotFound: true },
+  // A game in progress is at /play under its mode (/ko/endless/play). There is nothing to
+  // resume from, so asking for that address afresh leads back to where the game was started.
+  async redirects() {
+    return [{ source: "/:path+/play", destination: "/:path+", permanent: false }];
+  },
   async headers() {
     return [
       {

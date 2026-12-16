@@ -1,7 +1,7 @@
 "use client";
 import { CONTACT_EMAIL } from "@/client/contact";
 import { useContext, useEffect, useState } from "react";
-import { PageMode, showMode } from "@/client/address";
+import { enterPlay, PageMode, PageScenario, showMode } from "@/client/address";
 import { loadCareer, resetCareer, saveCareer } from "@/client/careerSave";
 import { figure } from "@/client/format";
 import { type T, usePlayerLang, useT } from "@/client/lang";
@@ -70,7 +70,10 @@ export function ModeMenu() {
   // null until the save has been read.
   const [learned, setLearned] = useState<boolean | null>(null);
   const [picked, setPicked] = useState(false);
-  const [scenario, setScenario] = useState<ScenarioId>("snow");
+  const pageScenario = useContext(PageScenario);
+  const [scenario, setScenario] = useState<ScenarioId>(() => useGame.getState().lastScenario ?? pageScenario ?? "snow");
+  // Whether the address names the scenario: once one has been picked, played, or asked for by address.
+  const [named, setNamed] = useState(() => (useGame.getState().lastScenario ?? pageScenario) !== null);
   const [sandbox, setSandbox] = useState<SandboxSettings>(DEFAULT_SANDBOX);
   const [observeHour, setObserveHour] = useState(8);
   const [best, setBest] = useState<EndlessRecord | null>(null);
@@ -93,7 +96,12 @@ export function ModeMenu() {
   const choose = (m: ModeId) => {
     setPicked(true);
     setMode(m);
-    showMode(m);
+    showMode(m, named ? scenario : null);
+  };
+  const chooseScenario = (id: ScenarioId) => {
+    setScenario(id);
+    setNamed(true);
+    showMode("scenario", id);
   };
 
   const changeCareer = (p: CareerProfile) => {
@@ -108,7 +116,8 @@ export function ModeMenu() {
     const seed = newSeed();
     const mode = shown;
     if (mode === "career" && !career) return;
-    showMode(mode);
+    showMode(mode, scenario);
+    enterPlay();
     if (mode === "tutorial") start({ mode, seed });
     else if (mode === "endless") start({ mode, seed });
     else if (mode === "scenario") start({ mode, seed, scenario });
@@ -206,7 +215,7 @@ export function ModeMenu() {
                     role="radio"
                     aria-checked={s.id === scenario}
                     className={`scenario${s.id === scenario ? " on" : ""}`}
-                    onClick={() => setScenario(s.id)}
+                    onClick={() => chooseScenario(s.id)}
                   >
                     <span className="scenario-title">{t(`mode.scenario.${s.id}.title`)}</span>
                     <span className="scenario-meta">

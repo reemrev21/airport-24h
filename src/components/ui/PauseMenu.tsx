@@ -1,5 +1,6 @@
 "use client";
 import { useRef } from "react";
+import { leavePlay } from "@/client/address";
 import { useT } from "@/client/lang";
 import { LangPicker } from "./LangPicker";
 import { ThemePicker } from "./ThemePicker";
@@ -12,7 +13,10 @@ export function PauseMenu() {
   const session = useGame((s) => s.snapshot?.session ?? null);
   const closeMenu = useGame((s) => s.closeMenu);
   const restart = useGame((s) => s.restart);
-  const returnToMenu = useGame((s) => s.returnToMenu);
+  const toMenu = useGame((s) => s.returnToMenu);
+  // Out the way the game was come into: a step back in the browser's history.
+  const returnToMenu = () => leavePlay(toMenu);
+  const leaveAsked = useGame((s) => s.leaveAsked);
   const guideOpen = useGame((s) => s.guideOpen);
   const openGuide = useGame((s) => s.openGuide);
   const first = useRef<HTMLButtonElement>(null);
@@ -29,9 +33,14 @@ export function PauseMenu() {
     <div className="overlay" role="dialog" aria-modal="true" aria-labelledby="pause-title">
       <div ref={card} className="overlay-card">
         <h2 id="pause-title" className="overlay-title">
-          {t("ui.pause.title")}
+          {t(leaveAsked ? "ui.pause.leaveTitle" : "ui.pause.title")}
         </h2>
         <p className="overlay-sub">{sub}</p>
+        {leaveAsked && (
+          <p className="overlay-ask" role="status">
+            {t("ui.pause.leaveAsk")}
+          </p>
+        )}
         <div className="overlay-actions">
           <button ref={first} type="button" className="sign sign-go" onClick={closeMenu}>
             {t("ui.pause.continue")}

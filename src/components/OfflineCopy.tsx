@@ -1,6 +1,6 @@
 "use client";
 import { useEffect } from "react";
-import { gamePath, licensesPath, manifestPath, MODE_SLUGS, privacyPath } from "@/i18n/paths";
+import { gamePaths, licensesPath, manifestPath, privacyPath } from "@/i18n/paths";
 import type { Lang } from "@/i18n/text";
 
 /**
@@ -22,8 +22,7 @@ export function OfflineCopy({ lang }: { lang: Lang }) {
           .map((e) => e.name)
           .filter((u) => u.startsWith(location.origin));
         // And the game's other addresses in this language: installed, it opens at the first of them.
-        const games = [gamePath(lang), ...MODE_SLUGS.map((m) => gamePath(lang, m))];
-        const pages = [...games, manifestPath(lang), privacyPath(lang), licensesPath(lang)];
+        const pages = [...gamePaths(lang), manifestPath(lang), privacyPath(lang), licensesPath(lang)];
         active.postMessage({ type: "warm", urls: [location.pathname, ...pages, ...urls] });
       } catch {
         // Private windows and old browsers go without; the game works online all the same.

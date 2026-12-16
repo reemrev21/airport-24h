@@ -95,10 +95,18 @@ async function networkFirst(request, patience) {
   }
 }
 
+/** A game in progress has no page of its own: asked for afresh, its address leads back to where it was started. */
+const PLAYING = /^(\/.+)\/play\/?$/;
+
 self.addEventListener("fetch", (event) => {
   const request = event.request;
   const url = new URL(request.url);
   if (!ours(request, url)) return;
+  const playing = request.mode === "navigate" && PLAYING.exec(url.pathname);
+  if (playing) {
+    event.respondWith(Response.redirect(new URL(playing[1] + url.search, url.origin).href, 307));
+    return;
+  }
   const name = bucket(url);
   if (name === BUILD) event.respondWith(savedFirst(name, request));
   else if (name === ASSETS) event.respondWith(savedThenRefreshed(event, name, request));

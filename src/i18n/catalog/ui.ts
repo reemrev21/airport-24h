@@ -263,6 +263,12 @@ export const UI = {
   "ui.pause.continue": { ko: "계속하기", en: "Continue" },
   "ui.pause.restart": { ko: "처음부터 다시", en: "Start over" },
   "ui.pause.toMenu": { ko: "모드 선택으로", en: "Back to modes" },
+  // The browser's Back button during a game opens the pause menu with these.
+  "ui.pause.leaveTitle": { ko: "게임을 그만둘까요?", en: "Leave this game?" },
+  "ui.pause.leaveAsk": {
+    ko: "뒤로 가기를 한 번 더 누르면 모드 선택으로 돌아가고, 지금 하던 게임은 사라집니다.",
+    en: "Press Back once more to return to the modes. The game in progress will be lost.",
+  },
   "ui.pause.note": {
     ko: "다시 시작하거나 모드 선택으로 나가면 지금 진행은 사라집니다.",
     en: "Starting over or going back to the modes ends this session.",

@@ -1,6 +1,6 @@
 "use client";
 import dynamic from "next/dynamic";
-import { PageMode } from "@/client/address";
+import { PageMode, PageScenario } from "@/client/address";
 import { PageLang } from "@/client/lang";
 import { loadLocale } from "@/i18n/locales";
 import type { Place } from "@/i18n/paths";
@@ -23,12 +23,14 @@ const WORDED = {
 };
 
 /** The game as served at one of its addresses. */
-export function LocalizedGame({ lang, mode }: Place) {
+export function LocalizedGame({ lang, mode, scenario = null }: Place) {
   const Game = isBaseLang(lang) ? GameShell : WORDED[lang];
   return (
     <PageLang value={lang}>
       <PageMode value={mode}>
-        <Game />
+        <PageScenario value={scenario}>
+          <Game />
+        </PageScenario>
       </PageMode>
     </PageLang>
   );

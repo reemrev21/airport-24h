@@ -392,6 +392,8 @@ export const JA: Locale = {
   "ui.pause.continue": "続ける",
   "ui.pause.restart": "最初からやり直す",
   "ui.pause.toMenu": "モード選択へ",
+  "ui.pause.leaveTitle": "ゲームをやめますか？",
+  "ui.pause.leaveAsk": "もう一度「戻る」を押すとモード選択に戻り、進行中のゲームは失われます。",
   "ui.pause.note": "やり直すかモード選択に戻ると、現在の進行は失われます。",
 
   // ── Aircraft panel ────────────────────────────────────────────────────────

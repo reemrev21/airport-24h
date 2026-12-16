@@ -1844,6 +1844,14 @@ input[type="checkbox"] {
   font-size: 22px;
 }
 
+.overlay-ask {
+  margin: 0 0 14px;
+  padding: 10px 12px;
+  border-left: 3px solid var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  line-height: 1.5;
+  text-align: start;
+}
 .overlay-sub,
 .overlay-note {
   margin: 0;

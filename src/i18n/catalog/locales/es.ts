@@ -411,6 +411,8 @@ export const ES: Locale = {
   "ui.pause.continue": "Continuar",
   "ui.pause.restart": "Reiniciar",
   "ui.pause.toMenu": "Volver a los modos",
+  "ui.pause.leaveTitle": "¿Salir de la partida?",
+  "ui.pause.leaveAsk": "Pulsa Atrás otra vez para volver a los modos. La partida en curso se perderá.",
   "ui.pause.note": "Si reinicias o vuelves a los modos, esta partida se pierde.",
 
   // ── Aircraft panel ────────────────────────────────────────────────────────

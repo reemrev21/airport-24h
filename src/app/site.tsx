@@ -39,8 +39,11 @@ const KEYWORDS: Partial<Record<Lang, string[]>> = {
 };
 
 /** The same page in every language, for search engines to offer the right one; English for anyone else. */
-function alternates(mode: Place["mode"]): Record<string, string> {
-  return { ...Object.fromEntries(LANGS.map((l) => [l, gamePath(l, mode)])), "x-default": gamePath("en", mode) };
+function alternates(mode: Place["mode"], scenario: Place["scenario"]): Record<string, string> {
+  return {
+    ...Object.fromEntries(LANGS.map((l) => [l, gamePath(l, mode, scenario)])),
+    "x-default": gamePath("en", mode, scenario),
+  };
 }
 
 /**
@@ -54,11 +57,11 @@ export const viewport: Viewport = {
   viewportFit: "cover",
 };
 
-export async function siteMetadata({ lang, mode }: Place): Promise<Metadata> {
+export async function siteMetadata({ lang, mode, scenario = null }: Place): Promise<Metadata> {
   await loadLocale(lang);
-  const title = metaTitle(lang, mode);
-  const description = metaDescription(lang, mode);
-  const path = gamePath(lang, mode);
+  const title = metaTitle(lang, mode, scenario);
+  const description = metaDescription(lang, mode, scenario);
+  const path = gamePath(lang, mode, scenario);
   const shareImage = { ...SHARE_IMAGE, alt: translate(lang, "ui.meta.shareAlt") };
   return {
     metadataBase: SITE_URL ? new URL(SITE_URL) : undefined,
@@ -67,7 +70,7 @@ export async function siteMetadata({ lang, mode }: Place): Promise<Metadata> {
     applicationName: "AIRPORT 24H",
     manifest: manifestPath(lang),
     keywords: KEYWORDS[lang],
-    alternates: { canonical: path, languages: alternates(mode) },
+    alternates: { canonical: path, languages: alternates(mode, scenario) },
     openGraph: {
       type: "website",
       url: path,
@@ -104,7 +107,7 @@ export function Document({ lang, children }: { lang: Lang; children: React.React
 }
 
 /** The game, with a description of it for search engines. */
-export async function GamePage({ lang, mode }: Place) {
+export async function GamePage({ lang, mode, scenario = null }: Place) {
   await loadLocale(lang);
   const game = {
     "@context": "https://schema.org",
@@ -130,7 +133,7 @@ export async function GamePage({ lang, mode }: Place) {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(game).replace(/</g, "\\u003c") }}
       />
-      <LocalizedGame lang={lang} mode={mode} />
+      <LocalizedGame lang={lang} mode={mode} scenario={scenario} />
     </>
   );
 }

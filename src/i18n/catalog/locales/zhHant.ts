@@ -387,6 +387,8 @@ export const ZH_HANT: Locale = {
   "ui.pause.continue": "繼續",
   "ui.pause.restart": "重新開始",
   "ui.pause.toMenu": "回模式選擇",
+  "ui.pause.leaveTitle": "要離開這局遊戲嗎？",
+  "ui.pause.leaveAsk": "再按一次返回鍵將回到模式選擇，目前這局遊戲不會保留。",
   "ui.pause.note": "重新開始或回到模式選擇後，目前的進度將會消失。",
 
   // ── Aircraft panel ────────────────────────────────────────────────────────

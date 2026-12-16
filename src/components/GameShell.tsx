@@ -2,6 +2,7 @@
 import dynamic from "next/dynamic";
 import { useContext, useEffect } from "react";
 import { useSoundSystem } from "@/client/audio/useSoundSystem";
+import { followHistory } from "@/client/address";
 import { useGraphics } from "@/client/graphics";
 import { watchErrors } from "@/client/report";
 import { useTheme } from "@/client/theme";
@@ -41,6 +42,16 @@ export function GameShell() {
 
   useEffect(() => connect(), [connect]);
   useEffect(() => watchErrors(), []);
+  // The browser's Back button leaves a game for the first screen: asked first, left on the second press.
+  useEffect(
+    () =>
+      followHistory(
+        () => useGame.getState().screen === "game",
+        () => useGame.getState().askLeave(),
+        () => useGame.getState().returnToMenu(),
+      ),
+    [],
+  );
   useEffect(() => useGraphics.getState().load(), []);
   useEffect(() => useTheme.getState().load(), []);
   useEffect(() => useLang.getState().load(pageLang), [pageLang]);
