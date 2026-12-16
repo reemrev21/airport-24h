@@ -2,7 +2,8 @@ import type { Locale } from "../../locales";
 import type { Params } from "../../text";
 
 /** The departure's callsign, or a stand-in before it shows up. */
-const dep = (p: Params) => p.cs ?? "離場班機";
+// 呼號後空一格，沒有呼號時直接接中文。
+const dep = (p: Params) => (p.cs ? `${p.cs} ` : "離場班機");
 
 export const ZH_HANT: Locale = {
   // ═══ sim ══════════════════════════════════════════════════════════════════
@@ -622,7 +623,7 @@ export const ZH_HANT: Locale = {
 
   "tut.pushback.waitTitle": "等待離場準備",
   "tut.pushback.waitBody": (p) =>
-    `${dep(p)} 正在${p.gate ?? "登機門"}讓旅客登機、裝載行李。地勤作業結束後會變成離場就緒。可以加快時間。`,
+    `${dep(p)}正在${p.gate ? ` ${p.gate} ` : "登機門"}讓旅客登機、裝載行李。地勤作業結束後會變成離場就緒。可以加快時間。`,
   "tut.pushback.title": "許可後推",
   "tut.pushback.why": "{cs} 已完成離場準備。拖車會把航機從登機門往後推出。",
 
@@ -641,7 +642,7 @@ export const ZH_HANT: Locale = {
   "tut.takeoff.why": "{cs} 已在跑道 {rwy} 對正。",
 
   "tut.done.title": "起飛滾行中",
-  "tut.done.body": (p) => `${dep(p)} 正在跑道上加速。機輪離地後教學就結束。`,
+  "tut.done.body": (p) => `${dep(p)}正在跑道上加速。機輪離地後教學就結束。`,
 
   // ═══ guide ════════════════════════════════════════════════════════════════
   "guide.open": "管制要領",

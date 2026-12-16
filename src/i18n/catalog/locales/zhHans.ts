@@ -618,7 +618,7 @@ export const ZH_HANS: Locale = {
 
   "tut.pushback.waitTitle": "等待离港准备",
   "tut.pushback.waitBody": (p) =>
-    `${p.cs ?? "离港航班"} 正在${p.gate ? ` ${p.gate} ` : "停机位"}上客、装行李。地面保障结束后会变为准备离港。可以加快时间。`,
+    `${p.cs ? `${p.cs} ` : "离港航班"}正在${p.gate ? ` ${p.gate} ` : "停机位"}上客、装行李。地面保障结束后会变为准备离港。可以加快时间。`,
   "tut.pushback.title": "批准推出",
   "tut.pushback.why": "{cs} 已做好离港准备。牵引车会把它从停机位向后推出。",
 
@@ -637,7 +637,7 @@ export const ZH_HANS: Locale = {
   "tut.takeoff.why": "{cs} 已在{rwy}号跑道上对正。",
 
   "tut.done.title": "正在起飞滑跑",
-  "tut.done.body": (p) => `${p.cs ?? "离港航班"} 正在跑道上滑跑。机轮离地后教程结束。`,
+  "tut.done.body": (p) => `${p.cs ? `${p.cs} ` : "离港航班"}正在跑道上滑跑。机轮离地后教程结束。`,
 
   // ══ guide ═════════════════════════════════════════════════════════════════
   "guide.open": "管制要领",
