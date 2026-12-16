@@ -144,7 +144,16 @@ function flakeTexture(): THREE.Texture {
   return new THREE.CanvasTexture(canvas);
 }
 
-/** Slow, drifting snowflakes in a box that follows the camera. */
+/** `v` wrapped into a span of `size` centred on zero. */
+function wrapAround(v: number, size: number): number {
+  return ((((v + size / 2) % size) + size) % size) - size / 2;
+}
+
+/**
+ * Slow, drifting snowflakes. Each one has its place in the world, and the box around
+ * the camera only chooses which of them are drawn: a camera chasing an aircraft flies
+ * through the snow instead of carrying it along.
+ */
 function Snow({ amount }: { amount: React.RefObject<number> }) {
   const group = useRef<THREE.Group>(null);
   const { geometry, material, seeds, map } = useMemo(() => {
@@ -199,19 +208,20 @@ function Snow({ amount }: { amount: React.RefObject<number> }) {
     if (!g.visible) return;
     t.current += Math.min(dt, 0.05);
     const time = t.current;
-    g.position.set(camera.position.x, camera.position.y - SNOW_HEIGHT / 2, camera.position.z);
+    const { x: cx, y: cy, z: cz } = camera.position;
+    g.position.set(cx, cy, cz);
     const pos = geometry.attributes.position as THREE.BufferAttribute;
     const arr = pos.array as Float32Array;
     const n = Math.floor(FLAKES * a);
     for (let i = 0; i < n; i++) {
-      const sx = seeds[i * 3]!;
-      const sz = seeds[i * 3 + 2]!;
       // Each flake falls at about 2 m/s and sways on its own phase.
-      let h = (seeds[i * 3 + 1]! - time * (1.6 + (i % 7) * 0.12)) % SNOW_HEIGHT;
-      if (h < 0) h += SNOW_HEIGHT;
-      arr[i * 3] = sx + Math.sin(time * 0.7 + i) * 1.5;
-      arr[i * 3 + 1] = h;
-      arr[i * 3 + 2] = sz + Math.cos(time * 0.5 + i * 1.3) * 1.5;
+      const wx = seeds[i * 3]! + Math.sin(time * 0.7 + i) * 1.5;
+      const wy = seeds[i * 3 + 1]! - time * (1.6 + (i % 7) * 0.12);
+      const wz = seeds[i * 3 + 2]! + Math.cos(time * 0.5 + i * 1.3) * 1.5;
+      // Where it is in the world, taken from the camera: wrapped, so the box is always full.
+      arr[i * 3] = wrapAround(wx - cx, SNOW_BOX);
+      arr[i * 3 + 1] = wrapAround(wy - cy, SNOW_HEIGHT);
+      arr[i * 3 + 2] = wrapAround(wz - cz, SNOW_BOX);
     }
     pos.needsUpdate = true;
     geometry.setDrawRange(0, n);
