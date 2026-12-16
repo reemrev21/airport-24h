@@ -50,57 +50,59 @@ export function Guide() {
             {t("guide.close")}
           </button>
         </header>
-        <p className="guide-lede">{t("guide.lede")}</p>
+        <div className="guide-body">
+          <p className="guide-lede">{t("guide.lede")}</p>
 
-        <section className="guide-section">
-          <h3>{t("guide.flow.title")}</h3>
-          <ol className="guide-flow">
-            {FLOW.map((f) => (
-              <li key={f.text}>
-                <span
-                  className={f.sign === null ? "guide-sign auto" : `guide-sign ${f.gate ? "sign-location" : "sign-go"}`}
-                  aria-hidden
-                >
-                  {f.sign ?? t("guide.flow.auto")}
-                </span>
-                <span>{t(f.text)}</span>
-              </li>
-            ))}
-          </ol>
-        </section>
+          <section className="guide-section">
+            <h3>{t("guide.flow.title")}</h3>
+            <ol className="guide-flow">
+              {FLOW.map((f) => (
+                <li key={f.text}>
+                  <span
+                    className={f.sign === null ? "guide-sign auto" : `guide-sign ${f.gate ? "sign-location" : "sign-go"}`}
+                    aria-hidden
+                  >
+                    {f.sign ?? t("guide.flow.auto")}
+                  </span>
+                  <span>{t(f.text)}</span>
+                </li>
+              ))}
+            </ol>
+          </section>
 
-        <section className="guide-section">
-          <h3>{t("guide.onTime.title")}</h3>
-          <p>{t("guide.onTime.when")}</p>
-          <p>{t("guide.onTime.grace")}</p>
-        </section>
+          <section className="guide-section">
+            <h3>{t("guide.onTime.title")}</h3>
+            <p>{t("guide.onTime.when")}</p>
+            <p>{t("guide.onTime.grace")}</p>
+          </section>
 
-        <section className="guide-section">
-          <h3>{t("guide.tips.title")}</h3>
-          <ul className="guide-list">
-            {TIPS.map((k) => (
-              <li key={k}>{t(k)}</li>
-            ))}
-          </ul>
-        </section>
+          <section className="guide-section">
+            <h3>{t("guide.tips.title")}</h3>
+            <ul className="guide-list">
+              {TIPS.map((k) => (
+                <li key={k}>{t(k)}</li>
+              ))}
+            </ul>
+          </section>
 
-        <section className="guide-section">
-          <h3>{t("guide.safety.title")}</h3>
-          <ul className="guide-list">
-            {SAFETY.map((k) => (
-              <li key={k}>{t(k)}</li>
-            ))}
-          </ul>
-        </section>
+          <section className="guide-section">
+            <h3>{t("guide.safety.title")}</h3>
+            <ul className="guide-list">
+              {SAFETY.map((k) => (
+                <li key={k}>{t(k)}</li>
+              ))}
+            </ul>
+          </section>
 
-        <section className="guide-section guide-real">
-          <h3>{t("guide.real.title")}</h3>
-          <ul className="guide-list">
-            {REAL.map((k) => (
-              <li key={k}>{t(k)}</li>
-            ))}
-          </ul>
-        </section>
+          <section className="guide-section guide-real">
+            <h3>{t("guide.real.title")}</h3>
+            <ul className="guide-list">
+              {REAL.map((k) => (
+                <li key={k}>{t(k)}</li>
+              ))}
+            </ul>
+          </section>
+        </div>
       </div>
     </div>
   );

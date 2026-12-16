@@ -1869,15 +1869,23 @@ input[type="checkbox"] {
 }
 
 .overlay-card.guide {
-  width: min(560px, calc(100vw - 32px));
-  gap: 18px;
+  width: min(780px, calc(100vw - 32px));
+  gap: 0;
+  padding: 0;
 }
 
+/* Stays in view while the guide scrolls, so Close is always within reach. */
 .guide-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: 12px;
+  padding: 18px 32px 14px;
+  background: var(--panel-solid);
+  border-bottom: 1px solid var(--panel-line);
 }
 
 .guide-head .overlay-title {
@@ -1885,40 +1893,54 @@ input[type="checkbox"] {
 }
 
 .guide-close {
-  padding: 6px 12px;
+  padding: 7px 14px;
   border: 1px solid var(--panel-line);
   border-radius: 3px;
   background: none;
   color: var(--ink);
   font: inherit;
-  font-size: 13px;
+  font-size: 14px;
   cursor: pointer;
+}
+
+.guide-close:hover {
+  border-color: var(--ink-dim);
+}
+
+.guide-body {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  padding: 22px 32px 32px;
 }
 
 .guide-lede {
   margin: 0;
-  font-size: 15px;
-  line-height: 1.55;
+  font-size: 16.5px;
+  line-height: 1.7;
 }
 
 .guide-section h3 {
-  margin: 0 0 8px;
-  font-size: 15px;
+  margin: 0 0 12px;
+  font-size: 17px;
+  line-height: 1.35;
   color: var(--accent);
 }
 
 .guide-section p {
-  margin: 0 0 6px;
-  font-size: 14px;
-  line-height: 1.55;
-  color: var(--ink-dim);
+  margin: 0 0 8px;
+  font-size: 15px;
+  line-height: 1.7;
+}
+
+.guide-section p:last-child {
+  margin-bottom: 0;
 }
 
 /* The steps of one flight, each beside the sign the player presses for it. */
 .guide-flow {
   display: flex;
   flex-direction: column;
-  gap: 8px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -1927,28 +1949,32 @@ input[type="checkbox"] {
 
 .guide-flow li {
   display: grid;
-  grid-template-columns: 22px 150px 1fr;
+  grid-template-columns: 20px 180px 1fr;
   align-items: start;
-  gap: 10px;
-  font-size: 13.5px;
-  line-height: 1.5;
-  color: var(--ink-dim);
+  gap: 14px;
+  padding: 10px 0;
+  font-size: 15px;
+  line-height: 1.6;
   counter-increment: step;
+}
+
+.guide-flow li + li {
+  border-top: 1px solid var(--panel-line);
 }
 
 .guide-flow li::before {
   content: counter(step);
-  padding-top: 3px;
+  padding-top: 1px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
-  color: var(--ink);
+  color: var(--ink-dim);
   text-align: right;
 }
 
 .guide-sign {
-  padding: 4px 6px;
+  padding: 5px 8px;
   border-radius: 2px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.03em;
   text-align: center;
@@ -1956,11 +1982,11 @@ input[type="checkbox"] {
 }
 
 .guide-sign.sign-location {
-  padding: 4px 6px;
+  padding: 5px 8px;
 }
 
 .guide-sign.auto {
-  border: 1px dashed var(--panel-line);
+  border: 1px dashed var(--ink-dim);
   color: var(--ink-dim);
   font-weight: 500;
   letter-spacing: 0;
@@ -1969,12 +1995,11 @@ input[type="checkbox"] {
 .guide-list {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 10px;
   margin: 0;
-  padding-left: 18px;
-  font-size: 13.5px;
-  line-height: 1.5;
-  color: var(--ink-dim);
+  padding-left: 20px;
+  font-size: 15px;
+  line-height: 1.7;
 }
 
 .guide-list li::marker {
@@ -1983,7 +2008,7 @@ input[type="checkbox"] {
 
 /* Set apart from the how-to above: background, not instructions. */
 .guide-real {
-  padding-top: 14px;
+  padding-top: 24px;
   border-top: 1px solid var(--panel-line);
 }
 
@@ -1991,13 +2016,28 @@ input[type="checkbox"] {
   color: var(--ink);
 }
 
+.guide-real .guide-list {
+  color: var(--ink-dim);
+}
+
 .guide-real .guide-list li::marker {
   color: var(--ink-dim);
 }
 
-@media (max-width: 520px) {
+@media (max-width: 600px) {
+  .guide-head {
+    padding: 14px 18px 12px;
+  }
+  .guide-body {
+    gap: 24px;
+    padding: 18px 18px 24px;
+  }
   .guide-flow li {
     grid-template-columns: 18px 1fr;
+    gap: 6px 10px;
+  }
+  .guide-flow li > .guide-sign {
+    justify-self: start;
   }
   .guide-flow li > span:last-child {
     grid-column: 2;
