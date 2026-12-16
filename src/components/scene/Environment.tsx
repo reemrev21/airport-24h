@@ -73,26 +73,44 @@ function smooth(e0: number, e1: number, x: number): number {
   return t * t * (3 - 2 * t);
 }
 
+/** `v` wrapped into a span of `size` centred on zero. */
+function wrapAround(v: number, size: number): number {
+  return ((((v + size / 2) % size) + size) % size) - size / 2;
+}
+
 const RAIN_DROPS = 3000;
 const RAIN_BOX = 320;
 const RAIN_HEIGHT = 220;
 
+/**
+ * Streaks of rain. Like the snow, each drop has its place in the world and the box
+ * around the camera only chooses which are drawn, so a camera chasing an aircraft
+ * flies through the rain instead of carrying it along.
+ */
 function Rain({ amount }: { amount: React.RefObject<number> }) {
   const group = useRef<THREE.Group>(null);
-  const { geometry, material, heights } = useMemo(() => {
+  const { geometry, material, seeds } = useMemo(() => {
     const pos = new Float32Array(RAIN_DROPS * 6);
-    const heights = new Float32Array(RAIN_DROPS);
+    const seeds = new Float32Array(RAIN_DROPS * 3);
     for (let i = 0; i < RAIN_DROPS; i++) {
-      const x = (Math.random() - 0.5) * RAIN_BOX;
-      const z = (Math.random() - 0.5) * RAIN_BOX;
-      heights[i] = Math.random() * RAIN_HEIGHT;
-      pos.set([x, 0, z, x + 0.5, 5, z], i * 6);
+      seeds[i * 3] = (Math.random() - 0.5) * RAIN_BOX;
+      seeds[i * 3 + 1] = Math.random() * RAIN_HEIGHT;
+      seeds[i * 3 + 2] = (Math.random() - 0.5) * RAIN_BOX;
     }
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute("position", new THREE.BufferAttribute(pos, 3));
     const material = new THREE.LineBasicMaterial({ color: "#b8c6d2", transparent: true, opacity: 0, fog: false });
-    return { geometry, material, heights };
+    return { geometry, material, seeds };
   }, []);
+  useEffect(
+    () => () => {
+      geometry.dispose();
+      material.dispose();
+    },
+    [geometry, material],
+  );
+  /** How far the rain has fallen, metres, kept within the box's height. */
+  const fallen = useRef(0);
 
   useFrame(({ camera }, dt) => {
     const g = group.current;
@@ -100,17 +118,23 @@ function Rain({ amount }: { amount: React.RefObject<number> }) {
     if (!g) return;
     g.visible = a > 0.02;
     if (!g.visible) return;
-    g.position.set(camera.position.x, camera.position.y - RAIN_HEIGHT / 2, camera.position.z);
+    fallen.current = (fallen.current + 70 * Math.min(dt, 0.05)) % RAIN_HEIGHT;
+    const { x: cx, y: cy, z: cz } = camera.position;
+    g.position.set(cx, cy, cz);
     const pos = geometry.attributes.position as THREE.BufferAttribute;
     const arr = pos.array as Float32Array;
-    const fall = 70 * Math.min(dt, 0.05);
     const n = Math.floor(RAIN_DROPS * a);
     for (let i = 0; i < n; i++) {
-      let h = heights[i]! - fall;
-      if (h < 0) h += RAIN_HEIGHT;
-      heights[i] = h;
-      arr[i * 6 + 1] = h;
-      arr[i * 6 + 4] = h + 5;
+      // Where the drop is in the world, taken from the camera: wrapped, so the box is always full.
+      const x = wrapAround(seeds[i * 3]! - cx, RAIN_BOX);
+      const y = wrapAround(seeds[i * 3 + 1]! - fallen.current - cy, RAIN_HEIGHT);
+      const z = wrapAround(seeds[i * 3 + 2]! - cz, RAIN_BOX);
+      arr[i * 6] = x;
+      arr[i * 6 + 1] = y;
+      arr[i * 6 + 2] = z;
+      arr[i * 6 + 3] = x + 0.5;
+      arr[i * 6 + 4] = y + 5;
+      arr[i * 6 + 5] = z;
     }
     pos.needsUpdate = true;
     geometry.setDrawRange(0, n * 2);
@@ -142,11 +166,6 @@ function flakeTexture(): THREE.Texture {
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, size, size);
   return new THREE.CanvasTexture(canvas);
-}
-
-/** `v` wrapped into a span of `size` centred on zero. */
-function wrapAround(v: number, size: number): number {
-  return ((((v + size / 2) % size) + size) % size) - size / 2;
 }
 
 /**
