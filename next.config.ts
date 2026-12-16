@@ -2,6 +2,8 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  // No need to tell every visitor what the site is built with.
+  poweredByHeader: false,
   // Each language's address has its own <html lang>, so there is no single layout to draw a
   // wrong address in: app/global-not-found.tsx is the whole page for those.
   experimental: { globalNotFound: true },
@@ -12,6 +14,17 @@ const nextConfig: NextConfig = {
   },
   async headers() {
     return [
+      {
+        // Every answer: files are what their type says they are, other sites learn no more than
+        // this one's name from a link followed out of it, and the game asks for none of the
+        // devices listed. Sharing and the clipboard, which it does use, are left alone.
+        source: "/:path*",
+        headers: [
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=(), usb=()" },
+        ],
+      },
       {
         // The service worker is asked for afresh each time, so a new deployment replaces it at once.
         source: "/sw.js",

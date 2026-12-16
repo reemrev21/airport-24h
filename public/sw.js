@@ -104,7 +104,11 @@ self.addEventListener("fetch", (event) => {
   if (!ours(request, url)) return;
   const playing = request.mode === "navigate" && PLAYING.exec(url.pathname);
   if (playing) {
-    event.respondWith(Response.redirect(new URL(playing[1] + url.search, url.origin).href, 307));
+    // Only the path changes. Read afresh as an address, one that starts with two slashes
+    // (//elsewhere.example/play) would name another site.
+    const back = new URL(url.href);
+    back.pathname = playing[1];
+    event.respondWith(Response.redirect(back.href, 307));
     return;
   }
   const name = bucket(url);
