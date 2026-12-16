@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { decodeCareer, encodeCareer } from "@/client/careerCode";
 import { type T, useT } from "@/client/lang";
 import { hoursMinutes } from "@/client/records";
 import {
@@ -41,10 +42,40 @@ export function CareerPanel({
   onReset: () => void;
 }) {
   const [confirmReset, setConfirmReset] = useState(false);
+  /** The code, shown to copy by hand when the clipboard is refused. */
+  const [shownCode, setShownCode] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [pasted, setPasted] = useState("");
+  const [told, setTold] = useState("");
   const t = useT();
   const rank = airportRank(profile.facilities);
   const plan = planShift(profile);
   const recent = profile.history.slice(-7);
+
+  const copyCode = async () => {
+    const code = encodeCareer(profile);
+    setLoading(false);
+    try {
+      await navigator.clipboard.writeText(code);
+      setShownCode(null);
+      setTold(t("ui.career.codeCopied"));
+    } catch {
+      setShownCode(code);
+      setTold(t("ui.career.codeManual"));
+    }
+  };
+
+  const loadCode = () => {
+    const loaded = decodeCareer(pasted);
+    if (!loaded) {
+      setTold(t("ui.career.codeBad"));
+      return;
+    }
+    onChange(loaded);
+    setLoading(false);
+    setPasted("");
+    setTold(t("ui.career.loaded", { day: loaded.day }));
+  };
 
   return (
     <>
@@ -126,29 +157,90 @@ export function CareerPanel({
         </section>
       )}
 
-      <div className="career-reset">
-        {confirmReset ? (
-          <>
-            <span>{t("ui.career.resetWarn")}</span>
-            <button
-              type="button"
-              onClick={() => {
-                setConfirmReset(false);
-                onReset();
-              }}
-            >
-              {t("ui.career.resetConfirm")}
-            </button>
-            <button type="button" onClick={() => setConfirmReset(false)}>
-              {t("ui.cancel")}
-            </button>
-          </>
-        ) : (
-          <button type="button" onClick={() => setConfirmReset(true)}>
-            {t("ui.career.reset")}
+      <section className="career-keep" aria-label={t("ui.career.codeLabel")}>
+        <p className="menu-note">{t("ui.career.keptHere")}</p>
+        <div className="career-reset">
+          <button type="button" onClick={() => void copyCode()}>
+            {t("ui.career.copyCode")}
           </button>
+          <button
+            type="button"
+            aria-expanded={loading}
+            onClick={() => {
+              setLoading(!loading);
+              setShownCode(null);
+              setTold("");
+            }}
+          >
+            {t("ui.career.loadCode")}
+          </button>
+          {confirmReset ? (
+            <>
+              <span>{t("ui.career.resetWarn")}</span>
+              <button
+                type="button"
+                onClick={() => {
+                  setConfirmReset(false);
+                  setTold("");
+                  onReset();
+                }}
+              >
+                {t("ui.career.resetConfirm")}
+              </button>
+              <button type="button" onClick={() => setConfirmReset(false)}>
+                {t("ui.cancel")}
+              </button>
+            </>
+          ) : (
+            <button type="button" onClick={() => setConfirmReset(true)}>
+              {t("ui.career.reset")}
+            </button>
+          )}
+        </div>
+        {shownCode && (
+          <textarea
+            className="career-code"
+            readOnly
+            rows={3}
+            value={shownCode}
+            aria-label={t("ui.career.codeLabel")}
+            onFocus={(e) => e.target.select()}
+          />
         )}
-      </div>
+        {loading && (
+          <form
+            className="career-load"
+            onSubmit={(e) => {
+              e.preventDefault();
+              loadCode();
+            }}
+          >
+            <textarea
+              className="career-code"
+              rows={3}
+              value={pasted}
+              onChange={(e) => setPasted(e.target.value)}
+              aria-label={t("ui.career.codeLabel")}
+              placeholder="A24H1.…"
+              autoComplete="off"
+              spellCheck={false}
+              autoFocus
+            />
+            <div className="career-reset">
+              <span>{t("ui.career.loadWarn")}</span>
+              <button type="submit" disabled={!pasted.trim()}>
+                {t("ui.career.load")}
+              </button>
+              <button type="button" onClick={() => setLoading(false)}>
+                {t("ui.cancel")}
+              </button>
+            </div>
+          </form>
+        )}
+        <p className="career-told" role="status">
+          {told}
+        </p>
+      </section>
     </>
   );
 }
