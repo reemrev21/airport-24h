@@ -30,7 +30,7 @@ const OG_LOCALE: Record<Lang, string> = {
 
 const KEYWORDS: Partial<Record<Lang, string[]>> = {
   en: ["airport game", "air traffic control", "ATC simulator", "tower control", "browser game"],
-  ko: ["공항 게임", "관제 게임", "관제 시뮬레이터", "항공 관제", "브라우저 게임"],
+  ko: ["공항 게임", "관제 게임", "관제 시뮬레이터", "항공 관제", "브라우저 게임", "에어포트 24H"],
   ja: ["空港ゲーム", "航空管制", "管制シミュレーター", "ブラウザゲーム"],
   "zh-Hans": ["机场游戏", "空中交通管制", "管制模拟器", "网页游戏"],
   "zh-Hant": ["機場遊戲", "航空管制", "管制模擬器", "網頁遊戲"],
@@ -108,6 +108,8 @@ export async function GamePage({ lang, mode }: Place) {
     "@context": "https://schema.org",
     "@type": "VideoGame",
     name: "AIRPORT 24H",
+    // How the name gets typed by someone who only heard it.
+    alternateName: ["Airport 24H", "Airport 24 Hours", "에어포트 24H"],
     description: metaDescription(lang, null),
     ...(SITE_URL
       ? { url: new URL(gamePath(lang), SITE_URL).href, image: new URL("/opengraph-image.jpg", SITE_URL).href }

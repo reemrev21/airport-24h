@@ -267,9 +267,10 @@ export const ZH_HANT: Locale = {
   /** The browser tab. */
   "ui.meta.description": "免安裝，在瀏覽器裡直接玩的免費 3D 機場管制模擬遊戲。一條跑道，四個登機門。從落地到起飛，掌管機場的一天。",
   "ui.meta.title": "AIRPORT 24H — 即時機場管制模擬器",
+  "ui.meta.modeTitle": "{mode} — AIRPORT 24H：機場管制模擬器",
   "ui.meta.shareAlt": "AIRPORT 24H：從上方俯瞰一架正從航廈後推的客機",
   "ui.quoted": "「{label}」",
-  "ui.share.title": "AIRPORT 24H，{mode}",
+  "ui.share.title": "機場管制遊戲 AIRPORT 24H，{mode}",
   "ui.share.pair": "{label}：{value}",
 
   // ── Top bar ───────────────────────────────────────────────────────────────

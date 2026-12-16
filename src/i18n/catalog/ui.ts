@@ -134,9 +134,14 @@ export const UI = {
   /** The browser tab. */
   "ui.meta.description": {
     ko: "설치 없이 브라우저에서 바로 하는 무료 3D 공항 관제 시뮬레이터 게임. 활주로 하나, 게이트 네 개. 착륙부터 이륙까지 공항의 하루를 관제하세요.",
-    en: "A free 3D airport control simulation game you play in the browser, with nothing to install. One runway, four gates: run an airport's day, from landing to takeoff.",
+    en: "A free 3D air traffic control simulator you play in the browser, with nothing to install. One runway, four gates: run an airport's day, from landing to takeoff.",
   },
   "ui.meta.title": { ko: "AIRPORT 24H — 실시간 공항 관제 시뮬레이터", en: "AIRPORT 24H — Real-Time Airport Control Simulator" },
+  // A mode's own page. The name alone does not say what kind of game this is, so the title does.
+  "ui.meta.modeTitle": {
+    ko: "{mode} — AIRPORT 24H: 공항 관제 시뮬레이터",
+    en: "{mode} — AIRPORT 24H: Airport Control Simulator",
+  },
   // What the share picture shows, for whoever cannot see it.
   "ui.meta.shareAlt": {
     ko: "AIRPORT 24H: 터미널에서 푸시백하는 여객기를 위에서 내려다본 모습",
@@ -144,8 +149,11 @@ export const UI = {
   },
   // A button's name inside a sentence, in the language's own quotation marks.
   "ui.quoted": { ko: "‘{label}’", en: "‘{label}’" },
-  // A result as shared: the heading, and each figure with its name.
-  "ui.share.title": { ko: "AIRPORT 24H, {mode}", en: "AIRPORT 24H, {mode}" },
+  // A result as shared: the heading, and each figure with its name. Whoever receives it may not know the game.
+  "ui.share.title": {
+    ko: "공항 관제 게임 AIRPORT 24H, {mode}",
+    en: "AIRPORT 24H, the air traffic control game: {mode}",
+  },
   "ui.share.pair": { ko: "{label} {value}", en: "{label} {value}" },
 
   // ── Top bar ───────────────────────────────────────────────────────────────

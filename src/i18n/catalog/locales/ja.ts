@@ -273,9 +273,10 @@ export const JA: Locale = {
   /** The browser tab. */
   "ui.meta.description": "インストール不要、ブラウザですぐ遊べる無料の3D空港管制シミュレーターゲーム。滑走路1本、ゲート4つ。着陸から離陸まで、空港の一日を管制しましょう。",
   "ui.meta.title": "AIRPORT 24H — リアルタイム空港管制シミュレーター",
+  "ui.meta.modeTitle": "{mode} — AIRPORT 24H：空港管制シミュレーター",
   "ui.meta.shareAlt": "AIRPORT 24H：ターミナルからプッシュバックする旅客機を上空から見た様子",
   "ui.quoted": "「{label}」",
-  "ui.share.title": "AIRPORT 24H、{mode}",
+  "ui.share.title": "空港管制ゲーム AIRPORT 24H、{mode}",
   "ui.share.pair": "{label} {value}",
 
   // ── Top bar ───────────────────────────────────────────────────────────────

@@ -290,11 +290,12 @@ export const ES: Locale = {
   // ── Language ──────────────────────────────────────────────────────────────
   "ui.lang.label": "Idioma",
   /** The browser tab. */
-  "ui.meta.description": "Un juego de simulación 3D de control de aeropuerto, gratis y sin instalar nada: se juega en el navegador. Una pista, cuatro puertas: dirige el día de un aeropuerto, del aterrizaje al despegue.",
+  "ui.meta.description": "Un simulador 3D de control de tráfico aéreo, gratis y sin instalar nada: se juega en el navegador. Una pista, cuatro puertas: dirige el día de un aeropuerto, del aterrizaje al despegue.",
   "ui.meta.title": "AIRPORT 24H — Simulador de control de aeropuerto en tiempo real",
+  "ui.meta.modeTitle": "{mode} — AIRPORT 24H: simulador de control de aeropuerto",
   "ui.meta.shareAlt": "AIRPORT 24H: un avión de pasajeros en retroceso desde la terminal, visto desde arriba",
   "ui.quoted": "«{label}»",
-  "ui.share.title": "AIRPORT 24H, {mode}",
+  "ui.share.title": "AIRPORT 24H, el juego de control de tráfico aéreo: {mode}",
   "ui.share.pair": "{label} {value}",
 
   // ── Top bar ───────────────────────────────────────────────────────────────

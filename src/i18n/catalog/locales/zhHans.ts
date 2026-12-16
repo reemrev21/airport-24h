@@ -263,9 +263,10 @@ export const ZH_HANS: Locale = {
   /** The browser tab. */
   "ui.meta.description": "无需安装，在浏览器里直接玩的免费 3D 机场管制模拟游戏。一条跑道，四个停机位。从着陆到起飞，指挥机场的一天。",
   "ui.meta.title": "AIRPORT 24H — 实时机场管制模拟器",
+  "ui.meta.modeTitle": "{mode} — AIRPORT 24H：机场管制模拟器",
   "ui.meta.shareAlt": "AIRPORT 24H：从上方俯瞰一架正从航站楼推出的客机",
   "ui.quoted": "“{label}”",
-  "ui.share.title": "AIRPORT 24H，{mode}",
+  "ui.share.title": "机场管制游戏 AIRPORT 24H，{mode}",
   "ui.share.pair": "{label}：{value}",
 
   // ── Top bar ───────────────────────────────────────────────────────────────

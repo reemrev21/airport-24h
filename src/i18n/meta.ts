@@ -4,7 +4,9 @@ import { translate } from "./format";
 import type { Lang } from "./text";
 
 export function metaTitle(lang: Lang, mode: ModeId | null): string {
-  return mode ? `${translate(lang, `mode.title.${mode}`)} — AIRPORT 24H` : translate(lang, "ui.meta.title");
+  return mode
+    ? translate(lang, "ui.meta.modeTitle", { mode: translate(lang, `mode.title.${mode}`) })
+    : translate(lang, "ui.meta.title");
 }
 
 export function metaDescription(lang: Lang, mode: ModeId | null): string {
