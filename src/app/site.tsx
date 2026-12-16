@@ -3,9 +3,9 @@ import type { Metadata, Viewport } from "next";
 import { B612, B612_Mono } from "next/font/google";
 import { InlineScript } from "@/components/InlineScript";
 import { LocalizedGame } from "@/components/LocalizedGame";
-import { translate } from "@/i18n/format";
 import { loadLocale } from "@/i18n/locales";
-import { langPath } from "@/i18n/paths";
+import { metaDescription, metaTitle } from "@/i18n/meta";
+import { gamePath, MODE_SLUGS, type Place } from "@/i18n/paths";
 import { LANGS, type Lang } from "@/i18n/text";
 import "./globals.css";
 
@@ -34,11 +34,10 @@ const KEYWORDS: Partial<Record<Lang, string[]>> = {
   es: ["juego de aeropuerto", "control de tráfico aéreo", "simulador ATC", "juego de navegador"],
 };
 
-/** Every language's address, for search engines to offer the right one; English for anyone else. */
-const ALTERNATES: Record<string, string> = {
-  ...Object.fromEntries(LANGS.map((l) => [l, langPath(l)])),
-  "x-default": "/",
-};
+/** The same page in every language, for search engines to offer the right one; English for anyone else. */
+function alternates(mode: Place["mode"]): Record<string, string> {
+  return { ...Object.fromEntries(LANGS.map((l) => [l, gamePath(l, mode)])), "x-default": gamePath("en", mode) };
+}
 
 /**
  * The share picture (opengraph-image.jpg, twitter-image.jpg beside this file). With a layout
@@ -55,20 +54,21 @@ export const viewport: Viewport = {
   viewportFit: "cover",
 };
 
-export async function siteMetadata(lang: Lang): Promise<Metadata> {
+export async function siteMetadata({ lang, mode }: Place): Promise<Metadata> {
   await loadLocale(lang);
-  const title = translate(lang, "ui.meta.title");
-  const description = translate(lang, "ui.meta.description");
+  const title = metaTitle(lang, mode);
+  const description = metaDescription(lang, mode);
+  const path = gamePath(lang, mode);
   return {
     metadataBase: SITE_URL ? new URL(SITE_URL) : undefined,
     title,
     description,
     applicationName: "AIRPORT 24H",
     keywords: KEYWORDS[lang],
-    alternates: { canonical: langPath(lang), languages: ALTERNATES },
+    alternates: { canonical: path, languages: alternates(mode) },
     openGraph: {
       type: "website",
-      url: langPath(lang),
+      url: path,
       siteName: "AIRPORT 24H",
       title,
       description,
@@ -87,16 +87,18 @@ export async function siteMetadata(lang: Lang): Promise<Metadata> {
 
 /**
  * Runs before the first paint. Applies the saved colour theme, so a reload does not flash
- * the default one (key and names as in src/client/theme.ts). And at the root address, which
- * is English, someone who picked another language here before goes on to that one's address
- * (key as in src/client/lang.ts); an address that names its language is left as it is.
+ * the default one (key and names as in src/client/theme.ts). And at an address without a
+ * language, which is English, someone who picked another language here before goes on to that
+ * language's address for the same page (key as in src/client/lang.ts); an address that names
+ * its language is left as it is.
  */
 const BEFORE_PAINT =
   '(function(){try{var d=document.documentElement,s=localStorage;' +
   'var t=s.getItem("airport24h.theme");if(t==="paper"||t==="board")d.setAttribute("data-theme",t);' +
   'var l=s.getItem("airport24h.lang");' +
-  `if(location.pathname==="/"&&${JSON.stringify(LANGS.filter((l) => l !== "en"))}.indexOf(l)>=0)` +
-  '{d.style.visibility="hidden";location.replace("/"+l.toLowerCase()+location.search+location.hash)}' +
+  `var m=location.pathname.match(/^\\/(${MODE_SLUGS.join("|")})?\\/?$/);` +
+  `if(m&&${JSON.stringify(LANGS.filter((l) => l !== "en"))}.indexOf(l)>=0)` +
+  '{d.style.visibility="hidden";location.replace("/"+l.toLowerCase()+(m[1]?"/"+m[1]:"")+location.search+location.hash)}' +
   "}catch(e){}})()";
 
 export function Document({ lang, children }: { lang: Lang; children: React.ReactNode }) {
@@ -111,15 +113,15 @@ export function Document({ lang, children }: { lang: Lang; children: React.React
 }
 
 /** The game, with a description of it for search engines. */
-export async function GamePage({ lang }: { lang: Lang }) {
+export async function GamePage({ lang, mode }: Place) {
   await loadLocale(lang);
   const game = {
     "@context": "https://schema.org",
     "@type": "VideoGame",
     name: "AIRPORT 24H",
-    description: translate(lang, "ui.meta.description"),
+    description: metaDescription(lang, null),
     ...(SITE_URL
-      ? { url: new URL(langPath(lang), SITE_URL).href, image: new URL("/opengraph-image.jpg", SITE_URL).href }
+      ? { url: new URL(gamePath(lang), SITE_URL).href, image: new URL("/opengraph-image.jpg", SITE_URL).href }
       : {}),
     genre: ["Simulation", "Strategy"],
     gamePlatform: "Web browser",
@@ -135,7 +137,7 @@ export async function GamePage({ lang }: { lang: Lang }) {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(game).replace(/</g, "\\u003c") }}
       />
-      <LocalizedGame lang={lang} />
+      <LocalizedGame lang={lang} mode={mode} />
     </>
   );
 }

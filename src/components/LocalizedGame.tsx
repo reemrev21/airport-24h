@@ -1,7 +1,9 @@
 "use client";
 import dynamic from "next/dynamic";
+import { PageMode } from "@/client/address";
 import { PageLang } from "@/client/lang";
 import { loadLocale } from "@/i18n/locales";
+import type { Place } from "@/i18n/paths";
 import { isBaseLang, type BaseLang, type Lang } from "@/i18n/text";
 import { GameShell } from "./GameShell";
 
@@ -20,12 +22,14 @@ const WORDED = {
   es: worded("es"),
 };
 
-/** The game as served at `lang`'s address. */
-export function LocalizedGame({ lang }: { lang: Lang }) {
+/** The game as served at one of its addresses. */
+export function LocalizedGame({ lang, mode }: Place) {
   const Game = isBaseLang(lang) ? GameShell : WORDED[lang];
   return (
     <PageLang value={lang}>
-      <Game />
+      <PageMode value={mode}>
+        <Game />
+      </PageMode>
     </PageLang>
   );
 }

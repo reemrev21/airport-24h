@@ -1,15 +1,15 @@
 "use client";
 /**
- * The player's language. Each language has an address of its own (/, /ko, /ja …)
+ * The player's language. Each language has addresses of its own (/, /ko, /ja …)
  * and the page arrives already worded in it; picking another one rewords the
  * screen in place and moves the address along, without a reload.
  */
 import { createContext, useContext, useMemo } from "react";
 import { create } from "zustand";
 import type { MsgKey } from "@/i18n/catalog";
+import { readdress, retitle } from "./address";
 import { translate, words } from "@/i18n/format";
 import { loadLocale } from "@/i18n/locales";
-import { langOfPath, langPath } from "@/i18n/paths";
 import { LANGS, matchLang, type Lang, type Text, type Words } from "@/i18n/text";
 
 const KEY = "airport24h.lang";
@@ -29,30 +29,10 @@ interface LangSettings {
   load: (page?: Lang) => void;
 }
 
-function apply(lang: Lang): void {
+function apply(lang: Lang, move: boolean): void {
   document.documentElement.lang = lang;
-  title = translate(lang, "ui.meta.title");
-  document.title = title;
-  // The framework may write the served page's title again; put ours back when it does.
-  titleWatch ??= watchTitle();
-}
-
-/** Moves the address to `lang`'s, if this is a page that has one per language. */
-function readdress(lang: Lang): void {
-  if (langOfPath(location.pathname) === null) return;
-  const path = langPath(lang);
-  if (path !== location.pathname) history.replaceState(history.state, "", path + location.search + location.hash);
-}
-
-let title = "";
-let titleWatch: MutationObserver | null = null;
-
-function watchTitle(): MutationObserver {
-  const watch = new MutationObserver(() => {
-    if (document.title !== title) document.title = title;
-  });
-  watch.observe(document.head, { childList: true, subtree: true, characterData: true });
-  return watch;
+  if (move) readdress({ lang });
+  retitle(lang);
 }
 
 function remember(lang: Lang): void {
@@ -76,8 +56,7 @@ async function switchTo(lang: Lang, set: (s: { lang: Lang }) => void, move: bool
   }
   if (wanted !== lang) return;
   set({ lang });
-  apply(lang);
-  if (move) readdress(lang);
+  apply(lang, move);
 }
 
 export const useLang = create<LangSettings>((set, get) => ({

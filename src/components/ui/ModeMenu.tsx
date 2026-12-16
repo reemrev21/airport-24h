@@ -1,6 +1,7 @@
 "use client";
 import { CONTACT_EMAIL } from "@/client/contact";
-import { useEffect, useState } from "react";
+import { useContext, useEffect, useState } from "react";
+import { PageMode, showMode } from "@/client/address";
 import { loadCareer, resetCareer, saveCareer } from "@/client/careerSave";
 import { type T, useT } from "@/client/lang";
 import { LangPicker } from "./LangPicker";
@@ -60,7 +61,9 @@ export function ModeMenu() {
   const start = useGame((s) => s.start);
   const openGuide = useGame((s) => s.openGuide);
   const t = useT();
-  const [mode, setMode] = useState<ModeId>(() => useGame.getState().lastMode ?? "endless");
+  // An address that names a mode opens on it; after a game, the one just played is up.
+  const pageMode = useContext(PageMode);
+  const [mode, setMode] = useState<ModeId>(() => useGame.getState().lastMode ?? pageMode ?? "endless");
   // null until the save has been read.
   const [learned, setLearned] = useState<boolean | null>(null);
   const [picked, setPicked] = useState(false);
@@ -80,12 +83,14 @@ export function ModeMenu() {
     };
   }, []);
 
-  // Someone who has never finished the tutorial and hasn't played yet this visit lands on it.
-  const firstVisit = learned === false && !picked && useGame.getState().lastMode === null;
+  // Someone who has never finished the tutorial and hasn't played yet this visit lands on it,
+  // unless the address asked for a mode.
+  const firstVisit = learned === false && !picked && !pageMode && useGame.getState().lastMode === null;
   const shown: ModeId = firstVisit ? "tutorial" : mode;
   const choose = (m: ModeId) => {
     setPicked(true);
     setMode(m);
+    showMode(m);
   };
 
   const changeCareer = (p: CareerProfile) => {
@@ -99,6 +104,8 @@ export function ModeMenu() {
   const go = () => {
     const seed = newSeed();
     const mode = shown;
+    if (mode === "career" && !career) return;
+    showMode(mode);
     if (mode === "tutorial") start({ mode, seed });
     else if (mode === "endless") start({ mode, seed });
     else if (mode === "scenario") start({ mode, seed, scenario });
