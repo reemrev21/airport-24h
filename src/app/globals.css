@@ -2953,12 +2953,6 @@ button,
 /* ---------- Language ---------- */
 
 /* The menu's 한국어 / English switch: top right over the field, like the speed control. */
-/* The page is sent worded in English; it stays out of sight until the
-   player's own language is known, so nobody sees a flash of the wrong one. */
-html:not([data-lang="ready"]) .game > :not(.scene) {
-  visibility: hidden;
-}
-
 .visually-hidden {
   position: absolute;
   width: 1px;

@@ -1,8 +1,8 @@
 "use client";
 import { useT } from "@/client/lang";
-import { Notice } from "@/components/Notice";
+import { Notice } from "./Notice";
 
-export default function NotFound() {
+export function NotFoundNotice() {
   const t = useT();
   return (
     <Notice title={t("ui.notFound.title")} body={t("ui.notFound.body")}>

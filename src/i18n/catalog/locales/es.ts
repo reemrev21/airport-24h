@@ -251,6 +251,7 @@ export const ES: Locale = {
   // ── Language ──────────────────────────────────────────────────────────────
   "ui.lang.label": "Idioma",
   /** The browser tab. */
+  "ui.meta.description": "Un simulador de control de aeropuerto en tiempo real para jugar en el navegador. Una pista, cuatro puertas: dirige el día de un aeropuerto, del aterrizaje al despegue.",
   "ui.meta.title": "AIRPORT 24H — Simulador de control de aeropuerto en tiempo real",
 
   // ── Top bar ───────────────────────────────────────────────────────────────

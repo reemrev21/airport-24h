@@ -22,6 +22,10 @@ export const UI = {
   // ── Language ──────────────────────────────────────────────────────────────
   "ui.lang.label": { ko: "언어", en: "Language" },
   /** The browser tab. */
+  "ui.meta.description": {
+    ko: "브라우저에서 바로 하는 실시간 공항 관제 시뮬레이터. 활주로 하나, 게이트 네 개. 착륙부터 이륙까지 공항의 하루를 관제하세요.",
+    en: "A real-time airport control simulator you play in the browser. One runway, four gates: run an airport's day, from landing to takeoff.",
+  },
   "ui.meta.title": { ko: "AIRPORT 24H — 실시간 공항 관제 시뮬레이터", en: "AIRPORT 24H — Real-Time Airport Control Simulator" },
 
   // ── Top bar ───────────────────────────────────────────────────────────────

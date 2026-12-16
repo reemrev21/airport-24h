@@ -1,10 +1,10 @@
 "use client";
 import dynamic from "next/dynamic";
-import { useEffect } from "react";
+import { useContext, useEffect } from "react";
 import { useSoundSystem } from "@/client/audio/useSoundSystem";
 import { useGraphics } from "@/client/graphics";
 import { useTheme } from "@/client/theme";
-import { useLang, useT } from "@/client/lang";
+import { PageLang, useLang, useT } from "@/client/lang";
 import { useGame } from "@/client/store";
 import { AircraftTags } from "./scene/AircraftTags";
 import { Callouts } from "./ui/Callouts";
@@ -35,12 +35,13 @@ export function GameShell() {
   const screen = useGame((s) => s.screen);
   const epoch = useGame((s) => s.epoch);
   const t = useT();
+  const pageLang = useContext(PageLang);
   useSoundSystem();
 
   useEffect(() => connect(), [connect]);
   useEffect(() => useGraphics.getState().load(), []);
   useEffect(() => useTheme.getState().load(), []);
-  useEffect(() => useLang.getState().load(), []);
+  useEffect(() => useLang.getState().load(pageLang), [pageLang]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
