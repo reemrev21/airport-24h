@@ -225,6 +225,12 @@ export const ZH_HANS: Locale = {
   "ui.error.reload": "刷新",
   "ui.contact.label": "合作与联名咨询",
   "ui.menu.licenses": "开源许可",
+  "ui.licenses.intro": "AIRPORT 24H 使用以下字体和开源软件制作。感谢它们的作者。",
+  "ui.licenses.own": "3D 模型、贴图和声音均为本游戏原创。",
+  "ui.licenses.font": "字体",
+  "ui.licenses.fontNote": "为在飞机驾驶舱屏幕上清晰易读而设计的字体。",
+  "ui.licenses.software": "软件",
+  "ui.licenses.back": "返回游戏",
   "ui.notFound.title": "这个地址没有跑道",
   "ui.notFound.body": "地址有误，或已变更。",
   "ui.notFound.home": "返回塔台",
@@ -232,7 +238,7 @@ export const ZH_HANS: Locale = {
   // ── Language ──────────────────────────────────────────────────────────────
   "ui.lang.label": "语言",
   /** The browser tab. */
-  "ui.meta.description": "在浏览器里直接玩的实时机场管制模拟器。一条跑道，四个停机位。从着陆到起飞，指挥机场的一天。",
+  "ui.meta.description": "无需安装，在浏览器里直接玩的免费 3D 机场管制模拟游戏。一条跑道，四个停机位。从着陆到起飞，指挥机场的一天。",
   "ui.meta.title": "AIRPORT 24H — 实时机场管制模拟器",
 
   // ── Top bar ───────────────────────────────────────────────────────────────

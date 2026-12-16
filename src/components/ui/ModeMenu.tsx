@@ -3,7 +3,8 @@ import { CONTACT_EMAIL } from "@/client/contact";
 import { useContext, useEffect, useState } from "react";
 import { PageMode, showMode } from "@/client/address";
 import { loadCareer, resetCareer, saveCareer } from "@/client/careerSave";
-import { type T, useT } from "@/client/lang";
+import { type T, usePlayerLang, useT } from "@/client/lang";
+import { licensesPath } from "@/i18n/paths";
 import { LangPicker } from "./LangPicker";
 import { ThemePicker } from "./ThemePicker";
 import { type EndlessRecord, hoursMinutes, loadBest } from "@/client/records";
@@ -61,6 +62,7 @@ export function ModeMenu() {
   const start = useGame((s) => s.start);
   const openGuide = useGame((s) => s.openGuide);
   const t = useT();
+  const lang = usePlayerLang();
   // An address that names a mode opens on it; after a game, the one just played is up.
   const pageMode = useContext(PageMode);
   const [mode, setMode] = useState<ModeId>(() => useGame.getState().lastMode ?? pageMode ?? "endless");
@@ -358,7 +360,7 @@ export function ModeMenu() {
       </section>
       <p className="menu-contact">
         {t("ui.contact.label")} <span>{CONTACT_EMAIL}</span>
-        <a href="/licenses.txt" target="_blank" rel="noopener">
+        <a href={licensesPath(lang)}>
           {t("ui.menu.licenses")}
         </a>
       </p>

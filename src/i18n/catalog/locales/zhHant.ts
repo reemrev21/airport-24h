@@ -229,6 +229,12 @@ export const ZH_HANT: Locale = {
   "ui.error.reload": "重新整理",
   "ui.contact.label": "合作與聯名洽詢",
   "ui.menu.licenses": "開源授權",
+  "ui.licenses.intro": "AIRPORT 24H 使用以下字型與開源軟體製作。感謝它們的作者。",
+  "ui.licenses.own": "3D 模型、貼圖與聲音皆為本遊戲原創。",
+  "ui.licenses.font": "字型",
+  "ui.licenses.fontNote": "為了在飛機駕駛艙螢幕上清晰易讀而設計的字型。",
+  "ui.licenses.software": "軟體",
+  "ui.licenses.back": "返回遊戲",
   "ui.notFound.title": "這個網址沒有跑道",
   "ui.notFound.body": "網址有誤，或已變更。",
   "ui.notFound.home": "返回塔台",
@@ -236,7 +242,7 @@ export const ZH_HANT: Locale = {
   // ── Language ──────────────────────────────────────────────────────────────
   "ui.lang.label": "語言",
   /** The browser tab. */
-  "ui.meta.description": "在瀏覽器裡直接玩的即時機場管制模擬器。一條跑道，四個登機門。從落地到起飛，掌管機場的一天。",
+  "ui.meta.description": "免安裝，在瀏覽器裡直接玩的免費 3D 機場管制模擬遊戲。一條跑道，四個登機門。從落地到起飛，掌管機場的一天。",
   "ui.meta.title": "AIRPORT 24H — 即時機場管制模擬器",
 
   // ── Top bar ───────────────────────────────────────────────────────────────

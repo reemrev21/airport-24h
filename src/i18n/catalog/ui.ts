@@ -16,6 +16,21 @@ export const UI = {
   "ui.error.reload": { ko: "새로 고침", en: "Reload" },
   "ui.contact.label": { ko: "협업·콜라보 문의", en: "Partnerships and collaborations" },
   "ui.menu.licenses": { ko: "오픈소스 라이선스", en: "Open-source licenses" },
+  "ui.licenses.intro": {
+    ko: "AIRPORT 24H는 아래 글꼴과 오픈소스 소프트웨어로 만들었습니다. 만든 분들께 감사드립니다.",
+    en: "AIRPORT 24H is built with the typeface and the open-source software below. Thank you to the people who made them.",
+  },
+  "ui.licenses.own": {
+    ko: "3D 모델, 텍스처, 소리는 이 게임을 위해 직접 만든 것입니다.",
+    en: "The 3D models, textures and sounds were made for this game.",
+  },
+  "ui.licenses.font": { ko: "글꼴", en: "Typeface" },
+  "ui.licenses.fontNote": {
+    ko: "항공기 조종석 화면에서 잘 읽히도록 만든 글꼴입니다.",
+    en: "Drawn to stay legible on aircraft cockpit screens.",
+  },
+  "ui.licenses.software": { ko: "소프트웨어", en: "Software" },
+  "ui.licenses.back": { ko: "게임으로 돌아가기", en: "Back to the game" },
   "ui.notFound.title": { ko: "이 주소에는 활주로가 없습니다", en: "No runway at this address" },
   "ui.notFound.body": { ko: "주소가 잘못됐거나 바뀌었습니다.", en: "The address is wrong, or it has changed." },
   "ui.notFound.home": { ko: "관제탑으로 돌아가기", en: "Back to the tower" },
@@ -24,8 +39,8 @@ export const UI = {
   "ui.lang.label": { ko: "언어", en: "Language" },
   /** The browser tab. */
   "ui.meta.description": {
-    ko: "브라우저에서 바로 하는 실시간 공항 관제 시뮬레이터. 활주로 하나, 게이트 네 개. 착륙부터 이륙까지 공항의 하루를 관제하세요.",
-    en: "A real-time airport control simulator you play in the browser. One runway, four gates: run an airport's day, from landing to takeoff.",
+    ko: "설치 없이 브라우저에서 바로 하는 무료 3D 공항 관제 시뮬레이터 게임. 활주로 하나, 게이트 네 개. 착륙부터 이륙까지 공항의 하루를 관제하세요.",
+    en: "A free 3D airport control simulation game you play in the browser, with nothing to install. One runway, four gates: run an airport's day, from landing to takeoff.",
   },
   "ui.meta.title": { ko: "AIRPORT 24H — 실시간 공항 관제 시뮬레이터", en: "AIRPORT 24H — Real-Time Airport Control Simulator" },
 

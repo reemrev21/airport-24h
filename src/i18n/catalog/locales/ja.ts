@@ -232,6 +232,12 @@ export const JA: Locale = {
   "ui.error.reload": "再読み込み",
   "ui.contact.label": "協業・コラボのお問い合わせ",
   "ui.menu.licenses": "オープンソースライセンス",
+  "ui.licenses.intro": "AIRPORT 24Hは、以下の書体とオープンソースソフトウェアで作られています。作者の皆さまに感謝します。",
+  "ui.licenses.own": "3Dモデル、テクスチャ、サウンドはこのゲームのために制作したものです。",
+  "ui.licenses.font": "書体",
+  "ui.licenses.fontNote": "航空機のコックピット画面で読みやすいように作られた書体です。",
+  "ui.licenses.software": "ソフトウェア",
+  "ui.licenses.back": "ゲームに戻る",
   "ui.notFound.title": "このアドレスに滑走路はありません",
   "ui.notFound.body": "アドレスが間違っているか、変更されています。",
   "ui.notFound.home": "管制塔に戻る",
@@ -239,7 +245,7 @@ export const JA: Locale = {
   // ── Language ──────────────────────────────────────────────────────────────
   "ui.lang.label": "言語",
   /** The browser tab. */
-  "ui.meta.description": "ブラウザですぐ遊べるリアルタイム空港管制シミュレーター。滑走路1本、ゲート4つ。着陸から離陸まで、空港の一日を管制しましょう。",
+  "ui.meta.description": "インストール不要、ブラウザですぐ遊べる無料の3D空港管制シミュレーターゲーム。滑走路1本、ゲート4つ。着陸から離陸まで、空港の一日を管制しましょう。",
   "ui.meta.title": "AIRPORT 24H — リアルタイム空港管制シミュレーター",
 
   // ── Top bar ───────────────────────────────────────────────────────────────

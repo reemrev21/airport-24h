@@ -245,6 +245,12 @@ export const ES: Locale = {
   "ui.error.reload": "Recargar",
   "ui.contact.label": "Colaboraciones y alianzas",
   "ui.menu.licenses": "Licencias de código abierto",
+  "ui.licenses.intro": "AIRPORT 24H está hecho con la tipografía y el software de código abierto que siguen. Gracias a quienes los crearon.",
+  "ui.licenses.own": "Los modelos 3D, las texturas y los sonidos se hicieron para este juego.",
+  "ui.licenses.font": "Tipografía",
+  "ui.licenses.fontNote": "Diseñada para leerse bien en las pantallas de cabina de los aviones.",
+  "ui.licenses.software": "Software",
+  "ui.licenses.back": "Volver al juego",
   "ui.notFound.title": "No hay pista en esta dirección",
   "ui.notFound.body": "La dirección es incorrecta o ha cambiado.",
   "ui.notFound.home": "Volver a la torre",
@@ -252,7 +258,7 @@ export const ES: Locale = {
   // ── Language ──────────────────────────────────────────────────────────────
   "ui.lang.label": "Idioma",
   /** The browser tab. */
-  "ui.meta.description": "Un simulador de control de aeropuerto en tiempo real para jugar en el navegador. Una pista, cuatro puertas: dirige el día de un aeropuerto, del aterrizaje al despegue.",
+  "ui.meta.description": "Un juego de simulación 3D de control de aeropuerto, gratis y sin instalar nada: se juega en el navegador. Una pista, cuatro puertas: dirige el día de un aeropuerto, del aterrizaje al despegue.",
   "ui.meta.title": "AIRPORT 24H — Simulador de control de aeropuerto en tiempo real",
 
   // ── Top bar ───────────────────────────────────────────────────────────────

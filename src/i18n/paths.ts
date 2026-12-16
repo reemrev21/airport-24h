@@ -34,6 +34,11 @@ export function gamePath(lang: Lang, mode: ModeId | null = null): string {
   return `/${parts.join("/")}`;
 }
 
+/** The address of the page of licences, in `lang`. Not the game's: a page of its own. */
+export function licensesPath(lang: Lang): string {
+  return `${lang === "en" ? "" : `/${lang.toLowerCase()}`}/licenses`;
+}
+
 /** What a path is the address of; null if it is not the game's. */
 export function placeOfPath(pathname: string): Place | null {
   const parts = pathname.split("/").filter(Boolean);

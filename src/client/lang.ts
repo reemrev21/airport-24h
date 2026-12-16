@@ -91,6 +91,13 @@ export interface T {
 }
 
 /** Words in the player's language: `t("ui.pause")`, `t.w(event.message)`. */
+/** The language on screen. */
+export function usePlayerLang(): Lang {
+  const picked = useLang((s) => s.lang);
+  const page = useContext(PageLang);
+  return picked ?? page;
+}
+
 export function useT(): T {
   const page = useContext(PageLang);
   const lang = useLang((s) => s.lang) ?? page;
