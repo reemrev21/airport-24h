@@ -14,13 +14,13 @@ export const JA: Locale = {
   "sim.weather.STORM": "雷雨",
   "sim.weather.SNOW": "雪",
 
-  "sim.weatherNotice.CLEAR": "天候変化: 快晴。風 {dir}° {kt}kt。",
-  "sim.weatherNotice.CLOUDY": "天候変化: 曇り。風 {dir}° {kt}kt。",
-  "sim.weatherNotice.RAIN": "天候変化: 雨。滑走路が濡れ、着陸滑走距離が延びます。",
-  "sim.weatherNotice.FOG": "天候変化: 霧、視程 {vis}m。低視程運用 — 地上走行の速度制限、決心高度で復行の可能性。",
-  "sim.weatherNotice.STORM": "天候変化: 雷雨、風 {dir}° {kt}kt。最終進入中にウインドシアで復行の可能性。",
+  "sim.weatherNotice.CLEAR": "天候変化：快晴。風 {dir}° {kt}kt。",
+  "sim.weatherNotice.CLOUDY": "天候変化：曇り。風 {dir}° {kt}kt。",
+  "sim.weatherNotice.RAIN": "天候変化：雨。滑走路が濡れ、着陸滑走距離が延びます。",
+  "sim.weatherNotice.FOG": "天候変化：霧、視程 {vis}m。低視程運用 — 地上走行の速度制限、決心高度で復行の可能性。",
+  "sim.weatherNotice.STORM": "天候変化：雷雨、風 {dir}° {kt}kt。最終進入中にウインドシアで復行の可能性。",
   "sim.weatherNotice.SNOW":
-    "天候変化: 雪、視程 {vis}m。滑走路に雪が積もると除雪のため閉鎖されます。出発機は除氷が必要です。",
+    "天候変化：雪、視程 {vis}m。滑走路に雪が積もると除雪のため閉鎖されます。出発機は除氷が必要です。",
 
   // Reasons, inside go-around and closure lines.
   "sim.reason.minimums": "決心高度で滑走路視認できず",
@@ -43,9 +43,9 @@ export const JA: Locale = {
   "sim.closure.done.INSPECTION": "点検完了",
 
   // Delay notes appended to landing and pushback lines.
-  "sim.note.onTime": " (定時)",
-  "sim.note.onTimeLate": " (+{min}分、定時)",
-  "sim.note.late": " (遅延 +{min}分)",
+  "sim.note.onTime": "（定時）",
+  "sim.note.onTimeLate": "（+{min}分、定時）",
+  "sim.note.late": "（遅延 +{min}分）",
 
   // Clearances read back on frequency.
   "sim.atc.clearedToLand": "{cs}, runway {rwy} cleared to land.",
@@ -59,7 +59,7 @@ export const JA: Locale = {
 
   // Command refusals.
   "sim.cmd.noAircraft": "該当する航空機がありません",
-  "sim.cmd.notNow": "{cs}: 現在の段階（{phase}）では実行できない指示です",
+  "sim.cmd.notNow": "{cs}：現在の段階（{phase}）では実行できない指示です",
   "sim.cmd.noRoute": "経路なし",
   "sim.gate.unknown": "ゲート {gate} はありません",
   "sim.gate.heavyOnly": "A380は大型機専用ゲートにのみ駐機可能（{gate} 不可）",
@@ -189,7 +189,7 @@ export const JA: Locale = {
   "mode.result.collision": "衝突事故が起きました。",
   "mode.result.goalFailed": "{label} {value} — 目標 {target}。",
   "mode.result.missedGoal": "{label} {value}（目標 {target}）",
-  "mode.result.timeUp": "時間終了。{missed}。",
+  "mode.result.timeUp": "時間切れ。{missed}。",
   "mode.result.allGoals": "{title} — すべての目標を達成しました。",
 
   // Career.
@@ -244,7 +244,7 @@ export const JA: Locale = {
   "ui.privacy.device.title": "このブラウザに保存するもの",
   "ui.privacy.device.about": "以下の内容はこの端末のブラウザにだけ保存され、サーバーには送信されません。",
   "ui.privacy.device.settings": "言語、配色、画質、サウンドの設定",
-  "ui.privacy.device.progress": "エンドレス管制の最高記録とキャリアの進行状況",
+  "ui.privacy.device.progress": "エンドレスの最高記録とキャリアの進行状況",
   "ui.privacy.device.learned": "チュートリアルや管制のコツを既に見たかどうか",
   "ui.privacy.device.erase": "ブラウザでこのサイトのデータを消去すると、すべて削除されます。キャリアだけを消すには、キャリア画面の「キャリアをリセット」を使ってください。",
   "ui.privacy.stats.title": "アクセス統計",
@@ -291,7 +291,7 @@ export const JA: Locale = {
   "ui.runway.work.SNOW_REMOVAL": "除雪",
   "ui.runway.work.BIRD_STRIKE": "残骸回収",
   "ui.runway.work.INSPECTION": "閉鎖",
-  "ui.runway.closedUntil": "{work} ~{time}",
+  "ui.runway.closedUntil": "{work} 〜{time}",
   "ui.runway.changing": "{rwy}へ切替待ち",
   "ui.runway.busy": "使用中",
   "ui.runway.snow": "積雪 {pct}%",
@@ -308,8 +308,8 @@ export const JA: Locale = {
   "ui.settings.radio": "交信",
   "ui.settings.radioHint": "管制官・パイロットの無線音声",
   "ui.settings.graphics": "画質 {q}",
-  "ui.settings.graphicsAuto": "画質 自動: 現在 {level}。押すと「高」に固定",
-  "ui.settings.graphicsCycle": "画質: 自動 → 高 → 中 → 低",
+  "ui.settings.graphicsAuto": "画質 自動：現在 {level}。押すと「高」に固定",
+  "ui.settings.graphicsCycle": "画質：自動 → 高 → 中 → 低",
   "ui.quality.auto": "自動",
   "ui.quality.high": "高",
   "ui.quality.medium": "中",
@@ -329,7 +329,7 @@ export const JA: Locale = {
   "ui.phase.AWAITING_TAXI": "走行許可待ち",
   "ui.phase.TAXI_OUT": "滑走路へ走行",
   "ui.phase.HOLD_SHORT": "停止線待機",
-  "ui.phase.LINE_UP": "滑走路進入",
+  "ui.phase.LINE_UP": "滑走路上待機",
   "ui.phase.TAKEOFF_ROLL": "離陸滑走",
   "ui.phase.CLIMB": "上昇",
   "ui.phase.DEPARTED": "出発",
@@ -391,7 +391,7 @@ export const JA: Locale = {
   "ui.panel.keyPause": "一時停止",
   "ui.panel.keyEsc": "選択解除・メニュー",
   "ui.panel.keyLog": "交信記録",
-  "ui.panel.label": "{cs} の情報",
+  "ui.panel.label": "{cs}の情報",
   "ui.panel.close": "選択解除",
   "ui.panel.phase": "段階",
   "ui.panel.alt": "高度",
@@ -419,7 +419,7 @@ export const JA: Locale = {
   "ui.panel.deadline":
     "{time}までに着陸が必要です（残り{left}分）。他の航空機より先に着陸許可を出してください。",
   "ui.panel.closureWork.SNOW_REMOVAL": "除雪して",
-  "ui.panel.closureWork.BIRD_STRIKE": "残骸を回収して",
+  "ui.panel.closureWork.BIRD_STRIKE": "清掃して",
   "ui.panel.closureWork.INSPECTION": "点検して",
   "ui.panel.closure": "{reason} — 滑走路{rwy}を{work}います。{time}に再開します。",
   "ui.panel.runwayChange":
@@ -428,7 +428,7 @@ export const JA: Locale = {
     "着陸許可を出すと最終進入に入ります。許可がなければ進入フィックスで空中待機します。",
   "ui.panel.hint.HOLDING": "空中待機中です。滑走路が空いたら着陸を許可してください。",
   "ui.panel.hint.FINAL": "滑走路に他の航空機がいる場合は復行させてください。",
-  "ui.panel.hint.AWAITING_GATE": "ゲートがなく誘導路で停止しています。後続機もふさがれます。",
+  "ui.panel.hint.AWAITING_GATE": "ゲートがなく誘導路で停止しています。後続機も進めなくなります。",
   "ui.panel.hint.READY":
     "地上作業が終わりました。後方の誘導路が空いているときにプッシュバックを承認してください。",
   "ui.panel.hint.AWAITING_TAXI":
@@ -649,7 +649,7 @@ export const JA: Locale = {
 
   "tut.lineup.movingTitle": "停止線へ走行中です",
   "tut.lineup.movingBody":
-    "{cs}は誘導路を通り、滑走路手前の停止線で止まります。他の航空機とぶつかりそうなときは {label} ボタンで止められます。",
+    "{cs}は誘導路を通り、滑走路手前の停止線で止まります。他の航空機とぶつかりそうなときは{label}ボタンで止められます。",
   "tut.lineup.title": "滑走路に進入させましょう",
   "tut.lineup.busy":
     "{cs}が停止線に着きました。着陸機が滑走路を使用中なので、着陸して離脱するまで待ってから進入させます。",
@@ -667,7 +667,7 @@ export const JA: Locale = {
   "guide.lede":
     "管制官は、航空機にいつ動いてよいかを伝える人です。この空港の航空機は、指示を受けてから次の段階へ進みます。順番が来た航空機を選んでボタンを押してください。",
 
-  "guide.flow.title": "1機が通る流れ",
+  "guide.flow.title": "1機がたどる流れ",
   "guide.flow.auto": "自動",
   "guide.flow.land": "着陸許可。滑走路が空いているときに出します。許可がなければ空中で旋回して待ちます。",
   "guide.flow.gate": "ゲート割当。着陸前に決めておけば、着陸後に自分で向かいます。",
@@ -688,7 +688,7 @@ export const JA: Locale = {
   "guide.tips.pushback":
     "出発準備が終わったらすぐにプッシュバックを承認してください。定時かどうかはその瞬間に決まります。",
   "guide.tips.gate":
-    "ゲートは着陸前に決めましょう。ゲートがないと着陸後に誘導路で止まって地上作業の開始が遅れ、後続機もふさがれます。",
+    "ゲートは着陸前に決めましょう。ゲートがないと着陸後に誘導路で止まって地上作業の開始が遅れ、後続機も進めなくなります。",
   "guide.tips.land":
     "滑走路が空いていれば着陸許可を先延ばしにしないでください。空中待機に入るとその分遅れます。",
   "guide.tips.flag":
@@ -720,7 +720,7 @@ export const JA: Locale = {
     "実際の間隔基準は、機種ごとの後方乱気流間隔などはるかに細かく、時間も実時間で流れます。ここでは間隔を簡略に判定し、時間は10倍速で流れます。",
 
   // One line on the result screen: what to try next time.
-  "advice.title": "次はこうしよう",
+  "advice.title": "次はこうしましょう",
   "advice.collision":
     "衝突はたいていプッシュバック時か滑走路上で起こります。ゲートの後ろが空いているか、滑走路に1機だけかを確認してから指示しましょう。",
   "advice.incursion":

@@ -72,8 +72,8 @@ export const ES: Locale = {
   "sim.cmd.notNow": "{cs} no puede recibir esa instrucción ahora ({phase})",
   "sim.cmd.noRoute": "Sin ruta",
   "sim.gate.unknown": "No existe la puerta {gate}",
-  "sim.gate.heavyOnly": "El A380 solo cabe en el puesto para aviones grandes ({gate} no sirve)",
-  "sim.gate.outOfService": "{gate}: pasarela fuera de servicio hasta {until}",
+  "sim.gate.heavyOnly": "El A380 solo cabe en la puerta para aviones grandes ({gate} no sirve)",
+  "sim.gate.outOfService": "{gate}: pasarela fuera de servicio hasta las {until}",
   "sim.gate.inUse": "{gate} en uso ({cs})",
   "sim.gate.noRouteCalc": "No se puede calcular la ruta",
   "sim.gate.passed": "Sin ruta a {gate} (ya la pasó)",
@@ -86,13 +86,13 @@ export const ES: Locale = {
   "sim.entered": "{cs} ({type}, desde {origin}) entra en control de aproximación.",
   "sim.holdingShort": "{cs} en el punto de espera de la pista {rwy}.",
   "sim.holdNoClearance": "{cs} sin autorización de aterrizaje — entra en espera.",
-  "sim.shortFinalOccupied": "{cs} en final corta — ¡pista ocupada! Valora un motor y al aire.",
+  "sim.shortFinalOccupied": "{cs} en final corta — ¡pista ocupada! Considera un motor y al aire.",
   "sim.incursionLanding": "{cs} aterrizó con la pista ocupada — ¡incursión en pista!",
   "sim.landed": "{cs} aterrizó.{delay}",
   "sim.emergencyLanded": "{cs}: aterrizaje de emergencia completado — resuelto a tiempo (+{pts}).",
-  "sim.arffInspecting": "{cs} detenido en la pista — inspección de los bomberos. Pista ocupada hasta {until}.",
+  "sim.arffInspecting": "{cs} detenido en la pista — inspección de los bomberos. Pista ocupada hasta las {until}.",
   "sim.arffDone": "{cs}: inspección completada — sin daños, libera la pista por sus propios medios.",
-  "sim.onStand": "{arr} en el puesto {gate} → comienza la escala ({cs}).",
+  "sim.onStand": "{arr} en la puerta {gate} → comienza la escala ({cs}).",
   "sim.birdCheck": "{cs}: revisión por impacto con aves — escala +{min} min.",
   "sim.noGate": "{cs} sin puerta — espera en la calle de rodaje.",
   "sim.deice": "{cs}: nieva — deshielo antes de la salida (+{min} min).",
@@ -107,7 +107,7 @@ export const ES: Locale = {
   "sim.gateRestored": "{gate}: pasarela reparada — disponible de nuevo.",
   "sim.emergencyOverdue.FUEL": "{cs}: emergencia de combustible — ¡no aterrizó a tiempo! Riesgo de quedarse sin combustible.",
   "sim.emergencyOverdue.ENGINE": "{cs}: fallo de motor — ¡no aterrizó a tiempo!",
-  "sim.runwayClosed": "{reason} — pista {rwy} cerrada por {work} hasta {until}.",
+  "sim.runwayClosed": "{reason} — pista {rwy} cerrada por {work} hasta las {until}.",
   "sim.landingCancelledClosed": "{cs}, autorización de aterrizaje cancelada — pista cerrada.",
   "sim.windEased": "El viento ha amainado — seguimos con la pista {rwy}.",
   "sim.runwayChangeAnnounced":
@@ -117,7 +117,7 @@ export const ES: Locale = {
   "sim.mayday.FUEL": "MAYDAY — {cs} declara emergencia de combustible. Límite para aterrizar: {until}.",
   "sim.mayday.ENGINE":
     "MAYDAY — {cs} declara fallo de motor — bomberos en alerta. Límite para aterrizar: {until}.",
-  "sim.gateFailure": "{gate}: avería en la pasarela — fuera de servicio hasta {until}.",
+  "sim.gateFailure": "{gate}: avería en la pasarela — fuera de servicio hasta las {until}.",
   "sim.maintenance": "{cs}: avería técnica en reparación — salida {from} → {to}.",
   "sim.birdStrike":
     "{cs} notifica un impacto con aves — revisión de restos en la pista tras aterrizar y del avión en la puerta.",
@@ -177,7 +177,7 @@ export const ES: Locale = {
   "mode.goal.movements": "Vuelos gestionados",
   "mode.goal.incidents": "Incidentes",
   "mode.goal.onTime": "Puntualidad",
-  "mode.goal.emergencies": "Emergencias en tierra",
+  "mode.goal.emergencies": "Aterrizajes de emergencia",
   "mode.goal.flights": "{n}",
   "mode.goal.times": "{n}",
   "mode.goal.aircraft": "{n}",
@@ -217,7 +217,7 @@ export const ES: Locale = {
   "mode.career.noFunds": "Fondos insuficientes",
 
   "mode.rank.1": "Aeropuerto local",
-  "mode.rank.2": "Centro regional",
+  "mode.rank.2": "Aeropuerto regional",
   "mode.rank.3": "Aeropuerto internacional",
 
   "mode.facility.GROUND_CREW.name": "Más personal de tierra",
@@ -227,7 +227,7 @@ export const ES: Locale = {
   "mode.facility.RAPID_EXITS.name": "Calles de salida rápida",
   "mode.facility.RAPID_EXITS.effect": "Las llegadas liberan antes la pista",
   "mode.facility.CAT3.name": "ILS CAT III",
-  "mode.facility.CAT3.effect": "75% menos aproximaciones frustradas con niebla y nieve",
+  "mode.facility.CAT3.effect": "Un 75% menos de aproximaciones frustradas con niebla y nieve",
   "mode.facility.EXTRA_GATES.name": "Ampliación de la terminal",
   "mode.facility.EXTRA_GATES.effect": "Añade las puertas G5 y G6: más puestos",
   "mode.facility.HEAVY_GATE.name": "Puerta para aviones grandes",
@@ -260,7 +260,7 @@ export const ES: Locale = {
   "ui.privacy.device.about":
     "Lo siguiente se guarda solo en el navegador de este dispositivo y nunca se envía a un servidor.",
   "ui.privacy.device.settings": "Idioma, tema de color, calidad gráfica y ajustes de sonido",
-  "ui.privacy.device.progress": "Tu mejor marca en control sin fin y el progreso de tu carrera",
+  "ui.privacy.device.progress": "Tu récord en el modo Sin fin y el progreso de tu carrera",
   "ui.privacy.device.learned": "Si ya has visto el tutorial y los consejos",
   "ui.privacy.device.erase":
     "Si borras los datos de este sitio en el navegador, desaparece todo. Para borrar solo la carrera, usa «Reiniciar carrera» en la pantalla de carrera.",
@@ -433,14 +433,14 @@ export const ES: Locale = {
   "ui.task.DEICE": "Deshielo",
   "ui.panel.fuelEmergency": "Poco combustible",
   "ui.panel.engineFailure": "Fallo de motor",
-  "ui.panel.inspecting": "Detenido en la pista: inspección de los bomberos hasta {time}.",
+  "ui.panel.inspecting": "Detenido en la pista: inspección de los bomberos hasta las {time}.",
   "ui.panel.overdue": "Fuera de plazo. Haz que aterrice ya.",
   "ui.panel.deadline":
     "Límite para aterrizar: {time} (quedan {left} min). Autorízalo a aterrizar antes que al resto del tráfico.",
   "ui.panel.closureWork.SNOW_REMOVAL": "limpieza de nieve",
   "ui.panel.closureWork.BIRD_STRIKE": "retirada de restos",
   "ui.panel.closureWork.INSPECTION": "inspección",
-  "ui.panel.closure": "{reason}. Pista {rwy} en {work}; reapertura: {time}.",
+  "ui.panel.closure": "{reason}. Pista {rwy} cerrada por {work}; reapertura: {time}.",
   "ui.panel.runwayChange":
     "El viento de cola es demasiado fuerte, así que se está cambiando a la pista {rwy}. El cambio se hará cuando no queden aviones aterrizando o despegando; entonces podrás autorizar en el nuevo sentido.",
   "ui.panel.hint.APPROACH":
@@ -458,7 +458,7 @@ export const ES: Locale = {
     "El control automático está activado. Desactívalo en las herramientas del modo libre para dar instrucciones tú.",
   "ui.panel.commands": "Instrucciones",
   "ui.panel.assignGate": "Asignar puerta",
-  "ui.panel.gateBroken": "Pasarela fuera de servicio hasta {time}",
+  "ui.panel.gateBroken": "Pasarela fuera de servicio hasta las {time}",
   "ui.panel.gateTooSmall": "El A380 solo cabe en la puerta para aviones grandes",
   "ui.panel.gateBusy": "En uso",
   "ui.panel.gateHeavy": "Puerta para aviones grandes (A380)",
@@ -597,7 +597,7 @@ export const ES: Locale = {
   "ui.goal.noIncidents": "Sin incidentes",
   "ui.goal.maxIncidents": (p) => `Máximo ${pl(p.n, "incidente", "incidentes")}`,
   "ui.goal.onTime": "{pct}% o más a tiempo",
-  "ui.goal.emergencies": "Emergencias en tierra a tiempo: {n}",
+  "ui.goal.emergencies": "Aterrizajes de emergencia a tiempo: {n}",
   "ui.menu.startTime": "Hora de inicio",
   "ui.menu.hour.5": "5:00",
   "ui.menu.hour.8": "8:00",
@@ -617,10 +617,10 @@ export const ES: Locale = {
   "ui.menu.loadingCareer": "Cargando tu carrera…",
   "ui.menu.observe.about":
     "El control automático se ocupa de todo: orden de aterrizaje, puertas, retroceso y despegue. Selecciona un avión para ver sus datos, o recorre el aeropuerto con las cámaras de torre y de seguimiento.",
-  "ui.menu.start.tutorial": "Iniciar tutorial",
+  "ui.menu.start.tutorial": "Empezar tutorial",
   "ui.menu.start.observe": "Empezar a observar",
-  "ui.menu.start.scenario": "Iniciar {title}",
-  "ui.menu.start.career": "Iniciar día {day}",
+  "ui.menu.start.scenario": "Empezar {title}",
+  "ui.menu.start.career": "Empezar día {day}",
   "ui.menu.start.control": "Empezar",
 
   // ══ tutorial ══════════════════════════════════════════════════════════════
@@ -707,7 +707,7 @@ export const ES: Locale = {
 
   "guide.onTime.title": "Cómo se mide la puntualidad",
   "guide.onTime.when":
-    "Las llegadas cuentan desde el aterrizaje y las salidas desde el retroceso, comparados con la hora programada. La hora de despegue no cuenta.",
+    "En las llegadas cuenta la hora de aterrizaje y en las salidas la de retroceso, comparadas con la hora programada. La hora de despegue no cuenta.",
   "guide.onTime.grace":
     "Hasta 15 minutos de retraso sigue contando como a tiempo. Selecciona un avión y su ficha abierta te mostrará ese límite.",
 
@@ -737,7 +737,7 @@ export const ES: Locale = {
   "guide.real.team":
     "En una torre real el trabajo se reparte: un controlador para tierra, otro para la pista, otro para la aproximación, y en los aeropuertos grandes el control de plataforma aprueba el retroceso. Aquí lo haces todo tú.",
   "guide.real.radio":
-    "Las instrucciones reales se dan por radio y los pilotos las colacionan. Aquí un botón hace las dos cosas.",
+    "Las instrucciones reales se dan por radio y los pilotos las repiten para confirmarlas (colación). Aquí un botón hace las dos cosas.",
   "guide.real.pilots":
     "Los pilotos reales vuelan el avión por sí mismos; el controlador solo autoriza e instruye. Aquí un avión se detiene y espera si no le das una instrucción.",
   "guide.real.gates":
@@ -745,7 +745,7 @@ export const ES: Locale = {
   "guide.real.punctuality":
     "La puntualidad es una medida de las aerolíneas, y las llegadas suelen contarse en la puerta, no al aterrizar. El trabajo del controlador es la seguridad y la fluidez; aquí la puntualidad forma parte de tu puntuación.",
   "guide.real.rules":
-    "Las normas reales de separación son mucho más finas, con distancias por estela turbulenta según el tamaño del avión, y el tiempo corre en tiempo real. Aquí la separación está simplificada y el reloj va diez veces más rápido.",
+    "Las normas reales de separación son mucho más estrictas, con distancias por estela turbulenta según el tamaño del avión, y el tiempo corre en tiempo real. Aquí la separación está simplificada y el reloj va diez veces más rápido.",
 
   // One line on the result screen: what to try next time.
   "advice.title": "La próxima vez",
@@ -756,7 +756,7 @@ export const ES: Locale = {
   "advice.separation":
     "Dos aviones se acercaron demasiado. Autoriza el siguiente aterrizaje o despegue solo cuando el anterior haya abandonado la pista.",
   "advice.emergency":
-    "Una emergencia no aterrizó a tiempo. Cuando aparezca MAYDAY, deja en espera a las demás llegadas y autoriza primero a ese avión.",
+    "Un avión en emergencia no aterrizó a tiempo. Cuando aparezca MAYDAY, deja en espera a las demás llegadas y autoriza primero a ese avión.",
   "advice.noFlights":
     "No se gestionó ningún vuelo. Elige un avión cuya ficha tenga una marca amarilla y pulsa un botón de su ficha abierta.",
   "advice.onTime":
