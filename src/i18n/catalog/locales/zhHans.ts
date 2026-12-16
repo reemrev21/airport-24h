@@ -149,6 +149,18 @@ export const ZH_HANS: Locale = {
   "mode.scenario.wind.brief": "上午有西风阵风，使用跑道将更换。",
   "mode.scenario.wind.detail":
     "强风使跑道方向由09换为27。切换期间跑道无法使用，地面交通流向也会反过来。随后还有跑道检查。",
+  "mode.scenario.storm.title": "午后雷暴",
+  "mode.scenario.storm.brief": "阴天之下，雷暴正在逼近。",
+  "mode.scenario.storm.detail":
+    "开始后不久雷暴就会到来。湿滑的跑道让着陆滑跑变长，最后进近时的风切变会让复飞增多。给复飞后再次进近的航班留出空档，等转为降雨后再放行积压的离港航班。",
+  "mode.scenario.birds.title": "候鸟季节",
+  "mode.scenario.birds.brief": "早高峰接连发生鸟击。",
+  "mode.scenario.birds.detail":
+    "两架进港航班先后报告鸟击。它们着陆后跑道要关闭清理残骸，飞机还要在停机位检查机体，离港会被推迟。其间还有一座廊桥发生故障。请在跑道关闭前先放行离港航班，守住准点率。",
+  "mode.scenario.divert.title": "无处可降的夜晚",
+  "mode.scenario.divert.brief": "雨夜，备降航班蜂拥而至。",
+  "mode.scenario.divert.detail":
+    "邻近机场关闭，计划外的航班分两批集中到来。停机位很快就不够用，还有一座廊桥因故障无法使用。请尽快放行离港航班腾出停机位，并安排好着陆顺序，别让航班盘旋太久。",
 
   "mode.hm": "{h}小时{m}分",
   "mode.list": "{a}、{b}",

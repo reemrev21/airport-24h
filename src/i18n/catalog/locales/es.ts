@@ -168,6 +168,18 @@ export const ES: Locale = {
   "mode.scenario.wind.brief": "Rachas del oeste por la mañana — cambia la pista en uso.",
   "mode.scenario.wind.detail":
     "El viento fuerte obliga a pasar de la pista 09 a la 27. Durante el cambio no se puede usar la pista, y el tráfico en tierra se invierte. Después llega una inspección de pista.",
+  "mode.scenario.storm.title": "Tormenta de tarde",
+  "mode.scenario.storm.brief": "Bajo un cielo gris se acerca una tormenta.",
+  "mode.scenario.storm.detail":
+    "La tormenta llega poco después de empezar. Con la pista mojada los aterrizajes necesitan más recorrido, y la cizalladura en final corta provoca más aproximaciones frustradas. Deja hueco para los aviones que vuelven a intentarlo y da salida a las salidas acumuladas cuando quede solo en lluvia.",
+  "mode.scenario.birds.title": "Temporada de aves",
+  "mode.scenario.birds.brief": "Los impactos con aves se suceden en la hora punta de la mañana.",
+  "mode.scenario.birds.detail":
+    "Dos llegadas notifican impactos con aves, una tras otra. Tras cada aterrizaje la pista se cierra para retirar restos, y ese avión pasa una inspección en la puerta que retrasa su salida. Entre medias falla una pasarela. Da salida a los despegues antes de que cierre la pista para mantener la puntualidad.",
+  "mode.scenario.divert.title": "Sin otro sitio donde aterrizar",
+  "mode.scenario.divert.brief": "Noche de lluvia y llegan desvíos en oleadas.",
+  "mode.scenario.divert.detail":
+    "Un aeropuerto vecino ha cerrado y llegan aviones no previstos en dos oleadas. Las puertas se agotan enseguida y una pasarela está fuera de servicio. Da salida a los despegues para liberar puertas y ordena los aterrizajes para que nadie espere demasiado en el aire.",
 
   "mode.hm": "{h} h {m} min",
   "mode.list": "{a}, {b}",

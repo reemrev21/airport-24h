@@ -156,6 +156,18 @@ export const JA: Locale = {
   "mode.scenario.wind.brief": "午前中に西の突風、使用滑走路が変わります。",
   "mode.scenario.wind.detail":
     "強風で滑走路の向きが09から27に変わります。切り替え中は滑走路を使えず、地上の流れも逆になります。さらに滑走路点検も重なります。",
+  "mode.scenario.storm.title": "午後の雷雨",
+  "mode.scenario.storm.brief": "曇り空に雷雨が近づいてきます。",
+  "mode.scenario.storm.detail":
+    "開始後まもなく雷雨になります。濡れた滑走路では着陸滑走が長くなり、最終進入中のウインドシアで復行が増えます。復行した機が戻ってくる余裕を残し、雨に変わってからたまった出発機を送り出しましょう。",
+  "mode.scenario.birds.title": "渡り鳥の季節",
+  "mode.scenario.birds.brief": "朝のラッシュにバードストライクが続きます。",
+  "mode.scenario.birds.detail":
+    "到着機2機が相次いでバードストライクを報告します。着陸後は残骸の回収で滑走路が閉鎖され、その機はゲートで機体点検を受けるため出発が遅れます。その間に搭乗橋も1か所故障します。滑走路が閉まる前に出発機を先に出して、定時率を守りましょう。",
+  "mode.scenario.divert.title": "行き場のない夜",
+  "mode.scenario.divert.brief": "雨の夜、ダイバート機が押し寄せます。",
+  "mode.scenario.divert.detail":
+    "近くの空港が閉鎖され、予定になかった機が2回に分かれてまとまって到着します。ゲートはすぐに足りなくなり、搭乗橋も1か所故障で使えません。出発機を早めに出してゲートを空け、空中待機が長引かないよう着陸の順番を決めましょう。",
 
   "mode.hm": "{h}時間{m}分",
   "mode.list": "{a}、{b}",

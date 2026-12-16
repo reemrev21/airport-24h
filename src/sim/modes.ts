@@ -28,7 +28,7 @@ import type {
 /** Sim seconds in one game minute. */
 const GAME_MINUTE = 60 / CLOCK_FACTOR;
 
-export type ScenarioId = "snow" | "mayday" | "fog" | "wind";
+export type ScenarioId = "snow" | "mayday" | "fog" | "wind" | "storm" | "birds" | "divert";
 
 export interface SandboxSettings {
   /** Clock hour the day starts at, 0–23. */
@@ -140,6 +140,54 @@ export const SCENARIOS: readonly ScenarioDef[] = [
     ],
     goals: [
       { kind: "movements", min: 7 },
+      { kind: "maxIncidents", max: 1 },
+    ],
+  },
+  {
+    id: "storm",
+    startHour: 15,
+    weather: "CLOUDY",
+    density: 1.2,
+    duration: 150,
+    script: [
+      { at: 120, weather: "STORM" },
+      { at: 600, weather: "RAIN" },
+    ],
+    goals: [
+      { kind: "movements", min: 8 },
+      { kind: "maxIncidents", max: 1 },
+    ],
+  },
+  {
+    id: "birds",
+    startHour: 7,
+    weather: "CLEAR",
+    density: 1.3,
+    duration: 150,
+    script: [
+      { at: 90, event: "BIRD_STRIKE" },
+      { at: 300, event: "GATE_FAILURE" },
+      { at: 480, event: "BIRD_STRIKE" },
+    ],
+    goals: [
+      { kind: "movements", min: 7 },
+      { kind: "onTime", min: 0.5 },
+      { kind: "maxIncidents", max: 1 },
+    ],
+  },
+  {
+    id: "divert",
+    startHour: 21,
+    weather: "RAIN",
+    density: 1,
+    duration: 150,
+    script: [
+      { at: 150, event: "DIVERSION" },
+      { at: 260, event: "GATE_FAILURE" },
+      { at: 450, event: "DIVERSION" },
+    ],
+    goals: [
+      { kind: "movements", min: 9 },
       { kind: "maxIncidents", max: 1 },
     ],
   },

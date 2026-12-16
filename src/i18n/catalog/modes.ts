@@ -34,6 +34,24 @@ export const MODES = {
     ko: "강풍으로 활주로 방향이 09에서 27로 바뀝니다. 전환하는 동안에는 활주로를 쓸 수 없고, 지상 흐름도 반대로 돕니다. 이어서 활주로 점검까지 겹칩니다.",
     en: "Strong wind swings the runway from 09 to 27. The runway is unusable during the change, and ground flows reverse. Then a runway inspection follows.",
   },
+  "mode.scenario.storm.title": { ko: "오후의 뇌우", en: "Afternoon Thunderstorm" },
+  "mode.scenario.storm.brief": { ko: "흐리던 하늘에 뇌우가 몰려옵니다.", en: "A thunderstorm rolls in under grey skies." },
+  "mode.scenario.storm.detail": {
+    ko: "시작하고 얼마 지나지 않아 뇌우가 들어옵니다. 젖은 활주로에서는 착륙 활주가 길어지고, 최종 접근 중 윈드시어로 복행이 잦아집니다. 복행한 항공기가 다시 들어올 자리를 남겨 두고, 비로 바뀐 뒤에 밀린 출발을 내보내세요.",
+    en: "A thunderstorm arrives soon after you start. Landings roll out longer on the wet runway, and windshear on short final means more go-arounds. Leave room for aircraft coming back around, then clear the departure backlog once it eases to rain.",
+  },
+  "mode.scenario.birds.title": { ko: "철새의 계절", en: "Migration Season" },
+  "mode.scenario.birds.brief": { ko: "아침 러시아워에 조류 충돌이 이어집니다.", en: "Bird strikes keep coming in the morning rush." },
+  "mode.scenario.birds.detail": {
+    ko: "도착기 두 대가 차례로 조류 충돌을 보고합니다. 착륙한 뒤 활주로가 잔해 수거로 닫히고, 그 항공기는 게이트에서 기체 점검을 받아 출발이 늦어집니다. 그사이 탑승교 하나도 고장 납니다. 활주로가 닫히기 전에 출발기를 먼저 내보내 정시율을 지키세요.",
+    en: "Two arrivals report bird strikes in turn. After each lands the runway closes for debris removal, and that aircraft is inspected at the gate, delaying its departure. A jet bridge fails in between. Get departures out before the runway closes to keep them on time.",
+  },
+  "mode.scenario.divert.title": { ko: "갈 곳 없는 밤", en: "Nowhere Else to Land" },
+  "mode.scenario.divert.brief": { ko: "비 오는 밤, 회항기가 몰려옵니다.", en: "A rainy night, and diversions are pouring in." },
+  "mode.scenario.divert.detail": {
+    ko: "이웃 공항이 닫혀 예정에 없던 항공기가 두 차례 무리 지어 들어옵니다. 게이트가 금세 모자라고, 탑승교 하나는 고장으로 쓸 수 없습니다. 출발기를 서둘러 내보내 게이트를 비우고, 공중 대기가 길어지지 않게 착륙 순서를 정하세요.",
+    en: "A neighbouring airport has closed, and unscheduled aircraft arrive in two waves. Gates run short fast, and one jet bridge is out of service. Push departures out to free gates, and order the landings so nobody holds for long.",
+  },
 
   "mode.hm": { ko: "{h}시간 {m}분", en: "{h} h {m} min" },
   "mode.list": { ko: "{a}, {b}", en: "{a}, {b}" },

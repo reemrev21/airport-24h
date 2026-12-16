@@ -79,6 +79,34 @@ describe("game setups", () => {
     expect(sim.list().some((a) => a.emergency?.kind === "FUEL")).toBe(true);
   });
 
+  it("changes the weather on a scenario's script", () => {
+    const sim = new Simulation(sessionOptions({ mode: "scenario", seed: 5, scenario: "storm" }));
+    sim.run(130);
+    expect(sim.weather.kind).toBe("STORM");
+    sim.run(480);
+    expect(sim.weather.kind).toBe("RAIN");
+  });
+
+  it("brings unscheduled arrivals into the diversion scenario", () => {
+    const opts = sessionOptions({ mode: "scenario", seed: 5, scenario: "divert" });
+    const sim = new Simulation({ ...opts, autopilot: true });
+    const before = (sim as unknown as { schedule: unknown[] }).schedule.length;
+    // The second wave waits until the sky has room for it.
+    sim.run(700);
+    expect((sim as unknown as { schedule: unknown[] }).schedule.length).toBeGreaterThanOrEqual(before + 4);
+  });
+
+  it("reports a bird strike in the bird scenario", () => {
+    const opts = sessionOptions({ mode: "scenario", seed: 5, scenario: "birds" });
+    const sim = new Simulation({ ...opts, autopilot: true });
+    let struck = false;
+    for (let i = 0; i < 60 && !struck; i++) {
+      sim.run(5);
+      struck = sim.list().some((a) => a.birdStrike);
+    }
+    expect(struck).toBe(true);
+  });
+
   it("keeps the weather fixed in a scenario", () => {
     const sim = new Simulation(sessionOptions({ mode: "scenario", seed: 5, scenario: "fog" }));
     sim.run(900);

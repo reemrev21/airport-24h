@@ -1,4 +1,5 @@
 /** What the game's page is made of, shared by every language's address. */
+import { OfflineCopy } from "@/components/OfflineCopy";
 import { Stats } from "@/components/Stats";
 import type { Metadata, Viewport } from "next";
 import { B612, B612_Mono } from "next/font/google";
@@ -94,6 +95,7 @@ export function Document({ lang, children }: { lang: Lang; children: React.React
       </head>
       <body>
         {children}
+        <OfflineCopy lang={lang} />
         {/* Visit counts, without cookies. Only where Vercel serves the site: elsewhere its script is not there to load. */}
         {process.env.VERCEL && <Stats />}
       </body>

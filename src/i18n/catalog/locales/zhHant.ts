@@ -154,6 +154,18 @@ export const ZH_HANT: Locale = {
   "mode.scenario.wind.brief": "上午吹起西風陣風，使用跑道將更換。",
   "mode.scenario.wind.detail":
     "強風使跑道方向由 09 換為 27。換向期間跑道無法使用，地面動線也跟著反轉，接著還有跑道檢查。",
+  "mode.scenario.storm.title": "午後雷雨",
+  "mode.scenario.storm.brief": "陰天之下，雷雨正在逼近。",
+  "mode.scenario.storm.detail":
+    "開始後不久雷雨就會來襲。濕滑的跑道讓落地滾行變長，最後進場時的風切會讓重飛變多。替重飛後再次進場的班機留出空檔，等轉為下雨後再放行積壓的離場班機。",
+  "mode.scenario.birds.title": "候鳥季節",
+  "mode.scenario.birds.brief": "晨間尖峰接連發生鳥擊。",
+  "mode.scenario.birds.detail":
+    "兩架到場班機先後回報鳥擊。它們落地後跑道要關閉清除殘骸，航機還要在登機門檢查機身，離場會因此延後。期間還有一座空橋故障。請在跑道關閉前先放行離場班機，守住準點率。",
+  "mode.scenario.divert.title": "無處可降的夜晚",
+  "mode.scenario.divert.brief": "雨夜，轉降班機蜂擁而至。",
+  "mode.scenario.divert.detail":
+    "鄰近機場關閉，計畫外的班機分兩批集中到來。登機門很快就不夠用，還有一座空橋因故障無法使用。請盡快放行離場班機騰出登機門，並安排好落地順序，別讓班機在空中等待太久。",
 
   "mode.hm": "{h} 小時 {m} 分",
   "mode.list": "{a}、{b}",
