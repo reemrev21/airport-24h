@@ -23,6 +23,14 @@ export const LANG_NAMES: Record<Lang, string> = {
   es: "Español",
 };
 
+/** Languages written right to left. None yet; one added here turns the whole page round (<html dir>). */
+const RTL: readonly Lang[] = [];
+
+/** The way `lang` is written across the page. */
+export function dirOf(lang: Lang): "ltr" | "rtl" {
+  return RTL.includes(lang) ? "rtl" : "ltr";
+}
+
 export function isBaseLang(lang: Lang): lang is BaseLang {
   return lang === "ko" || lang === "en";
 }

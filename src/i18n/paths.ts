@@ -39,6 +39,11 @@ export function licensesPath(lang: Lang): string {
   return `${lang === "en" ? "" : `/${lang.toLowerCase()}`}/licenses`;
 }
 
+/** The address of the web app manifest in `lang`: what the game is called and where it starts, once installed. */
+export function manifestPath(lang: Lang): string {
+  return `/manifest/${lang.toLowerCase()}.webmanifest`;
+}
+
 /** What a path is the address of; null if it is not the game's. */
 export function placeOfPath(pathname: string): Place | null {
   const parts = pathname.split("/").filter(Boolean);

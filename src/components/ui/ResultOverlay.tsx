@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { adviceFor } from "@/client/advice";
 import { loadCareer, settleSaved } from "@/client/careerSave";
-import { gameMinutes } from "@/client/format";
+import { figure, gameMinutes, percent } from "@/client/format";
 import { useT } from "@/client/lang";
 import { type EndlessRecord, hoursMinutes, submitRun } from "@/client/records";
 import { newSeed, useGame } from "@/client/store";
@@ -100,14 +100,15 @@ export function ResultOverlay() {
 
   /** The run in a line or two, with the address of the mode it was played in. */
   const shareResult = async () => {
+    const pair = (label: string, value: string) => t("ui.share.pair", { label, value });
     const figures = [
-      `${t("ui.result.time")} ${duty}`,
-      `${t("ui.result.movements")} ${stats.completedMovements}`,
-      ...(onTime === null ? [] : [`${t("ui.top.onTime")} ${onTime}%`]),
-      `${t("ui.top.score")} ${stats.score}`,
+      pair(t("ui.result.time"), duty),
+      pair(t("ui.result.movements"), figure(t, stats.completedMovements)),
+      ...(onTime === null ? [] : [pair(t("ui.top.onTime"), percent(t, onTime))]),
+      pair(t("ui.top.score"), figure(t, stats.score)),
     ];
     const lines = [
-      `AIRPORT 24H, ${t(`mode.title.${session.mode}`)}`,
+      t("ui.share.title", { mode: t(`mode.title.${session.mode}`) }),
       ...(session.evaluation
         ? [t("ui.result.evaluation", { grade: session.evaluation.grade, total: session.evaluation.total })]
         : []),
@@ -154,11 +155,11 @@ export function ResultOverlay() {
           </div>
           <div>
             <dt>{t("ui.top.onTime")}</dt>
-            <dd>{onTime === null ? "–" : `${onTime}%`}</dd>
+            <dd>{onTime === null ? "–" : percent(t, onTime)}</dd>
           </div>
           <div>
             <dt>{t("ui.top.score")}</dt>
-            <dd>{stats.score}</dd>
+            <dd>{figure(t, stats.score)}</dd>
           </div>
         </dl>
 

@@ -1,4 +1,6 @@
+import { plural } from "../format";
 import type { Entry } from "../text";
+import { closedSyllable } from "./tutorial";
 
 export const UI = {
   // ── General ───────────────────────────────────────────────────────────────
@@ -43,6 +45,16 @@ export const UI = {
     en: "A free 3D airport control simulation game you play in the browser, with nothing to install. One runway, four gates: run an airport's day, from landing to takeoff.",
   },
   "ui.meta.title": { ko: "AIRPORT 24H — 실시간 공항 관제 시뮬레이터", en: "AIRPORT 24H — Real-Time Airport Control Simulator" },
+  // What the share picture shows, for whoever cannot see it.
+  "ui.meta.shareAlt": {
+    ko: "AIRPORT 24H: 터미널에서 푸시백하는 여객기를 위에서 내려다본 모습",
+    en: "AIRPORT 24H: an airliner pushing back from the terminal, seen from above",
+  },
+  // A button's name inside a sentence, in the language's own quotation marks.
+  "ui.quoted": { ko: "‘{label}’", en: "‘{label}’" },
+  // A result as shared: the heading, and each figure with its name.
+  "ui.share.title": { ko: "AIRPORT 24H, {mode}", en: "AIRPORT 24H, {mode}" },
+  "ui.share.pair": { ko: "{label} {value}", en: "{label} {value}" },
 
   // ── Top bar ───────────────────────────────────────────────────────────────
   "ui.top.localTime": { ko: "현지 시각", en: "Local time" },
@@ -207,7 +219,9 @@ export const UI = {
   "ui.panel.closureWork.BIRD_STRIKE": { ko: "잔해를 치우고", en: "cleared of debris" },
   "ui.panel.closureWork.INSPECTION": { ko: "점검하고", en: "inspected" },
   "ui.panel.closure": {
-    ko: "{reason} — 활주로 {rwy}를 {work} 있습니다. {time}에 다시 열립니다.",
+    // 을/를 by how the runway's number sounds: 09를, 27을.
+    ko: (p) =>
+      `${p.reason} — 활주로 ${p.rwy}${closedSyllable(String(p.rwy)) ? "을" : "를"} ${p.work} 있습니다. ${p.time}에 다시 열립니다.`,
     en: "{reason}. Runway {rwy} is being {work} and reopens at {time}.",
   },
   "ui.panel.runwayChange": {
@@ -262,7 +276,7 @@ export const UI = {
   "ui.panel.viewTower": { ko: "관제탑에서 보기", en: "View from tower" },
 
   // ── Session HUD ───────────────────────────────────────────────────────────
-  "ui.flights": { ko: "{n}편", en: (p) => (p.n === 1 ? "1 flight" : `${p.n} flights`) },
+  "ui.flights": { ko: "{n}편", en: (p) => plural(p.n!, "flight") },
   "ui.hud.observe": { ko: "관찰 모드", en: "Watch mode" },
   "ui.hud.autopilot": { ko: "자동 관제", en: "Automatic control" },
   "ui.hud.observeLine": {
@@ -332,20 +346,6 @@ export const UI = {
   "ui.career.resetWarn": { ko: "예산과 시설이 모두 사라집니다.", en: "All funds and facilities will be lost." },
   "ui.career.resetConfirm": { ko: "처음부터 다시", en: "Start over" },
   "ui.career.reset": { ko: "커리어 초기화", en: "Reset career" },
-
-  // ── Result ────────────────────────────────────────────────────────────────
-  "ui.result.goals": { ko: "목표", en: "Goals" },
-  "ui.result.target": { ko: "목표 {target}", en: "goal {target}" },
-  "ui.result.time": { ko: "운영 시간", en: "Time on duty" },
-  "ui.result.movements": { ko: "처리 편수", en: "Flights handled" },
-  "ui.result.newBest": { ko: "최고 기록 경신 — 이전 {n}편", en: "New best — previous {n}" },
-  "ui.result.firstRecord": { ko: "첫 기록이 저장됐습니다.", en: "First record saved." },
-  "ui.result.best": { ko: "최고 기록 {n}편 ({time} 운영)", en: "Best: {n} flights ({time})" },
-  "ui.result.nextShift": { ko: "{day}일차 근무", en: "Day {day} shift" },
-  "ui.result.settling": { ko: "정산 중…", en: "Settling…" },
-  "ui.result.settlingShift": { ko: "근무를 정산하는 중…", en: "Settling the shift…" },
-  "ui.result.worksMenu": { ko: "시설 공사·메뉴", en: "Construction & menu" },
-  "ui.result.toModes": { ko: "모드 선택으로", en: "Choose a mode" },
   "ui.career.keptHere": { ko: "커리어는 이 브라우저에만 저장됩니다. 다른 기기에서 이어 하려면 코드를 복사해 그 기기에서 불러오세요.", en: "Your career is saved in this browser only. To continue on another device, copy the code and load it there." },
   "ui.career.copyCode": { ko: "코드 복사", en: "Copy code" },
   "ui.career.loadCode": { ko: "코드 불러오기", en: "Load code" },
@@ -356,6 +356,20 @@ export const UI = {
   "ui.career.load": { ko: "불러오기", en: "Load" },
   "ui.career.codeBad": { ko: "읽을 수 없는 코드입니다. 전체를 붙여 넣었는지 확인하세요.", en: "This code can't be read. Check that you pasted all of it." },
   "ui.career.loaded": { ko: "{day}일차 커리어를 불러왔습니다.", en: "Loaded the career at day {day}." },
+
+  // ── Result ────────────────────────────────────────────────────────────────
+  "ui.result.goals": { ko: "목표", en: "Goals" },
+  "ui.result.target": { ko: "목표 {target}", en: "goal {target}" },
+  "ui.result.time": { ko: "운영 시간", en: "Time on duty" },
+  "ui.result.movements": { ko: "처리 편수", en: "Flights handled" },
+  "ui.result.newBest": { ko: "최고 기록 경신 — 이전 {n}편", en: "New best — previous {n}" },
+  "ui.result.firstRecord": { ko: "첫 기록이 저장됐습니다.", en: "First record saved." },
+  "ui.result.best": { ko: "최고 기록 {n}편 ({time} 운영)", en: (p) => `Best: ${plural(p.n!, "flight")} (${p.time})` },
+  "ui.result.nextShift": { ko: "{day}일차 근무", en: "Day {day} shift" },
+  "ui.result.settling": { ko: "정산 중…", en: "Settling…" },
+  "ui.result.settlingShift": { ko: "근무를 정산하는 중…", en: "Settling the shift…" },
+  "ui.result.worksMenu": { ko: "시설 공사·메뉴", en: "Construction & menu" },
+  "ui.result.toModes": { ko: "모드 선택으로", en: "Choose a mode" },
   "ui.result.share": { ko: "결과 공유", en: "Share result" },
   "ui.result.copied": { ko: "복사했습니다", en: "Copied" },
   "ui.result.copyFailed": { ko: "복사하지 못했습니다", en: "Couldn't copy" },
@@ -414,7 +428,7 @@ export const UI = {
   "ui.menu.endless.noRecord": { ko: "아직 기록이 없습니다. 첫 기록을 세워 보세요.", en: "No record yet. Go set the first one." },
   "ui.goal.movements": { ko: "{n}편 이상 처리", en: "Handle {n} or more flights" },
   "ui.goal.noIncidents": { ko: "사고·위반 없이", en: "No incidents" },
-  "ui.goal.maxIncidents": { ko: "사고·위반 {n}회 이하", en: (p) => `At most ${p.n} incident${p.n === 1 ? "" : "s"}` },
+  "ui.goal.maxIncidents": { ko: "사고·위반 {n}회 이하", en: (p) => `At most ${plural(p.n!, "incident")}` },
   "ui.goal.onTime": { ko: "정시율 {pct}% 이상", en: "{pct}% or more on time" },
   "ui.goal.emergencies": { ko: "비상기 {n}대를 제한 시간 안에 착륙", en: "Land {n} emergencies in time" },
   "ui.menu.startTime": { ko: "시작 시각", en: "Start time" },

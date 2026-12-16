@@ -5,9 +5,11 @@ import { B612, B612_Mono } from "next/font/google";
 import { InlineScript } from "@/components/InlineScript";
 import { LocalizedGame } from "@/components/LocalizedGame";
 import { loadLocale } from "@/i18n/locales";
+import { BEFORE_PAINT } from "@/i18n/beforePaint";
 import { metaDescription, metaTitle } from "@/i18n/meta";
-import { gamePath, MODE_SLUGS, type Place } from "@/i18n/paths";
-import { LANGS, type Lang } from "@/i18n/text";
+import { translate } from "@/i18n/format";
+import { gamePath, manifestPath, type Place } from "@/i18n/paths";
+import { dirOf, LANGS, type Lang } from "@/i18n/text";
 import "./globals.css";
 
 const sans = B612({ weight: ["400", "700"], subsets: ["latin"], variable: "--font-sans", display: "swap" });
@@ -44,11 +46,7 @@ function alternates(mode: Place["mode"]): Record<string, string> {
  * The share picture (opengraph-image.jpg, twitter-image.jpg beside this file). With a layout
  * per language there is no single one for Next.js to attach them to, so they are named here.
  */
-const SHARE_IMAGE = {
-  width: 1200,
-  height: 630,
-  alt: "AIRPORT 24H: an airliner pushing back from the terminal, seen from above",
-};
+const SHARE_IMAGE = { width: 1200, height: 630 };
 
 export const viewport: Viewport = {
   themeColor: "#14202c",
@@ -60,11 +58,13 @@ export async function siteMetadata({ lang, mode }: Place): Promise<Metadata> {
   const title = metaTitle(lang, mode);
   const description = metaDescription(lang, mode);
   const path = gamePath(lang, mode);
+  const shareImage = { ...SHARE_IMAGE, alt: translate(lang, "ui.meta.shareAlt") };
   return {
     metadataBase: SITE_URL ? new URL(SITE_URL) : undefined,
     title,
     description,
     applicationName: "AIRPORT 24H",
+    manifest: manifestPath(lang),
     keywords: KEYWORDS[lang],
     alternates: { canonical: path, languages: alternates(mode) },
     openGraph: {
@@ -75,41 +75,20 @@ export async function siteMetadata({ lang, mode }: Place): Promise<Metadata> {
       description,
       locale: OG_LOCALE[lang],
       alternateLocale: LANGS.filter((l) => l !== lang).map((l) => OG_LOCALE[l]),
-      images: [{ url: "/opengraph-image.jpg", ...SHARE_IMAGE }],
+      images: [{ url: "/opengraph-image.jpg", ...shareImage }],
     },
     twitter: {
       card: "summary_large_image",
       title,
       description,
-      images: [{ url: "/twitter-image.jpg", ...SHARE_IMAGE }],
+      images: [{ url: "/twitter-image.jpg", ...shareImage }],
     },
   };
 }
 
-/**
- * Runs before the first paint. Applies the saved colour theme, so a reload does not flash
- * the default one (key and names as in src/client/theme.ts). And at an address without a
- * language, which is English, someone who picked another language here before goes on to that
- * language's address for the same page (key as in src/client/lang.ts), and someone who has
- * picked none goes on to the one their browser asks for (as matchLang in src/i18n/text.ts);
- * an address that names its language is left as it is.
- */
-const BEFORE_PAINT =
-  '(function(){try{var d=document.documentElement,s=localStorage;' +
-  'var t=s.getItem("airport24h.theme");if(t==="paper"||t==="board")d.setAttribute("data-theme",t);' +
-  'var l=s.getItem("airport24h.lang");' +
-  'if(!l){var n=navigator.languages&&navigator.languages.length?navigator.languages:[navigator.language||""];' +
-  'for(var i=0;i<n.length&&!l;i++){var g=String(n[i]).toLowerCase(),p=g.split("-")[0];' +
-  'if(p==="zh")l=/hant|-(tw|hk|mo)\\b/.test(g)?"zh-Hant":"zh-Hans";' +
-  `else if(${JSON.stringify(LANGS)}.indexOf(p)>=0)l=p}}` +
-  `var m=location.pathname.match(/^\\/(${MODE_SLUGS.join("|")})?\\/?$/);` +
-  `if(m&&${JSON.stringify(LANGS.filter((l) => l !== "en"))}.indexOf(l)>=0)` +
-  '{d.style.visibility="hidden";location.replace("/"+l.toLowerCase()+(m[1]?"/"+m[1]:"")+location.search+location.hash)}' +
-  "}catch(e){}})()";
-
 export function Document({ lang, children }: { lang: Lang; children: React.ReactNode }) {
   return (
-    <html lang={lang} className={`${sans.variable} ${mono.variable}`} suppressHydrationWarning>
+    <html lang={lang} dir={dirOf(lang)} className={`${sans.variable} ${mono.variable}`} suppressHydrationWarning>
       <head>
         <InlineScript html={BEFORE_PAINT} />
       </head>

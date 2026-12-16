@@ -247,6 +247,10 @@ export const JA: Locale = {
   /** The browser tab. */
   "ui.meta.description": "インストール不要、ブラウザですぐ遊べる無料の3D空港管制シミュレーターゲーム。滑走路1本、ゲート4つ。着陸から離陸まで、空港の一日を管制しましょう。",
   "ui.meta.title": "AIRPORT 24H — リアルタイム空港管制シミュレーター",
+  "ui.meta.shareAlt": "AIRPORT 24H：ターミナルからプッシュバックする旅客機を上空から見た様子",
+  "ui.quoted": "「{label}」",
+  "ui.share.title": "AIRPORT 24H、{mode}",
+  "ui.share.pair": "{label} {value}",
 
   // ── Top bar ───────────────────────────────────────────────────────────────
   "ui.top.localTime": "現地時刻",
@@ -473,10 +477,6 @@ export const JA: Locale = {
   "ui.career.resetWarn": "予算と施設がすべて失われます。",
   "ui.career.resetConfirm": "最初からやり直す",
   "ui.career.reset": "キャリアをリセット",
-
-  // ── Result ────────────────────────────────────────────────────────────────
-  "ui.result.goals": "目標",
-  "ui.result.target": "目標 {target}",
   "ui.career.keptHere": "キャリアはこのブラウザにだけ保存されます。別の端末で続けるには、コードをコピーしてその端末で読み込んでください。",
   "ui.career.copyCode": "コードをコピー",
   "ui.career.loadCode": "コードを読み込む",
@@ -487,6 +487,10 @@ export const JA: Locale = {
   "ui.career.load": "読み込む",
   "ui.career.codeBad": "コードを読み取れません。全体を貼り付けたか確認してください。",
   "ui.career.loaded": "{day}日目のキャリアを読み込みました。",
+
+  // ── Result ────────────────────────────────────────────────────────────────
+  "ui.result.goals": "目標",
+  "ui.result.target": "目標 {target}",
   "ui.result.time": "運用時間",
   "ui.result.movements": "処理便数",
   "ui.result.newBest": "最高記録更新 — 前回 {n}便",
@@ -578,7 +582,7 @@ export const JA: Locale = {
   // coach card) is the phone layout, where strips and panel sit under the view.
   "tut.select": (p) =>
     `${p.why}${p.stacked ? "下" : "左"}のストリップで${p.cs}を選んでください。画面上の航空機を押しても選べます。`,
-  "tut.press": (p) => `${p.why}開いたストリップで ${p.label} ボタンを押してください。`,
+  "tut.press": (p) => `${p.why}開いたストリップで${p.label}ボタンを押してください。`,
 
   "tut.welcome.title": "管制席に着きました",
   "tut.welcome.body": (p) =>

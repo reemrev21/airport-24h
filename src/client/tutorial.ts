@@ -95,7 +95,9 @@ function stepDone(step: CoachStepId, view: CoachView, arr: AircraftSnapshot | un
 
 export { closedSyllable } from "@/i18n/catalog/tutorial";
 
-const quote = (c: CommandType) => `‘${COMMAND_LABEL[c]}’`;
+/** A button by its name, in the quotation marks of the language it will be read in. */
+const quoted = (label: string): Text => tx("ui.quoted", { label });
+const quote = (c: CommandType) => quoted(COMMAND_LABEL[c]);
 
 /**
  * Select the aircraft first, then press the button. Returns the todo and the
@@ -105,7 +107,7 @@ function order(view: CoachView, ac: AircraftSnapshot, command: Order, why: Text)
   if (view.selectedId !== ac.id) {
     return { body: tx("tut.select", { why, cs: ac.callsign }), todo: { kind: "select", aircraftId: ac.id } };
   }
-  const label = command === "TAXI_TO_RUNWAY" ? `‘${COMMAND_LABEL[command]} ${view.runway}’` : quote(command);
+  const label = command === "TAXI_TO_RUNWAY" ? quoted(`${COMMAND_LABEL[command]} ${view.runway}`) : quote(command);
   return { body: tx("tut.press", { why, label }), todo: { kind: "command", aircraftId: ac.id, command } };
 }
 

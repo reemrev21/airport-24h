@@ -17,7 +17,18 @@ export function words(lang: Lang, w: Words): string {
   return typeof w === "string" ? w : translate(lang, w.k, w.p);
 }
 
+/** The word for a count, by the kinds of count a language tells apart: one and other here, few and many in some. */
+export type PluralForms = Partial<Record<Intl.LDMLPluralRule, string>> & { other: string };
+
+const RULES: Record<string, Intl.PluralRules> = {};
+
+/** `n` and the word that goes with it in `lang`: `counted("es", 2, { one: "vuelo", other: "vuelos" })` → "2 vuelos". */
+export function counted(lang: string, n: number | string | undefined, forms: PluralForms): string {
+  const rules = (RULES[lang] ??= new Intl.PluralRules(lang));
+  return `${n} ${forms[rules.select(Number(n))] ?? forms.other}`;
+}
+
 /** English plural: `plural(2, "flight")` → "2 flights". */
 export function plural(n: number | string, one: string, many = `${one}s`): string {
-  return `${n} ${Number(n) === 1 ? one : many}`;
+  return counted("en", n, { one, other: many });
 }

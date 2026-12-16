@@ -2,11 +2,12 @@
  * Spanish (neutral, international). Radio phraseology (sim.atc.*) stays
  * English, as on a real frequency.
  */
+import { counted } from "../../format";
 import type { Locale } from "../../locales";
 import type { Params } from "../../text";
 
 /** Spanish plural: `pl(2, "vuelo", "vuelos")` → "2 vuelos". */
-const pl = (n: number | string | undefined, one: string, many: string) => `${n} ${Number(n) === 1 ? one : many}`;
+const pl = (n: number | string | undefined, one: string, many: string) => counted("es", n, { one, other: many });
 
 /** The departure's callsign, or a stand-in before it shows up. */
 const dep = (p: Params) => p.cs ?? "El vuelo de salida";
@@ -260,6 +261,10 @@ export const ES: Locale = {
   /** The browser tab. */
   "ui.meta.description": "Un juego de simulación 3D de control de aeropuerto, gratis y sin instalar nada: se juega en el navegador. Una pista, cuatro puertas: dirige el día de un aeropuerto, del aterrizaje al despegue.",
   "ui.meta.title": "AIRPORT 24H — Simulador de control de aeropuerto en tiempo real",
+  "ui.meta.shareAlt": "AIRPORT 24H: un avión de pasajeros en retroceso desde la terminal, visto desde arriba",
+  "ui.quoted": "«{label}»",
+  "ui.share.title": "AIRPORT 24H, {mode}",
+  "ui.share.pair": "{label} {value}",
 
   // ── Top bar ───────────────────────────────────────────────────────────────
   "ui.top.localTime": "Hora local",
@@ -489,11 +494,6 @@ export const ES: Locale = {
   "ui.career.resetWarn": "Perderás todos los fondos y las instalaciones.",
   "ui.career.resetConfirm": "Empezar de cero",
   "ui.career.reset": "Reiniciar carrera",
-
-  // ── Result ────────────────────────────────────────────────────────────────
-  "ui.result.goals": "Objetivos",
-  "ui.result.target": "objetivo: {target}",
-  "ui.result.time": "Tiempo de servicio",
   "ui.career.keptHere": "Tu carrera se guarda solo en este navegador. Para seguir en otro dispositivo, copia el código y cárgalo allí.",
   "ui.career.copyCode": "Copiar código",
   "ui.career.loadCode": "Cargar código",
@@ -504,10 +504,15 @@ export const ES: Locale = {
   "ui.career.load": "Cargar",
   "ui.career.codeBad": "No se puede leer el código. Comprueba que lo pegaste entero.",
   "ui.career.loaded": "Carrera cargada: día {day}.",
+
+  // ── Result ────────────────────────────────────────────────────────────────
+  "ui.result.goals": "Objetivos",
+  "ui.result.target": "objetivo: {target}",
+  "ui.result.time": "Tiempo de servicio",
   "ui.result.movements": "Vuelos gestionados",
   "ui.result.newBest": "Nuevo récord — anterior: {n}",
   "ui.result.firstRecord": "Primer récord guardado.",
-  "ui.result.best": "Récord: {n} vuelos ({time})",
+  "ui.result.best": (p) => `Récord: ${pl(p.n, "vuelo", "vuelos")} (${p.time})`,
   "ui.result.nextShift": "Turno del día {day}",
   "ui.result.settling": "Liquidando…",
   "ui.result.settlingShift": "Liquidando el turno…",

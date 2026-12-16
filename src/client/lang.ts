@@ -10,7 +10,7 @@ import type { MsgKey } from "@/i18n/catalog";
 import { readdress, retitle } from "./address";
 import { translate, words } from "@/i18n/format";
 import { loadLocale } from "@/i18n/locales";
-import { LANGS, matchLang, type Lang, type Text, type Words } from "@/i18n/text";
+import { dirOf, LANGS, matchLang, type Lang, type Text, type Words } from "@/i18n/text";
 
 const KEY = "airport24h.lang";
 
@@ -31,6 +31,7 @@ interface LangSettings {
 
 function apply(lang: Lang, move: boolean): void {
   document.documentElement.lang = lang;
+  document.documentElement.dir = dirOf(lang);
   if (move) readdress({ lang });
   retitle(lang);
 }

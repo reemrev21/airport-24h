@@ -1,6 +1,6 @@
 "use client";
 import { useShallow } from "zustand/react/shallow";
-import { clock, simClock, weatherLine } from "@/client/format";
+import { clock, figure, percent, simClock, weatherLine } from "@/client/format";
 import { useSoundSettings } from "@/client/audio/settings";
 import { effectiveQuality, useGraphics } from "@/client/graphics";
 import { useT } from "@/client/lang";
@@ -70,7 +70,7 @@ export function TopBar() {
         </div>
         <div>
           <dt>{t("ui.top.onTime")}</dt>
-          <dd>{onTime === null ? "–" : `${onTime}%`}</dd>
+          <dd>{onTime === null ? "–" : percent(t, onTime)}</dd>
         </div>
         <div className={incidents > 0 ? "metric-alert" : undefined}>
           <dt>{t("ui.top.incidents")}</dt>
@@ -78,7 +78,7 @@ export function TopBar() {
         </div>
         <div>
           <dt>{t("ui.top.score")}</dt>
-          <dd>{st?.score ?? 0}</dd>
+          <dd>{figure(t, st?.score ?? 0)}</dd>
         </div>
         <div className={`metric-runway${runwayClass}`} title={s.closure ? t.w(s.closure.reason) : undefined}>
           <dt>{t("ui.top.runway", { rwy: s.runway })}</dt>

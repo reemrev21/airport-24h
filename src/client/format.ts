@@ -21,9 +21,19 @@ export const COMMAND_LABEL: Record<CommandType, string> = {
 /** Mandatory (stop-type) instructions get the red sign style. */
 export const STOP_COMMANDS: ReadonlySet<CommandType> = new Set(["HOLD", "GO_AROUND", "HOLD_POSITION"]);
 
+/** A count or a score as `t`'s language writes numbers: 12,500 in English, 12.500 in Spanish. */
+export function figure(t: T, n: number, maximumFractionDigits = 0): string {
+  return new Intl.NumberFormat(t.lang, { maximumFractionDigits }).format(n);
+}
+
+/** A share of a hundred as `t`'s language writes it: 85%, or 85 % in Spanish. */
+export function percent(t: T, n: number): string {
+  return new Intl.NumberFormat(t.lang, { style: "percent" }).format(n / 100);
+}
+
 /** Short weather line, e.g. "비 · 090° 12kt · 시정 4km" / "Rain · 090° 12kt · vis 4km". */
 export function weatherLine(t: T, w: Weather): string {
-  const vis = w.visibility >= 10000 ? "10km+" : w.visibility >= 1000 ? `${(w.visibility / 1000).toFixed(1).replace(/\.0$/, "")}km` : `${w.visibility}m`;
+  const vis = w.visibility >= 10000 ? "10km+" : w.visibility >= 1000 ? `${figure(t, w.visibility / 1000, 1)}km` : `${w.visibility}m`;
   const wind = w.windSpeed < 3 ? t("ui.weather.calm") : `${String(w.windFrom).padStart(3, "0")}° ${w.windSpeed}kt`;
   return t("ui.weather.line", { kind: t(`sim.weather.${w.kind}`), wind, vis });
 }

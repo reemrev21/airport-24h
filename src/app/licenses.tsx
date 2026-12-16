@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { translate } from "@/i18n/format";
 import { loadLocale } from "@/i18n/locales";
-import { gamePath, licensesPath } from "@/i18n/paths";
+import { gamePath, licensesPath, manifestPath } from "@/i18n/paths";
 import { LANGS, type Lang } from "@/i18n/text";
 import notices from "@/data/licenses.json";
 
@@ -14,6 +14,7 @@ export async function licensesMetadata(lang: Lang): Promise<Metadata> {
     metadataBase: SITE_URL ? new URL(SITE_URL) : undefined,
     title: `${translate(lang, "ui.menu.licenses")} — AIRPORT 24H`,
     robots: { index: false },
+    manifest: manifestPath(lang),
     alternates: {
       canonical: licensesPath(lang),
       languages: Object.fromEntries(LANGS.map((l) => [l, licensesPath(l)])),

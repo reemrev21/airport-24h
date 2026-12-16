@@ -3,6 +3,7 @@ import { CONTACT_EMAIL } from "@/client/contact";
 import { useContext, useEffect, useState } from "react";
 import { PageMode, showMode } from "@/client/address";
 import { loadCareer, resetCareer, saveCareer } from "@/client/careerSave";
+import { figure } from "@/client/format";
 import { type T, usePlayerLang, useT } from "@/client/lang";
 import { licensesPath } from "@/i18n/paths";
 import { LangPicker } from "./LangPicker";
@@ -185,7 +186,7 @@ export function ModeMenu() {
                 <>
                   <span>{t("ui.hud.best")}</span>
                   <b>{t("ui.flights", { n: best.movements })}</b>
-                  <span>{t("ui.menu.endless.record", { time: hoursMinutes(best.minutes), score: best.score })}</span>
+                  <span>{t("ui.menu.endless.record", { time: hoursMinutes(best.minutes), score: figure(t, best.score) })}</span>
                 </>
               ) : (
                 <span>{t("ui.menu.endless.noRecord")}</span>

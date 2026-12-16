@@ -244,6 +244,10 @@ export const ZH_HANT: Locale = {
   /** The browser tab. */
   "ui.meta.description": "免安裝，在瀏覽器裡直接玩的免費 3D 機場管制模擬遊戲。一條跑道，四個登機門。從落地到起飛，掌管機場的一天。",
   "ui.meta.title": "AIRPORT 24H — 即時機場管制模擬器",
+  "ui.meta.shareAlt": "AIRPORT 24H：從上方俯瞰一架正從航廈後推的客機",
+  "ui.quoted": "「{label}」",
+  "ui.share.title": "AIRPORT 24H，{mode}",
+  "ui.share.pair": "{label}：{value}",
 
   // ── Top bar ───────────────────────────────────────────────────────────────
   "ui.top.localTime": "當地時間",
@@ -463,10 +467,6 @@ export const ZH_HANT: Locale = {
   "ui.career.resetWarn": "預算與設施將全部消失。",
   "ui.career.resetConfirm": "重新開始",
   "ui.career.reset": "重設生涯",
-
-  // ── Result ────────────────────────────────────────────────────────────────
-  "ui.result.goals": "目標",
-  "ui.result.target": "目標 {target}",
   "ui.career.keptHere": "生涯進度只儲存在此瀏覽器中。要在其他裝置上繼續，請複製代碼並在該裝置上載入。",
   "ui.career.copyCode": "複製代碼",
   "ui.career.loadCode": "載入代碼",
@@ -477,6 +477,10 @@ export const ZH_HANT: Locale = {
   "ui.career.load": "載入",
   "ui.career.codeBad": "無法讀取此代碼，請確認已完整貼上。",
   "ui.career.loaded": "已載入第 {day} 天的生涯。",
+
+  // ── Result ────────────────────────────────────────────────────────────────
+  "ui.result.goals": "目標",
+  "ui.result.target": "目標 {target}",
   "ui.result.time": "值勤時間",
   "ui.result.movements": "處理班次",
   "ui.result.newBest": "刷新最佳紀錄 — 先前 {n} 班",
@@ -566,7 +570,7 @@ export const ZH_HANT: Locale = {
   // coach card) is the phone layout, where strips and panel sit under the view.
   "tut.select": (p) =>
     `${p.why}請在${p.stacked ? "下方" : "左側"}的管制條點選 ${p.cs}，也可以直接點畫面中的航機。`,
-  "tut.press": (p) => `${p.why}請在展開的管制條中按下 ${p.label} 按鈕。`,
+  "tut.press": (p) => `${p.why}請在展開的管制條中按下${p.label}按鈕。`,
 
   "tut.welcome.title": "你已坐上管制席",
   "tut.welcome.body": (p) =>

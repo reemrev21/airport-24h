@@ -240,6 +240,10 @@ export const ZH_HANS: Locale = {
   /** The browser tab. */
   "ui.meta.description": "无需安装，在浏览器里直接玩的免费 3D 机场管制模拟游戏。一条跑道，四个停机位。从着陆到起飞，指挥机场的一天。",
   "ui.meta.title": "AIRPORT 24H — 实时机场管制模拟器",
+  "ui.meta.shareAlt": "AIRPORT 24H：从上方俯瞰一架正从航站楼推出的客机",
+  "ui.quoted": "“{label}”",
+  "ui.share.title": "AIRPORT 24H，{mode}",
+  "ui.share.pair": "{label}：{value}",
 
   // ── Top bar ───────────────────────────────────────────────────────────────
   "ui.top.localTime": "当地时间",
@@ -459,10 +463,6 @@ export const ZH_HANS: Locale = {
   "ui.career.resetWarn": "预算和设施将全部清空。",
   "ui.career.resetConfirm": "重新开始",
   "ui.career.reset": "重置生涯",
-
-  // ── Result ────────────────────────────────────────────────────────────────
-  "ui.result.goals": "目标",
-  "ui.result.target": "目标：{target}",
   "ui.career.keptHere": "生涯进度只保存在此浏览器中。要在其他设备上继续，请复制代码并在该设备上载入。",
   "ui.career.copyCode": "复制代码",
   "ui.career.loadCode": "载入代码",
@@ -473,6 +473,10 @@ export const ZH_HANS: Locale = {
   "ui.career.load": "载入",
   "ui.career.codeBad": "无法读取此代码，请确认已完整粘贴。",
   "ui.career.loaded": "已载入第 {day} 天的生涯。",
+
+  // ── Result ────────────────────────────────────────────────────────────────
+  "ui.result.goals": "目标",
+  "ui.result.target": "目标：{target}",
   "ui.result.time": "运行时间",
   "ui.result.movements": "处理航班",
   "ui.result.newBest": "刷新最高纪录——此前{n}班",
@@ -562,7 +566,7 @@ export const ZH_HANS: Locale = {
   // coach card) is the phone layout, where strips and panel sit under the view.
   "tut.select": (p) =>
     `${p.why}请在${p.stacked ? "下方" : "左侧"}的进程单中点击 ${p.cs}，也可以直接点击画面中的航空器。`,
-  "tut.press": (p) => `${p.why}请在展开的进程单中按下 ${p.label} 按钮。`,
+  "tut.press": (p) => `${p.why}请在展开的进程单中按下${p.label}按钮。`,
 
   "tut.welcome.title": "你已坐上管制席",
   "tut.welcome.body": (p) =>
