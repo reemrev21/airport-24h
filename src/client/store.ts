@@ -6,6 +6,7 @@ import type { RandomEventKind } from "@/sim/engine";
 import type { GameSetup } from "@/sim/modes";
 import { SIM_STEP } from "@/sim/constants";
 import type { FromWorker, ToWorker } from "@/sim/protocol";
+import { report } from "./report";
 import { arrive, createPlayback, PLAYBACK_HISTORY, type Playback } from "./playback";
 import type { Command, ModeId, SimEvent, SimSnapshot, WeatherKind } from "@/sim/types";
 import { tx, type Words } from "@/i18n/text";
@@ -199,6 +200,7 @@ export const useGame = create<GameState>((set, get) => ({
     const camera: CameraMode = setup.mode === "observe" ? "auto" : "airport";
     set((s) => ({ ...FRESH, camera, screen: "game", setup, lastMode: setup.mode, epoch: s.epoch + 1 }));
     post({ type: "init", session: ++session, setup });
+    report("start", { mode: setup.mode });
   },
   restart: () => {
     const setup = get().setup;

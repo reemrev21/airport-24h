@@ -1862,6 +1862,18 @@ input[type="checkbox"] {
   cursor: pointer;
 }
 
+.result-share {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin: 0;
+}
+
+.result-share [role="status"] {
+  color: var(--ink-dim);
+  font-size: 13px;
+}
+
 /* ---------- Controller's guide ---------- */
 
 .game > .guide-overlay {
@@ -2929,13 +2941,30 @@ input[type="checkbox"] {
     margin: 6px 0 10px;
     font-size: 13px;
   }
+  /* Two abreast, so that all six are on the screen at once. */
   .msigns {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
   }
   .msign {
-    padding-block: 6px;
+    grid-template-columns: 24px minmax(0, 1fr);
+    column-gap: 8px;
+    padding: 6px 10px 6px 6px;
   }
-  .msign-line {
+  .msign-arrow {
+    font-size: 22px;
+  }
+  .msign {
+    min-height: 40px;
+  }
+  .msign-title {
+    font-size: 17px;
+    overflow-wrap: anywhere;
+  }
+  /* No room beside the name for either: the panel alongside says both. */
+  .msign-line,
+  .msign-new {
     display: none;
   }
 }
@@ -2944,6 +2973,17 @@ input[type="checkbox"] {
 @media (max-height: 520px) and (orientation: landscape) and (max-width: 760px) {
   .strip-type {
     display: none;
+  }
+  .msign-title {
+    font-size: 14px;
+  }
+  .msign {
+    grid-template-columns: 18px minmax(0, 1fr);
+    column-gap: 6px;
+    min-height: 36px;
+  }
+  .msign-arrow {
+    font-size: 18px;
   }
 }
 

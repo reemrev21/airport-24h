@@ -1,4 +1,5 @@
 /** What the game's page is made of, shared by every language's address. */
+import { Analytics } from "@vercel/analytics/next";
 import type { Metadata, Viewport } from "next";
 import { B612, B612_Mono } from "next/font/google";
 import { InlineScript } from "@/components/InlineScript";
@@ -89,13 +90,18 @@ export async function siteMetadata({ lang, mode }: Place): Promise<Metadata> {
  * Runs before the first paint. Applies the saved colour theme, so a reload does not flash
  * the default one (key and names as in src/client/theme.ts). And at an address without a
  * language, which is English, someone who picked another language here before goes on to that
- * language's address for the same page (key as in src/client/lang.ts); an address that names
- * its language is left as it is.
+ * language's address for the same page (key as in src/client/lang.ts), and someone who has
+ * picked none goes on to the one their browser asks for (as matchLang in src/i18n/text.ts);
+ * an address that names its language is left as it is.
  */
 const BEFORE_PAINT =
   '(function(){try{var d=document.documentElement,s=localStorage;' +
   'var t=s.getItem("airport24h.theme");if(t==="paper"||t==="board")d.setAttribute("data-theme",t);' +
   'var l=s.getItem("airport24h.lang");' +
+  'if(!l){var n=navigator.languages&&navigator.languages.length?navigator.languages:[navigator.language||""];' +
+  'for(var i=0;i<n.length&&!l;i++){var g=String(n[i]).toLowerCase(),p=g.split("-")[0];' +
+  'if(p==="zh")l=/hant|-(tw|hk|mo)\\b/.test(g)?"zh-Hant":"zh-Hans";' +
+  `else if(${JSON.stringify(LANGS)}.indexOf(p)>=0)l=p}}` +
   `var m=location.pathname.match(/^\\/(${MODE_SLUGS.join("|")})?\\/?$/);` +
   `if(m&&${JSON.stringify(LANGS.filter((l) => l !== "en"))}.indexOf(l)>=0)` +
   '{d.style.visibility="hidden";location.replace("/"+l.toLowerCase()+(m[1]?"/"+m[1]:"")+location.search+location.hash)}' +
@@ -107,7 +113,11 @@ export function Document({ lang, children }: { lang: Lang; children: React.React
       <head>
         <InlineScript html={BEFORE_PAINT} />
       </head>
-      <body>{children}</body>
+      <body>
+        {children}
+        {/* Visit counts, without cookies. Only where Vercel serves the site: elsewhere its script is not there to load. */}
+        {process.env.VERCEL && <Analytics />}
+      </body>
     </html>
   );
 }

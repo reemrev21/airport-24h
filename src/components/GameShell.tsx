@@ -3,6 +3,7 @@ import dynamic from "next/dynamic";
 import { useContext, useEffect } from "react";
 import { useSoundSystem } from "@/client/audio/useSoundSystem";
 import { useGraphics } from "@/client/graphics";
+import { watchErrors } from "@/client/report";
 import { useTheme } from "@/client/theme";
 import { PageLang, useLang, useT } from "@/client/lang";
 import { useGame } from "@/client/store";
@@ -39,11 +40,19 @@ export function GameShell() {
   useSoundSystem();
 
   useEffect(() => connect(), [connect]);
+  useEffect(() => watchErrors(), []);
   useEffect(() => useGraphics.getState().load(), []);
   useEffect(() => useTheme.getState().load(), []);
   useEffect(() => useLang.getState().load(pageLang), [pageLang]);
 
   useEffect(() => {
+    // The control the keyboard moved to, if that is how focus got where it is. Asked as focus arrives:
+    // any key pressed afterwards makes a control the mouse focused look keyboard-focused too.
+    let keyed: Element | null = null;
+    const onFocus = (e: FocusEvent) => {
+      const el = e.target as Element | null;
+      keyed = el?.matches("button, a[href], summary, [role=button]") && el.matches(":focus-visible") ? el : null;
+    };
     const onKey = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
       if (target && ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName)) return;
@@ -55,6 +64,8 @@ export function GameShell() {
       }
       if (game.screen !== "game") return;
       if (e.code === "Space") {
+        // Space presses the control the keyboard is on; a control last reached with the mouse is not in the way.
+        if (keyed && keyed === document.activeElement) return;
         e.preventDefault();
         game.togglePause();
       } else if ((e.key === "l" || e.key === "L") && !e.metaKey && !e.ctrlKey && !e.altKey) {
@@ -67,7 +78,11 @@ export function GameShell() {
       }
     };
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    window.addEventListener("focusin", onFocus);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("focusin", onFocus);
+    };
   }, []);
 
   if (screen === "menu") {

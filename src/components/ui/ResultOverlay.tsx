@@ -7,7 +7,10 @@ import { useT } from "@/client/lang";
 import { type EndlessRecord, hoursMinutes, submitRun } from "@/client/records";
 import { newSeed, useGame } from "@/client/store";
 import { markTutorialDone } from "@/client/tutorial";
+import { report } from "@/client/report";
+import { share } from "@/client/share";
 import { useFocusTrap } from "@/client/useFocusTrap";
+import { gamePath } from "@/i18n/paths";
 import { type CareerProfile, type ShiftPay, airportRank, planShift } from "@/sim/career";
 import type { Evaluation } from "@/sim/types";
 import { won } from "./CareerPanel";
@@ -29,6 +32,7 @@ export function ResultOverlay() {
   const openGuide = useGame((s) => s.openGuide);
   const [record, setRecord] = useState<{ previous: EndlessRecord | null; isBest: boolean } | null>(null);
   const [payout, setPayout] = useState<{ pay: ShiftPay | null; profile: CareerProfile } | null>(null);
+  const [told, setTold] = useState<"copied" | "failed" | null>(null);
   const first = useRef<HTMLButtonElement>(null);
   const card = useRef<HTMLDivElement>(null);
   const t = useT();
@@ -44,6 +48,7 @@ export function ResultOverlay() {
     if (!decided) {
       setRecord(null);
       setPayout(null);
+      setTold(null);
     }
   }
 
@@ -53,6 +58,12 @@ export function ResultOverlay() {
     const st = useGame.getState().snapshot;
     if (!st || !setup || recordedFor.current === setup) return;
     recordedFor.current = setup;
+    report("finish", {
+      mode: setup.mode,
+      outcome: st.session.result?.outcome ?? null,
+      movements: st.stats.completedMovements,
+      minutes: Math.round(gameMinutes(st.time)),
+    });
     let live = true;
     if (setup.mode === "tutorial") {
       if (st.session.result?.outcome === "won") void markTutorialDone();
@@ -85,6 +96,27 @@ export function ResultOverlay() {
   if (!session || !result || !stats) return null;
   const onTime = stats.completedMovements > 0 ? Math.round((stats.onTimeMovements / stats.completedMovements) * 100) : null;
   const advice = adviceFor(stats, session.mode);
+  const duty = t.w(hoursMinutes(gameMinutes(time)));
+
+  /** The run in a line or two, with the address of the mode it was played in. */
+  const shareResult = async () => {
+    const figures = [
+      `${t("ui.result.time")} ${duty}`,
+      `${t("ui.result.movements")} ${stats.completedMovements}`,
+      ...(onTime === null ? [] : [`${t("ui.top.onTime")} ${onTime}%`]),
+      `${t("ui.top.score")} ${stats.score}`,
+    ];
+    const lines = [
+      `AIRPORT 24H, ${t(`mode.title.${session.mode}`)}`,
+      ...(session.evaluation
+        ? [t("ui.result.evaluation", { grade: session.evaluation.grade, total: session.evaluation.total })]
+        : []),
+      figures.join(" / "),
+    ];
+    const done = await share(lines.join("\n"), location.origin + gamePath(t.lang, session.mode));
+    setTold(done === "copied" || done === "failed" ? done : null);
+    if (done !== "cancelled") report("share", { mode: session.mode, how: done });
+  };
 
   return (
     <div className="overlay" role="dialog" aria-modal="true" aria-labelledby="result-title">
@@ -114,7 +146,7 @@ export function ResultOverlay() {
         <dl className="result-stats">
           <div>
             <dt>{t("ui.result.time")}</dt>
-            <dd>{t.w(hoursMinutes(gameMinutes(time)))}</dd>
+            <dd>{duty}</dd>
           </div>
           <div>
             <dt>{t("ui.result.movements")}</dt>
@@ -137,6 +169,15 @@ export function ResultOverlay() {
                 ? t("ui.result.newBest", { n: record.previous.movements })
                 : t("ui.result.firstRecord")
               : t("ui.result.best", { n: record.previous!.movements, time: hoursMinutes(record.previous!.minutes) })}
+          </p>
+        )}
+
+        {session.mode !== "tutorial" && (
+          <p className="result-share">
+            <button type="button" className="link-button" onClick={shareResult}>
+              {t("ui.result.share")}
+            </button>
+            <span role="status">{told && t(told === "copied" ? "ui.result.copied" : "ui.result.copyFailed")}</span>
           </p>
         )}
 
