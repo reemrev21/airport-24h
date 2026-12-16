@@ -2020,6 +2020,16 @@ input[type="checkbox"] {
   user-select: all;
 }
 
+.menu-contact a {
+  margin-left: 18px;
+  color: inherit;
+  text-underline-offset: 3px;
+}
+
+.menu-contact a:hover {
+  color: var(--ink);
+}
+
 .menu-guide {
   align-self: flex-start;
   margin-top: 8px;

@@ -228,6 +228,7 @@ export const ZH_HANT: Locale = {
   "ui.error.retry": "重新呼叫",
   "ui.error.reload": "重新整理",
   "ui.contact.label": "合作與聯名洽詢",
+  "ui.menu.licenses": "開源授權",
   "ui.notFound.title": "這個網址沒有跑道",
   "ui.notFound.body": "網址有誤，或已變更。",
   "ui.notFound.home": "返回塔台",

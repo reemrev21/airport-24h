@@ -3,7 +3,7 @@ import { useEffect } from "react";
 import { useT } from "@/client/lang";
 import { Notice } from "@/components/Notice";
 
-export default function ErrorScreen({ error, retry }: { error: unknown; retry: () => void }) {
+export function ErrorScreen({ error, retry }: { error: unknown; retry: () => void }) {
   const t = useT();
   useEffect(() => {
     console.error(error);

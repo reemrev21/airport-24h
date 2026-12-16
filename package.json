@@ -10,7 +10,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "models": "blender --background --factory-startup --python-exit-code 1 --python blender/build.py",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "licenses": "node scripts/licenses.mjs"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.9",

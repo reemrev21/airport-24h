@@ -358,6 +358,9 @@ export function ModeMenu() {
       </section>
       <p className="menu-contact">
         {t("ui.contact.label")} <span>{CONTACT_EMAIL}</span>
+        <a href="/licenses.txt" target="_blank" rel="noopener">
+          {t("ui.menu.licenses")}
+        </a>
       </p>
     </div>
   );

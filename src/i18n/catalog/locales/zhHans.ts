@@ -224,6 +224,7 @@ export const ZH_HANS: Locale = {
   "ui.error.retry": "重新呼叫",
   "ui.error.reload": "刷新",
   "ui.contact.label": "合作与联名咨询",
+  "ui.menu.licenses": "开源许可",
   "ui.notFound.title": "这个地址没有跑道",
   "ui.notFound.body": "地址有误，或已变更。",
   "ui.notFound.home": "返回塔台",

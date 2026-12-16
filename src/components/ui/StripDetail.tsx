@@ -1,4 +1,5 @@
 "use client";
+import { type RefObject, useEffect, useRef } from "react";
 import {
   COMMAND_LABEL,
   MS_TO_KT,
@@ -24,6 +25,46 @@ type HintPhase = (typeof HINT_PHASES)[number];
 
 function hasHint(p: Phase): p is HintPhase {
   return (HINT_PHASES as readonly Phase[]).includes(p);
+}
+
+/**
+ * An instruction's button goes away once the instruction is taken, and focus that sat on it
+ * would fall off the page, leaving a keyboard player to tab in again from the top. Focus that
+ * was in the panel moves on to the next instruction instead, or back up to the strip.
+ * `offered` is what the panel offers; focus is looked after when it changes.
+ */
+function useHeldFocus(box: RefObject<HTMLElement | null>, offered: string): void {
+  const held = useRef(false);
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const onIn = () => {
+      held.current = true;
+    };
+    // Focus taken elsewhere on purpose has somewhere to go; a removed button's has not.
+    const onOut = (e: FocusEvent) => {
+      if (e.relatedTarget) held.current = false;
+    };
+    const onPointer = (e: PointerEvent) => {
+      if (!el.contains(e.target as Node)) held.current = false;
+    };
+    el.addEventListener("focusin", onIn);
+    el.addEventListener("focusout", onOut);
+    document.addEventListener("pointerdown", onPointer);
+    return () => {
+      el.removeEventListener("focusin", onIn);
+      el.removeEventListener("focusout", onOut);
+      document.removeEventListener("pointerdown", onPointer);
+    };
+  }, [box]);
+  useEffect(() => {
+    const el = box.current;
+    if (!held.current || !el || document.activeElement !== document.body) return;
+    const next =
+      el.querySelector<HTMLElement>(".signs button:not(:disabled)") ??
+      el.closest("li")?.querySelector<HTMLElement>("button.strip");
+    next?.focus({ preventScroll: true });
+  }, [box, offered]);
 }
 
 /**
@@ -59,9 +100,11 @@ export function StripDetail({ a }: { a: AircraftSnapshot }) {
   const waitsForRunway = ["APPROACH", "HOLDING", "GO_AROUND", "HOLD_SHORT", "AWAITING_TAXI", "TAXI_OUT"].includes(a.phase);
   const closureNote = closure !== null && waitsForRunway;
   const changeNote = !closureNote && runwayChange !== null && waitsForRunway;
+  const box = useRef<HTMLDivElement>(null);
+  useHeldFocus(box, `${commands.join()} ${canGate}`);
 
   return (
-    <div className="detail" role="group" aria-label={t("ui.panel.label", { cs: a.callsign })}>
+    <div ref={box} className="detail" role="group" aria-label={t("ui.panel.label", { cs: a.callsign })}>
       {deadline !== null && !handsOff && (
         <p className={`panel-deadline${now > deadline ? " late" : ""}`}>
           {now > deadline
