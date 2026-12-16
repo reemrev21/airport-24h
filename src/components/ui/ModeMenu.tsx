@@ -5,7 +5,7 @@ import { PageMode, showMode } from "@/client/address";
 import { loadCareer, resetCareer, saveCareer } from "@/client/careerSave";
 import { figure } from "@/client/format";
 import { type T, usePlayerLang, useT } from "@/client/lang";
-import { licensesPath } from "@/i18n/paths";
+import { licensesPath, privacyPath } from "@/i18n/paths";
 import { LangPicker } from "./LangPicker";
 import { ThemePicker } from "./ThemePicker";
 import { type EndlessRecord, hoursMinutes, loadBest } from "@/client/records";
@@ -363,6 +363,9 @@ export function ModeMenu() {
         {t("ui.contact.label")} <span>{CONTACT_EMAIL}</span>
         <a href={licensesPath(lang)}>
           {t("ui.menu.licenses")}
+        </a>
+        <a href={privacyPath(lang)}>
+          {t("ui.menu.privacy")}
         </a>
       </p>
     </div>

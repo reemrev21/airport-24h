@@ -7,8 +7,15 @@ import { track } from "@vercel/analytics";
 
 type Facts = Record<string, string | number | boolean | null>;
 
+/** A browser set to ask sites not to track it (Do Not Track, Global Privacy Control) is told nothing about. */
+export function optedOut(): boolean {
+  const n = navigator as Navigator & { globalPrivacyControl?: boolean };
+  return n.globalPrivacyControl === true || n.doNotTrack === "1";
+}
+
 export function report(event: "start" | "finish" | "share" | "error", facts: Facts = {}): void {
   try {
+    if (optedOut()) return;
     track(event, { lang: document.documentElement.lang || "en", ...facts });
   } catch {
     // Telling of it must never be what breaks the game.

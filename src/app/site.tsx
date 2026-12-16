@@ -1,5 +1,5 @@
 /** What the game's page is made of, shared by every language's address. */
-import { Analytics } from "@vercel/analytics/next";
+import { Stats } from "@/components/Stats";
 import type { Metadata, Viewport } from "next";
 import { B612, B612_Mono } from "next/font/google";
 import { InlineScript } from "@/components/InlineScript";
@@ -95,7 +95,7 @@ export function Document({ lang, children }: { lang: Lang; children: React.React
       <body>
         {children}
         {/* Visit counts, without cookies. Only where Vercel serves the site: elsewhere its script is not there to load. */}
-        {process.env.VERCEL && <Analytics />}
+        {process.env.VERCEL && <Stats />}
       </body>
     </html>
   );

@@ -33,6 +33,98 @@ export const UI = {
   },
   "ui.licenses.software": { ko: "소프트웨어", en: "Software" },
   "ui.licenses.back": { ko: "게임으로 돌아가기", en: "Back to the game" },
+  "ui.menu.privacy": {
+    ko: "개인정보 안내",
+    en: "Privacy",
+  },
+  "ui.privacy.intro": {
+    ko: "AIRPORT 24H에는 계정도, 쿠키도, 광고도 없습니다. 이름이나 이메일을 묻지 않으며, 누가 플레이하는지 알 수 있는 정보를 모으지 않습니다.",
+    en: "AIRPORT 24H has no accounts, no cookies and no ads. It never asks for your name or email, and collects nothing that tells who is playing.",
+  },
+  "ui.privacy.updated": {
+    ko: "{date} 기준",
+    en: "As of {date}",
+  },
+  "ui.privacy.device.title": {
+    ko: "이 브라우저에 저장하는 것",
+    en: "What is saved in this browser",
+  },
+  "ui.privacy.device.about": {
+    ko: "아래 내용은 이 기기의 브라우저에만 저장되며 서버로 보내지 않습니다.",
+    en: "The following is saved only in this device's browser and is never sent to a server.",
+  },
+  "ui.privacy.device.settings": {
+    ko: "언어, 화면 색, 화질, 소리 설정",
+    en: "Language, colour theme, graphics quality and sound settings",
+  },
+  "ui.privacy.device.progress": {
+    ko: "무한 관제 최고 기록과 커리어 진행 상황",
+    en: "Your best endless record and your career progress",
+  },
+  "ui.privacy.device.learned": {
+    ko: "튜토리얼과 관제 요령을 이미 봤는지",
+    en: "Whether you have already seen the tutorial and the tips",
+  },
+  "ui.privacy.device.erase": {
+    ko: "브라우저에서 이 사이트의 데이터를 지우면 모두 사라집니다. 커리어만 지우려면 커리어 화면의 ‘커리어 초기화’를 쓰세요.",
+    en: "Clearing this site's data in your browser removes all of it. To erase only the career, use “Reset career” on the career screen.",
+  },
+  "ui.privacy.stats.title": {
+    ko: "방문 통계",
+    en: "Visit statistics",
+  },
+  "ui.privacy.stats.about": {
+    ko: "어떤 모드가 얼마나 플레이되는지, 어디서 오류가 나는지 알기 위해 Vercel Web Analytics를 씁니다. 쿠키를 쓰지 않고, 방문자를 여러 날에 걸쳐 따라가지 않습니다. 집계하는 것은 다음과 같습니다.",
+    en: "To learn which modes get played and where things break, the game uses Vercel Web Analytics. It sets no cookies and does not follow a visitor from one day to the next. This is what it counts:",
+  },
+  "ui.privacy.stats.page": {
+    ko: "본 페이지의 주소와 어디서 들어왔는지",
+    en: "The address of the page you opened and where you came from",
+  },
+  "ui.privacy.stats.device": {
+    ko: "브라우저, 운영체제, 기기 종류, 접속 국가",
+    en: "Browser, operating system, kind of device and country",
+  },
+  "ui.privacy.stats.game": {
+    ko: "게임을 시작하고 끝낼 때의 모드, 결과, 처리 편수, 운영 시간, 언어",
+    en: "When a game starts and ends: the mode, the outcome, flights handled, time played and language",
+  },
+  "ui.privacy.stats.share": {
+    ko: "결과 공유 버튼을 눌렀는지 (공유한 내용은 보내지 않습니다)",
+    en: "Whether the share button was used (not what was shared)",
+  },
+  "ui.privacy.stats.error": {
+    ko: "오류가 났을 때의 오류 메시지와 코드에서 난 위치",
+    en: "When something breaks: the error message and where in the code it happened",
+  },
+  "ui.privacy.stats.optOut": {
+    ko: "브라우저에서 ‘추적 안 함’이나 Global Privacy Control을 켜 두면 통계를 전혀 보내지 않습니다.",
+    en: "If your browser has Do Not Track or Global Privacy Control turned on, no statistics are sent at all.",
+  },
+  "ui.privacy.host.title": {
+    ko: "서버 기록",
+    en: "Server records",
+  },
+  "ui.privacy.host.about": {
+    ko: "이 사이트는 Vercel에서 제공됩니다. 다른 웹사이트와 마찬가지로, 접속할 때 IP 주소 같은 기록이 호스팅 회사에 남을 수 있으며 이는 Vercel의 개인정보 처리방침을 따릅니다.",
+    en: "The site is served by Vercel. As with any website, opening it may leave records such as your IP address with the hosting company, under Vercel's privacy policy.",
+  },
+  "ui.privacy.share.title": {
+    ko: "결과 공유와 커리어 코드",
+    en: "Sharing and career codes",
+  },
+  "ui.privacy.share.about": {
+    ko: "결과 공유와 커리어 코드는 글자를 이 기기의 클립보드에 복사하거나 기기의 공유 창으로 넘길 뿐, 서버로 보내지 않습니다. 커리어 코드에는 근무 일차, 예산, 시설, 근무 기록만 들어 있습니다.",
+    en: "Sharing a result and copying a career code only put text on this device's clipboard or hand it to the device's share sheet; nothing goes to a server. A career code holds only the day, the funds, the facilities and the shift history.",
+  },
+  "ui.privacy.contact.title": {
+    ko: "문의",
+    en: "Contact",
+  },
+  "ui.privacy.contact.about": {
+    ko: "이 안내에 대해 궁금한 점이나 요청이 있으면 아래 주소로 보내 주세요.",
+    en: "For questions or requests about this page, write to the address below.",
+  },
   "ui.notFound.title": { ko: "이 주소에는 활주로가 없습니다", en: "No runway at this address" },
   "ui.notFound.body": { ko: "주소가 잘못됐거나 바뀌었습니다.", en: "The address is wrong, or it has changed." },
   "ui.notFound.home": { ko: "관제탑으로 돌아가기", en: "Back to the tower" },

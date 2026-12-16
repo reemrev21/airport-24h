@@ -252,6 +252,37 @@ export const ES: Locale = {
   "ui.licenses.fontNote": "Diseñada para leerse bien en las pantallas de cabina de los aviones.",
   "ui.licenses.software": "Software",
   "ui.licenses.back": "Volver al juego",
+  "ui.menu.privacy": "Privacidad",
+  "ui.privacy.intro":
+    "AIRPORT 24H no tiene cuentas, ni cookies, ni anuncios. No pide tu nombre ni tu correo, y no recoge nada que indique quién juega.",
+  "ui.privacy.updated": "A fecha de {date}",
+  "ui.privacy.device.title": "Lo que se guarda en este navegador",
+  "ui.privacy.device.about":
+    "Lo siguiente se guarda solo en el navegador de este dispositivo y nunca se envía a un servidor.",
+  "ui.privacy.device.settings": "Idioma, tema de color, calidad gráfica y ajustes de sonido",
+  "ui.privacy.device.progress": "Tu mejor marca en control sin fin y el progreso de tu carrera",
+  "ui.privacy.device.learned": "Si ya has visto el tutorial y los consejos",
+  "ui.privacy.device.erase":
+    "Si borras los datos de este sitio en el navegador, desaparece todo. Para borrar solo la carrera, usa «Reiniciar carrera» en la pantalla de carrera.",
+  "ui.privacy.stats.title": "Estadísticas de visitas",
+  "ui.privacy.stats.about":
+    "Para saber qué modos se juegan y dónde falla algo, el juego usa Vercel Web Analytics. No pone cookies ni sigue a un visitante de un día para otro. Esto es lo que cuenta:",
+  "ui.privacy.stats.page": "La dirección de la página que abriste y desde dónde llegaste",
+  "ui.privacy.stats.device": "Navegador, sistema operativo, tipo de dispositivo y país",
+  "ui.privacy.stats.game":
+    "Al empezar y terminar una partida: el modo, el resultado, los vuelos gestionados, el tiempo jugado y el idioma",
+  "ui.privacy.stats.share": "Si se usó el botón de compartir (no lo que se compartió)",
+  "ui.privacy.stats.error": "Cuando algo falla: el mensaje de error y el lugar del código donde ocurrió",
+  "ui.privacy.stats.optOut":
+    "Si tu navegador tiene activado «No rastrear» o Global Privacy Control, no se envía ninguna estadística.",
+  "ui.privacy.host.title": "Registros del servidor",
+  "ui.privacy.host.about":
+    "El sitio lo sirve Vercel. Como en cualquier web, al abrirlo pueden quedar registros como tu dirección IP en la empresa de alojamiento, según la política de privacidad de Vercel.",
+  "ui.privacy.share.title": "Compartir y códigos de carrera",
+  "ui.privacy.share.about":
+    "Compartir un resultado y copiar un código de carrera solo ponen texto en el portapapeles de este dispositivo o lo pasan al menú de compartir; nada va a un servidor. Un código de carrera contiene solo el día, los fondos, las instalaciones y el historial de turnos.",
+  "ui.privacy.contact.title": "Contacto",
+  "ui.privacy.contact.about": "Para dudas o peticiones sobre esta página, escribe a la dirección de abajo.",
   "ui.notFound.title": "No hay pista en esta dirección",
   "ui.notFound.body": "La dirección es incorrecta o ha cambiado.",
   "ui.notFound.home": "Volver a la torre",

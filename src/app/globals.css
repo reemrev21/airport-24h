@@ -3373,6 +3373,24 @@ button,
   color: var(--ink-dim);
 }
 
+.credits section > p {
+  max-width: 62ch;
+  margin: 0 0 12px;
+}
+
+.credits-list {
+  max-width: 62ch;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--panel-line);
+}
+
+.credits-list li {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--panel-line);
+}
+
 /* The typeface shown at work: a flight strip's worth of it, in the strip's own colours. */
 .specimen {
   display: flex;

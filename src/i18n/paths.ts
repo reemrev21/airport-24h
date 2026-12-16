@@ -39,6 +39,11 @@ export function licensesPath(lang: Lang): string {
   return `${lang === "en" ? "" : `/${lang.toLowerCase()}`}/licenses`;
 }
 
+/** The address of the privacy page, in `lang`. */
+export function privacyPath(lang: Lang): string {
+  return `${lang === "en" ? "" : `/${lang.toLowerCase()}`}/privacy`;
+}
+
 /** The address of the web app manifest in `lang`: what the game is called and where it starts, once installed. */
 export function manifestPath(lang: Lang): string {
   return `/manifest/${lang.toLowerCase()}.webmanifest`;
