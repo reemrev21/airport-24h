@@ -528,6 +528,7 @@ button,
 
 .topbar > .speed,
 .topbar > .tb-theme,
+.topbar > .tb-lang,
 .topbar > .menu-button {
   align-self: center;
   flex: none;
@@ -3329,6 +3330,16 @@ button,
   outline-offset: 1px;
 }
 
+/* In the top bar: the height of the buttons beside it, so the language can change mid-game. */
+.tb-lang {
+  flex: none;
+}
+
+.tb-lang select {
+  min-height: var(--control-height);
+  padding-block: 0;
+}
+
 /* Each theme is a small console in its own colours. Inside an option the --color-* tokens
    are that theme's (tokens.css); the names from before the token layer (--ink, --accent)
    are still the page's, so the label and the selection ring stay in the current theme. */
@@ -3437,6 +3448,12 @@ button,
 }
 
 /* English and Spanish labels run longer, so they shed a step sooner than the East Asian ones. */
+@media (max-width: 1460px) {
+  :is(:lang(en), :lang(es)) .topbar > .toggles {
+    display: none;
+  }
+}
+
 @media (max-width: 1280px) {
   :is(:lang(en), :lang(es)) .tb-ontime {
     display: none;
@@ -3474,6 +3491,13 @@ button,
   }
 
   :is(:lang(en), :lang(es)) .tb-wind {
+    display: none;
+  }
+}
+
+/* The language menu is the widest control in the bar, so it goes to the menu first. */
+@media (max-width: 1060px) {
+  .topbar > .tb-lang {
     display: none;
   }
 }
@@ -3569,8 +3593,9 @@ button,
     margin-inline-end: var(--space-2);
   }
 
-  /* No room in a phone's bar: the themes are in the menu there. */
-  .topbar > .tb-theme {
+  /* No room in a phone's bar: the themes and languages are in the menu there. */
+  .topbar > .tb-theme,
+  .topbar > .tb-lang {
     display: none;
   }
 
@@ -3811,7 +3836,8 @@ button,
   .tb-wind,
   .tb-day,
   .topbar > .toggles,
-  .topbar > .tb-theme {
+  .topbar > .tb-theme,
+  .topbar > .tb-lang {
     display: none;
   }
 

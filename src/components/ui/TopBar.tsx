@@ -5,6 +5,7 @@ import { useSoundSettings } from "@/client/audio/settings";
 import { effectiveQuality, useGraphics } from "@/client/graphics";
 import { useT } from "@/client/lang";
 import { useGame } from "@/client/store";
+import { LangPicker } from "./LangPicker";
 import { ThemeMenu } from "./ThemePicker";
 
 const SPEEDS = [1, 2, 4, 8] as const;
@@ -142,6 +143,7 @@ export function TopBar() {
 
       <SettingsToggles className="speed toggles" />
       <ThemeMenu />
+      <LangPicker className="tb-lang" />
 
       <button type="button" className="menu-button" onClick={openMenu} title={t("ui.menu.hint")}>
         {t("ui.menu.button")}
