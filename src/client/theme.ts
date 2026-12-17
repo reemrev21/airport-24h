@@ -1,15 +1,18 @@
 "use client";
 /**
- * Colour theme of the interface. The layout is the same in each; only the
- * colours change (`:root[data-theme]` in globals.css). The choice is saved.
+ * Colour theme of the interface. The layout and the components are the same in each;
+ * a theme is one set of the semantic colour tokens (`:root[data-theme]` in
+ * src/app/tokens.css). The choice is saved, under ids that never change.
  *
- * - sign: navy panels and airfield-sign yellow (the default)
+ * - board: a black departures board, amber (the default)
+ * - sign: Aviation — graphite panels and airfield-sign yellow
+ * - radar: a scope room, deep blue with a cool trace
+ * - terminal: the green of a departure-control screen
  * - paper: a light strip board
- * - board: a black departures board, amber and green
  */
 import { create } from "zustand";
 
-export const THEMES = ["sign", "paper", "board"] as const;
+export const THEMES = ["sign", "radar", "terminal", "board", "paper"] as const;
 export type Theme = (typeof THEMES)[number];
 
 const KEY = "airport24h.theme";
@@ -26,7 +29,7 @@ interface ThemeSettings {
 }
 
 export const useTheme = create<ThemeSettings>((set) => ({
-  theme: "sign",
+  theme: "board",
   setTheme: (theme) => {
     set({ theme });
     apply(theme);

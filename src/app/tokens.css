@@ -1,0 +1,262 @@
+/*
+ * Design tokens, in three layers.
+ *
+ *   Primitive   raw values: the palette's inks, the type and spacing scales. Named for what
+ *               they are, never used by a component directly.
+ *   Semantic    what a value is for (--color-surface, --color-accent, --color-danger). A theme
+ *               is one set of these and nothing else: the layout and the components are the
+ *               same in every theme.
+ *   Component   one part's own measure, drawn from the semantic layer (--hud-panel-bg,
+ *               --strip-height). The canvas radar and the 3D markers read the semantic layer
+ *               too (src/client/tokens.ts).
+ *
+ * The names from before this layer (--panel, --ink, --go …) stay as aliases at the foot of
+ * the file, so nothing styled with them had to be touched to follow the themes.
+ */
+
+:root {
+  /* ── Primitive ─────────────────────────────────────────────────────────── */
+  /* Signal inks: the same four meanings in every theme. */
+  --p-green-400: #78b9a7;
+  --p-green-700: #2a7a66;
+  --p-orange-400: #e49a58;
+  --p-orange-700: #9c5410;
+  --p-red-400: #db6267;
+  --p-red-600: #b8323a;
+  --p-red-700: #a82a31;
+  --p-slate-400: #8faabd;
+  --p-slate-700: #3f6a85;
+
+  /* Type scale (px). Five levels; see the level classes in globals.css. */
+  --p-size-1: 28px;
+  --p-size-2: 17px;
+  --p-size-3: 14px;
+  --p-size-4: 13px;
+  --p-size-5: 11.5px;
+
+  /* Spacing scale. */
+  --space-1: 2px;
+  --space-2: 4px;
+  --space-3: 8px;
+  --space-4: 12px;
+  --space-5: 16px;
+  --space-6: 24px;
+  --space-7: 32px;
+  --space-8: 48px;
+
+  /* Corners are cut, not rounded: nothing above 4px. */
+  --radius-0: 0;
+  --radius-1: 2px;
+  --radius-2: 3px;
+
+  --line: 1px;
+
+  /* Motion: how long a thing takes to answer. */
+  --dur-fast: 120ms;
+  --dur: 180ms;
+  --dur-slow: 240ms;
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+
+  /* Type. The web fonts are Latin only; --font-cjk names the system faces for the page's
+     language (set per :lang below). */
+  --font-cjk: "Apple SD Gothic Neo", "Pretendard", "Noto Sans KR", "Malgun Gothic";
+  --font-ui: var(--font-sans), var(--font-cjk), system-ui, sans-serif;
+  --font-num: var(--font-mono), var(--font-cjk), ui-monospace, monospace;
+
+  /* ── Semantic: the same in every theme ─────────────────────────────────── */
+  --color-success: var(--p-green-400);
+  --color-warning: var(--p-orange-400);
+  --color-danger: var(--p-red-400);
+  --color-info: var(--p-slate-400);
+  /* A danger fill that carries white lettering (a mandatory-instruction sign). */
+  --color-danger-solid: var(--p-red-600);
+  --color-on-danger: #fff;
+
+  color-scheme: dark;
+
+  /* ── Component ─────────────────────────────────────────────────────────── */
+  /* Panels sit over the live field: nearly opaque, no blur behind them. */
+  --hud-panel-bg: color-mix(in srgb, var(--color-surface) 94%, transparent);
+  --hud-panel-border: var(--color-border);
+  --hud-gap: var(--space-3);
+  --hud-top-height: 52px;
+  --hud-side-width: 312px;
+  --hud-rail-width: 316px;
+  /* Words set straight on the field (the ticker, labels) keep a shade under them. */
+  --over-scene-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
+  --strip-bg: transparent;
+  --strip-bg-selected: var(--color-accent-muted);
+  --control-height: 32px;
+  /* The selection ring and taxi route drawn in the 3D field (read by src/client/tokens.ts).
+     The accent, unless a theme's accent would not show against tarmac at night. */
+  --color-marker: var(--color-accent);
+
+  /* ── Names from before the token layer ─────────────────────────────────── */
+  --panel: var(--hud-panel-bg);
+  --panel-solid: var(--color-surface);
+  --panel-line: var(--color-border);
+  --ink: var(--color-text-primary);
+  --ink-dim: var(--color-text-secondary);
+  --sign-red: var(--color-danger-solid);
+  --cleared: var(--color-success);
+  --cleared-ink: var(--color-success);
+  --alert: var(--color-danger);
+  --alert-ink: var(--color-danger);
+  --late: var(--color-danger);
+  --warn: var(--color-warning);
+  --who: var(--color-info);
+  --tower: var(--color-text-primary);
+  --accent: var(--color-accent);
+  --go: var(--color-accent);
+  --on-go: var(--color-on-accent);
+  --chip: var(--color-background);
+  --edge: var(--color-border-strong);
+  --flag: var(--color-accent);
+  --detail: color-mix(in srgb, var(--color-text-primary) 4%, transparent);
+  --strip-arr: var(--color-surface-elevated);
+  --strip-dep: var(--color-surface-elevated);
+  --strip-ink: var(--color-text-primary);
+}
+
+/* Han characters are drawn differently in each of these languages, so each gets its own faces. */
+:root:lang(ja) {
+  --font-cjk: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Yu Gothic", "Meiryo", "Noto Sans JP", "Noto Sans CJK JP";
+}
+
+:root:lang(zh-Hans) {
+  --font-cjk: "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans SC", "Noto Sans CJK SC";
+}
+
+:root:lang(zh-Hant) {
+  --font-cjk: "PingFang TC", "Microsoft JhengHei UI", "Microsoft JhengHei", "Noto Sans TC", "Noto Sans CJK TC";
+}
+
+/* ---------- Themes ----------
+   Each is the theme-dependent semantic set and nothing more. The ids are what a player's
+   saved choice names (src/client/theme.ts), so they stay as they are. A theme picker's
+   preview of a theme (`data-theme-preview`) takes the same set, so it shows the real thing. */
+
+/* Board: a departures board, black with amber. The default, so it is what a page with no
+   theme named shows. */
+:root,
+[data-theme-preview="board"] {
+  --color-background: #0a0b0d;
+  --color-surface: #15161a;
+  --color-surface-elevated: #1e2025;
+  --color-surface-hover: #282a30;
+  --color-border: rgba(255, 244, 220, 0.12);
+  --color-border-strong: rgba(255, 244, 220, 0.3);
+  --color-accent: #f5b942;
+  --color-accent-hover: #f9cb6c;
+  --color-accent-muted: rgba(245, 185, 66, 0.14);
+  --color-on-accent: #181005;
+  --color-text-primary: #ece8dc;
+  --color-text-secondary: #a09c90;
+  --color-text-disabled: #65625a;
+  --color-focus-ring: #f5b942;
+  --color-selection: rgba(245, 185, 66, 0.3);
+  /* The same inks as numbers, for the few places that mix their own alpha. */
+  --accent-rgb: 245, 185, 66;
+  --scrim-rgb: 5, 6, 7;
+}
+
+/* Sign (Aviation): graphite panels and airfield-sign yellow. */
+:root[data-theme="sign"],
+[data-theme-preview="sign"] {
+  --color-background: #10171d;
+  --color-surface: #1b252e;
+  --color-surface-elevated: #232f3a;
+  --color-surface-hover: #2a3844;
+  --color-border: rgba(196, 214, 228, 0.14);
+  --color-border-strong: rgba(196, 214, 228, 0.32);
+  --color-accent: #eac34d;
+  --color-accent-hover: #f2d473;
+  --color-accent-muted: rgba(234, 195, 77, 0.14);
+  --color-on-accent: #17130a;
+  --color-text-primary: #e8edf1;
+  --color-text-secondary: #9dadb9;
+  --color-text-disabled: #61707c;
+  --color-focus-ring: #eac34d;
+  --color-selection: rgba(234, 195, 77, 0.3);
+  --accent-rgb: 234, 195, 77;
+  --scrim-rgb: 10, 15, 20;
+}
+
+/* Radar: a scope room, deep blue with a cool trace. */
+:root[data-theme="radar"],
+[data-theme-preview="radar"] {
+  --color-background: #0c1520;
+  --color-surface: #152534;
+  --color-surface-elevated: #1b3044;
+  --color-surface-hover: #223b52;
+  --color-border: rgba(160, 200, 232, 0.15);
+  --color-border-strong: rgba(160, 200, 232, 0.34);
+  --color-accent: #72b5e8;
+  --color-accent-hover: #93c8f1;
+  --color-accent-muted: rgba(114, 181, 232, 0.15);
+  --color-on-accent: #06131d;
+  --color-text-primary: #e4ecf3;
+  --color-text-secondary: #94a9bc;
+  --color-text-disabled: #586b7d;
+  --color-focus-ring: #72b5e8;
+  --color-selection: rgba(114, 181, 232, 0.32);
+  --accent-rgb: 114, 181, 232;
+  --scrim-rgb: 7, 13, 21;
+}
+
+/* Terminal: the green of an airline's departure-control screen. */
+:root[data-theme="terminal"],
+[data-theme-preview="terminal"] {
+  --color-background: #0d1817;
+  --color-surface: #192a27;
+  --color-surface-elevated: #203531;
+  --color-surface-hover: #28413c;
+  --color-border: rgba(168, 220, 200, 0.14);
+  --color-border-strong: rgba(168, 220, 200, 0.32);
+  --color-accent: #83d5ae;
+  --color-accent-hover: #a2e2c3;
+  --color-accent-muted: rgba(131, 213, 174, 0.14);
+  --color-on-accent: #06160f;
+  --color-text-primary: #e3edea;
+  --color-text-secondary: #95afa8;
+  --color-text-disabled: #596f69;
+  --color-focus-ring: #83d5ae;
+  --color-selection: rgba(131, 213, 174, 0.3);
+  --accent-rgb: 131, 213, 174;
+  --scrim-rgb: 7, 14, 13;
+  /* The accent is a green here, so "done" leans to its cooler side to stay apart from it. */
+  --color-success: #6fc0bd;
+}
+
+/* Paper: the tower's strip board in daylight. The one light theme: the signal inks go
+   darker to keep their contrast on a pale ground; what they mean does not change. */
+:root[data-theme="paper"],
+[data-theme-preview="paper"] {
+  --color-background: #e4e6df;
+  --color-surface: #f1f2ec;
+  --color-surface-elevated: #fafaf6;
+  --color-surface-hover: #e2e5dd;
+  --color-border: rgba(23, 41, 58, 0.16);
+  --color-border-strong: rgba(23, 41, 58, 0.4);
+  --color-accent: #0f4c81;
+  --color-accent-hover: #0b3a64;
+  --color-accent-muted: rgba(15, 76, 129, 0.1);
+  --color-on-accent: #ffffff;
+  --color-text-primary: #17232e;
+  --color-text-secondary: #4f5d69;
+  --color-text-disabled: #8b959d;
+  --color-focus-ring: #0f4c81;
+  --color-selection: rgba(15, 76, 129, 0.22);
+  --accent-rgb: 15, 76, 129;
+  --scrim-rgb: 232, 234, 227;
+  --color-success: var(--p-green-700);
+  --color-warning: var(--p-orange-700);
+  --color-danger: var(--p-red-700);
+  --color-info: var(--p-slate-700);
+  --color-danger-solid: var(--p-red-700);
+  --hud-panel-bg: color-mix(in srgb, var(--color-surface) 96%, transparent);
+  --over-scene-shadow: 0 0 3px rgba(255, 255, 255, 0.9);
+  /* Paper's ink blue is too dark to read on the field; its mark there is the same blue, lit. */
+  --color-marker: #4a9be0;
+  color-scheme: light;
+}

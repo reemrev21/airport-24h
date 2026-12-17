@@ -11,7 +11,7 @@ import { LANGS } from "./text";
  */
 export const BEFORE_PAINT =
   '(function(){try{var d=document.documentElement,s=localStorage;' +
-  'var t=s.getItem("airport24h.theme");if(t==="paper"||t==="board")d.setAttribute("data-theme",t);' +
+  'var t=s.getItem("airport24h.theme");if(["sign","radar","terminal","paper"].indexOf(t)>=0)d.setAttribute("data-theme",t);' +
   'var l=s.getItem("airport24h.lang");' +
   'if(!l){var n=navigator.languages&&navigator.languages.length?navigator.languages:[navigator.language||""];' +
   'for(var i=0;i<n.length&&!l;i++){var g=String(n[i]).toLowerCase(),p=g.split("-")[0];' +

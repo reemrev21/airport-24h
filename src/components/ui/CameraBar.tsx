@@ -17,24 +17,27 @@ export function CameraBar() {
   const t = useT();
   return (
     <nav className="camerabar" aria-label={t("ui.camera.label")}>
-      {MODES.map((m) => (
-        <button
-          key={m.id}
-          type="button"
-          className={camera === m.id ? "on" : ""}
-          disabled={m.needsSelection && !hasSelection}
-          title={
-            m.needsSelection && !hasSelection
-              ? t("ui.camera.needsSelection")
-              : m.id === "auto"
-                ? t("ui.camera.autoHint")
-                : undefined
-          }
-          onClick={() => setCamera(m.id)}
-        >
-          {t(`ui.camera.${m.id}`)}
-        </button>
-      ))}
+      <div className="seg-control" role="group" aria-label={t("ui.camera.label")}>
+        {MODES.map((m) => (
+          <button
+            key={m.id}
+            type="button"
+            className={camera === m.id ? "on" : ""}
+            aria-pressed={camera === m.id}
+            disabled={m.needsSelection && !hasSelection}
+            title={
+              m.needsSelection && !hasSelection
+                ? t("ui.camera.needsSelection")
+                : m.id === "auto"
+                  ? t("ui.camera.autoHint")
+                  : undefined
+            }
+            onClick={() => setCamera(m.id)}
+          >
+            {t(`ui.camera.${m.id}`)}
+          </button>
+        ))}
+      </div>
       {camera === "auto" && <ShotCaption />}
     </nav>
   );

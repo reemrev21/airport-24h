@@ -8,6 +8,7 @@ import { useGame } from "@/client/store";
 import { Refusal } from "./Refusal";
 import type { RandomEventKind } from "@/sim/engine";
 import type { WeatherKind } from "@/sim/types";
+import { WarnMark } from "./TopBar";
 import { TutorialCoach } from "./TutorialCoach";
 
 const WEATHERS: WeatherKind[] = ["CLEAR", "CLOUDY", "RAIN", "FOG", "STORM", "SNOW"];
@@ -54,12 +55,19 @@ export function SessionHud() {
   if (session.mode === "endless") return <EndlessHud used={session.strikes?.used ?? 0} max={session.strikes?.max ?? 3} moves={s.moves} />;
 
   const left = session.endsAt !== null ? Math.max(0, gameMinutes(session.endsAt - s.time)) : null;
+  // Short of time, or a goal already lost: the panel says so by its edge and a mark, not by colour alone.
+  const failed = session.goals.some((g) => g.state === "failed");
+  const level = failed || (left !== null && left <= 5) ? "danger" : left !== null && left <= 15 ? "warning" : null;
   return (
-    <aside className="hud" aria-label={t(session.mode === "career" ? "ui.hud.shiftGoals" : "ui.hud.scenarioGoals")}>
+    <aside
+      className={`hud hud-mission${level ? ` hud-${level}` : ""}`}
+      aria-label={t(session.mode === "career" ? "ui.hud.shiftGoals" : "ui.hud.scenarioGoals")}
+    >
       <header className="hud-head">
         <h2>{t.w(session.title)}</h2>
         {left !== null && session.endsAt !== null && (
           <span className={`hud-clock${left <= 15 ? " urgent" : ""}`} title={t("ui.hud.endsAt", { time: simClock(session.endsAt) })}>
+            {left <= 15 && <WarnMark />}
             {t("ui.hud.left", { time: `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}` })}
           </span>
         )}
@@ -90,25 +98,43 @@ function EndlessHud({ used, max, moves }: { used: number; max: number; moves: nu
       live = false;
     };
   }, []);
+  // One more incident ends the run: danger. Any at all: warning.
+  const level = used >= max - 1 && used > 0 ? "danger" : used > 0 ? "warning" : null;
   return (
-    <aside className="hud" aria-label={t("mode.title.endless")}>
+    <aside className={`hud hud-mission${level ? ` hud-${level}` : ""}`} aria-label={t("mode.title.endless")}>
       <header className="hud-head">
         <h2>{t("mode.title.endless")}</h2>
-        <span className="strikes" aria-label={t("ui.hud.strikes", { used, max })}>
-          {Array.from({ length: max }, (_, i) => (
-            <span key={i} className={i < used ? "strike used" : "strike"} />
-          ))}
-        </span>
       </header>
+      <dl className="hud-figures">
+        <div>
+          <dt>{t("ui.hud.handled")}</dt>
+          <dd>{t("ui.flights", { n: moves })}</dd>
+        </div>
+        <div>
+          <dt>{t("ui.hud.best")}</dt>
+          <dd>{best ? t("ui.flights", { n: best.movements }) : "—"}</dd>
+        </div>
+        <div className="hud-strikes">
+          <dt>{t("ui.top.incidents")}</dt>
+          <dd>
+            {level && <WarnMark />}
+            <span aria-hidden>
+              {used}/{max}
+            </span>
+            <span className="strikes" role="img" aria-label={t("ui.hud.strikes", { used, max })}>
+              {Array.from({ length: max }, (_, i) => (
+                <span key={i} className={i < used ? "strike used" : "strike"} />
+              ))}
+            </span>
+          </dd>
+        </div>
+      </dl>
       <p className="hud-line">
-        {best ? (
-          <>
-            {t("ui.hud.best")} <b>{t("ui.flights", { n: best.movements })}</b>
-            {moves > best.movements ? ` — ${t("ui.hud.beating")}` : ` — ${t("ui.hud.toGo", { n: best.movements - moves })}`}
-          </>
-        ) : (
-          t("ui.hud.strikesRule", { max })
-        )}
+        {best
+          ? moves > best.movements
+            ? t("ui.hud.beating")
+            : t("ui.hud.toGo", { n: best.movements - moves })
+          : t("ui.hud.strikesRule", { max })}
       </p>
     </aside>
   );

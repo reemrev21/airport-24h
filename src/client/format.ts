@@ -31,11 +31,19 @@ export function percent(t: T, n: number): string {
   return new Intl.NumberFormat(t.lang, { style: "percent" }).format(n / 100);
 }
 
+/** Visibility as the tower reads it: "10km+", "4km", "600m". */
+export function visibilityText(t: T, w: Weather): string {
+  return w.visibility >= 10000 ? "10km+" : w.visibility >= 1000 ? `${figure(t, w.visibility / 1000, 1)}km` : `${w.visibility}m`;
+}
+
+/** Wind as direction and speed, "090° 12kt", or the word for a light one. */
+export function windText(t: T, w: Weather): string {
+  return w.windSpeed < 3 ? t("ui.weather.calm") : `${String(w.windFrom).padStart(3, "0")}° ${w.windSpeed}kt`;
+}
+
 /** Short weather line, e.g. "비 · 090° 12kt · 시정 4km" / "Rain · 090° 12kt · vis 4km". */
 export function weatherLine(t: T, w: Weather): string {
-  const vis = w.visibility >= 10000 ? "10km+" : w.visibility >= 1000 ? `${figure(t, w.visibility / 1000, 1)}km` : `${w.visibility}m`;
-  const wind = w.windSpeed < 3 ? t("ui.weather.calm") : `${String(w.windFrom).padStart(3, "0")}° ${w.windSpeed}kt`;
-  return t("ui.weather.line", { kind: t(`sim.weather.${w.kind}`), wind, vis });
+  return t("ui.weather.line", { kind: t(`sim.weather.${w.kind}`), wind: windText(t, w), vis: visibilityText(t, w) });
 }
 
 export const M_TO_FT = 3.28084;

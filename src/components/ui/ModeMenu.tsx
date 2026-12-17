@@ -1,9 +1,10 @@
 "use client";
 import { CONTACT_EMAIL } from "@/client/contact";
-import { useContext, useEffect, useState } from "react";
+import { useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useShallow } from "zustand/react/shallow";
 import { enterPlay, PageMode, PageScenario, showMode } from "@/client/address";
 import { loadCareer, resetCareer, saveCareer } from "@/client/careerSave";
-import { figure } from "@/client/format";
+import { clock, figure, simClock, visibilityText, windText } from "@/client/format";
 import { type T, usePlayerLang, useT } from "@/client/lang";
 import { licensesPath, privacyPath } from "@/i18n/paths";
 import { LangPicker } from "./LangPicker";
@@ -17,18 +18,11 @@ import type { ModeId, WeatherKind } from "@/sim/types";
 import { CareerPanel } from "./CareerPanel";
 
 /**
- * The mode menu is a cluster of airfield signs over the live field. Yellow
- * direction signs point to the modes; the chosen one turns into a black
- * location sign, the "you are here" of an airfield.
+ * The mode menu is set straight on the live field: the title and the modes as a column of
+ * type on the left, what the chosen mode is to its right, and the field's own readings
+ * along the bottom. One thing on it is filled with the accent: the button that starts.
  */
-const MODES: Array<{ id: ModeId; arrow: string }> = [
-  { id: "tutorial", arrow: "↙" },
-  { id: "endless", arrow: "↖" },
-  { id: "career", arrow: "↑" },
-  { id: "scenario", arrow: "←" },
-  { id: "sandbox", arrow: "→" },
-  { id: "observe", arrow: "↗" },
-];
+const MODES: ModeId[] = ["tutorial", "endless", "career", "scenario", "sandbox", "observe"];
 
 /** Named by `ui.menu.hour.<hour>`. */
 const HOURS = [5, 8, 13, 18, 22] as const;
@@ -130,37 +124,76 @@ export function ModeMenu() {
     } else start({ mode, seed, startHour: observeHour });
   };
 
+  // The marker beside the chosen mode slides to it: measured, since a line of type is as
+  // tall as its language makes it.
+  const modes = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    const nav = modes.current;
+    if (!nav) return;
+    const place = () => {
+      const here = nav.querySelector<HTMLElement>(".mode-item.here");
+      if (!here) return;
+      nav.style.setProperty("--mark-y", `${here.offsetTop}px`);
+      nav.style.setProperty("--mark-h", `${here.offsetHeight}px`);
+    };
+    place();
+    const watch = new ResizeObserver(place);
+    watch.observe(nav);
+    return () => watch.disconnect();
+  }, [shown, lang]);
+
+  const onModeKey = (e: React.KeyboardEvent) => {
+    const i = MODES.indexOf(shown);
+    const to =
+      e.key === "ArrowDown"
+        ? MODES[(i + 1) % MODES.length]
+        : e.key === "ArrowUp"
+          ? MODES[(i + MODES.length - 1) % MODES.length]
+          : e.key === "Home"
+            ? MODES[0]
+            : e.key === "End"
+              ? MODES[MODES.length - 1]
+              : undefined;
+    if (!to) return;
+    e.preventDefault();
+    choose(to);
+    modes.current?.querySelector<HTMLElement>(`[data-mode="${to}"]`)?.focus();
+  };
+
   return (
     <div className="menu" role="dialog" aria-modal="true" aria-labelledby="menu-title">
-      <div className="menu-side">
-        <header className="menu-head">
-          <div className="lang-corner prefs-corner">
-            <ThemePicker />
-            <LangPicker />
-          </div>
-          <h1 id="menu-title" className="menu-title">
-            AIRPORT <b>24H</b>
-          </h1>
-          <p className="menu-lede">{t("ui.menu.lede")}</p>
-        </header>
+      <header className="menu-head">
+        <h1 id="menu-title" className="menu-title">
+          AIRPORT <b>24H</b>
+        </h1>
+        <p className="menu-lede">{t("ui.menu.lede")}</p>
+      </header>
 
-        <nav className="msigns" aria-label={t("ui.menu.modes")}>
-          {MODES.map((m) => (
+      <div className="menu-utility">
+        <ThemePicker />
+        <LangPicker />
+      </div>
+
+      <div className="menu-side">
+        <nav ref={modes} className="menu-modes" aria-label={t("ui.menu.modes")} onKeyDown={onModeKey}>
+          <span className="mode-mark" aria-hidden />
+          {MODES.map((id, i) => (
             <button
-              key={m.id}
+              key={id}
               type="button"
-              className={`msign${m.id === shown ? " here" : ""}`}
-              aria-pressed={m.id === shown}
-              onClick={() => choose(m.id)}
+              className={`mode-item${id === shown ? " here" : ""}`}
+              data-mode={id}
+              aria-pressed={id === shown}
+              onClick={() => choose(id)}
             >
-              <span className="msign-arrow" aria-hidden>
-                {m.arrow}
+              <span className="mode-num" aria-hidden>
+                {String(i + 1).padStart(2, "0")}
               </span>
-              <span className="msign-title">
-                {t(`mode.title.${m.id}`)}
-                {m.id === "tutorial" && learned === false && <span className="msign-new">{t("ui.menu.new")}</span>}
+              <span className="mode-title">
+                {t(`mode.title.${id}`)}
+                {id === "tutorial" && learned === false && <span className="mode-new">{t("ui.menu.new")}</span>}
               </span>
-              <span className="msign-line">{t(`ui.menu.line.${m.id}`)}</span>
+              <span className="mode-line">{t(`ui.menu.line.${id}`)}</span>
             </button>
           ))}
         </nav>
@@ -169,7 +202,8 @@ export function ModeMenu() {
         </button>
       </div>
 
-      <section className="menu-detail" aria-label={t("ui.menu.settings", { mode: t(`mode.title.${shown}`) })}>
+      {/* Keyed by mode, so each one's page comes in as the last goes. */}
+      <section key={shown} className="menu-detail" aria-label={t("ui.menu.settings", { mode: t(`mode.title.${shown}`) })}>
         {shown === "tutorial" && (
           <>
             <h2>{t("mode.title.tutorial")}</h2>
@@ -365,9 +399,10 @@ export function ModeMenu() {
                     ? t("ui.menu.start.career", { day: career ? planShift(career).day : 1 })
                     : t("ui.menu.start.control")}
           </span>
-          <span aria-hidden>→</span>
         </button>
       </section>
+
+      <FieldNow />
       <p className="menu-contact">
         {t("ui.contact.label")} <span>{CONTACT_EMAIL}</span>
         <a href={licensesPath(lang)}>
@@ -378,5 +413,57 @@ export function ModeMenu() {
         </a>
       </p>
     </div>
+  );
+}
+
+/**
+ * The field behind the menu is running, and these are its readings: the hour there, the
+ * weather over it and the runway in use. Nothing here is made up for the menu.
+ */
+function FieldNow() {
+  const f = useGame(
+    useShallow((s) => ({
+      minutes: s.snapshot?.clockMinutes ?? null,
+      weather: s.snapshot?.weather ?? null,
+      runway: s.snapshot?.runway ?? null,
+      busy: (s.snapshot?.runwayOccupiedBy.length ?? 0) > 0,
+      closure: s.snapshot?.runwayClosure ?? null,
+    })),
+  );
+  const t = useT();
+  if (f.minutes === null) return null;
+  return (
+    <dl className="menu-field" aria-label={t("ui.menu.field")}>
+      <div>
+        <dt>{t("ui.top.localTime")}</dt>
+        <dd>{clock(f.minutes)}</dd>
+      </div>
+      {f.weather && (
+        <>
+          <div>
+            <dt>{t("ui.hud.weather")}</dt>
+            <dd>{t(`sim.weather.${f.weather.kind}`)}</dd>
+          </div>
+          <div>
+            <dt>{t("ui.top.wind")}</dt>
+            <dd>{windText(t, f.weather)}</dd>
+          </div>
+          <div>
+            <dt>{t("ui.top.visibility")}</dt>
+            <dd>{visibilityText(t, f.weather)}</dd>
+          </div>
+        </>
+      )}
+      {f.runway && (
+        <div>
+          <dt>{t("ui.top.runway", { rwy: f.runway })}</dt>
+          <dd>
+            {f.closure
+              ? t("ui.runway.closedUntil", { work: t(`ui.runway.work.${f.closure.kind}`), time: simClock(f.closure.until) })
+              : t(f.busy ? "ui.runway.busy" : "ui.runway.clear")}
+          </dd>
+        </div>
+      )}
+    </dl>
   );
 }

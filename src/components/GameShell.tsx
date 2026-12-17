@@ -116,17 +116,21 @@ export function GameShell() {
         <AircraftTags />
       </div>
       <TopBar />
-      <StripBay />
-      <div className="bottom">
-        <CommsLog />
-        <Radar />
+      {/* Left: the strip rack, and under it what the session asks for. */}
+      <div className="side">
+        <StripBay />
+        <SessionHud />
       </div>
       <CameraBar />
+      <Callouts key={epoch} />
+      <div className="bottom">
+        <CommsLog />
+      </div>
+      {/* Right: the selected aircraft's panel over the radar. */}
       <div className="rail">
         <DetailDock />
-        <Callouts key={epoch} />
+        <Radar />
       </div>
-      <SessionHud />
       <PauseMenu />
       <ResultOverlay />
       <Guide />

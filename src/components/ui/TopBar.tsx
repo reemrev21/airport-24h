@@ -1,10 +1,11 @@
 "use client";
 import { useShallow } from "zustand/react/shallow";
-import { clock, figure, percent, simClock, weatherLine } from "@/client/format";
+import { clock, figure, percent, simClock, visibilityText, windText } from "@/client/format";
 import { useSoundSettings } from "@/client/audio/settings";
 import { effectiveQuality, useGraphics } from "@/client/graphics";
 import { useT } from "@/client/lang";
 import { useGame } from "@/client/store";
+import { ThemeMenu } from "./ThemePicker";
 
 const SPEEDS = [1, 2, 4, 8] as const;
 
@@ -47,47 +48,83 @@ export function TopBar() {
 
   return (
     <header className="topbar">
-      <div className="wordmark">
-        AIRPORT <b>24H</b>
+      {/* Time and operating day: the one figure everything else is read against. */}
+      <div className="tb-group tb-time" aria-label={t("ui.top.localTime")}>
+        <span className="tb-clock">{clock(s.minutes)}</span>
+        <span className="tb-day">{t("ui.top.day", { day })}</span>
       </div>
 
-      <div className="clock" aria-label={t("ui.top.localTime")}>
-        <span className="clock-time">{clock(s.minutes)}</span>
-        <span className="clock-meta">
-          {t("ui.top.day", { day })} ·{" "}
-          <span className={severe ? "wx-severe" : undefined}>{s.weather ? weatherLine(t, s.weather) : t("sim.weather.CLEAR")}</span>
-        </span>
-      </div>
+      <dl className={`tb-group tb-fields tb-wx${severe ? " wx-severe" : ""}`}>
+        <div>
+          <dt>{t("ui.hud.weather")}</dt>
+          <dd>
+            {severe && <WarnMark />}
+            {t(`sim.weather.${s.weather?.kind ?? "CLEAR"}`)}
+          </dd>
+        </div>
+        {s.weather && (
+          <>
+            <div className="tb-wind">
+              <dt>{t("ui.top.wind")}</dt>
+              <dd className="num">{windText(t, s.weather)}</dd>
+            </div>
+            <div className="tb-vis">
+              <dt>{t("ui.top.visibility")}</dt>
+              <dd className="num">{visibilityText(t, s.weather)}</dd>
+            </div>
+          </>
+        )}
+      </dl>
 
-      <dl className="metrics">
+      <dl className={`tb-group tb-fields tb-runway${runwayClass}`} title={s.closure ? t.w(s.closure.reason) : undefined}>
         <div>
-          <dt>{t("ui.top.arrivals")}</dt>
-          <dd>{st?.arrivals ?? 0}</dd>
-        </div>
-        <div>
-          <dt>{t("ui.top.departures")}</dt>
-          <dd>{st?.departures ?? 0}</dd>
-        </div>
-        <div>
-          <dt>{t("ui.top.onTime")}</dt>
-          <dd>{onTime === null ? "–" : percent(t, onTime)}</dd>
-        </div>
-        <div className={incidents > 0 ? "metric-alert" : undefined}>
-          <dt>{t("ui.top.incidents")}</dt>
-          <dd>{incidents}</dd>
-        </div>
-        <div>
-          <dt>{t("ui.top.score")}</dt>
-          <dd>{figure(t, st?.score ?? 0)}</dd>
-        </div>
-        <div className={`metric-runway${runwayClass}`} title={s.closure ? t.w(s.closure.reason) : undefined}>
           <dt>{t("ui.top.runway", { rwy: s.runway })}</dt>
-          <dd>{runwayState}</dd>
+          <dd>
+            <span className="tb-lamp" aria-hidden />
+            {runwayState}
+          </dd>
         </div>
       </dl>
 
+      <dl className="tb-group tb-fields tb-traffic">
+        <div>
+          <dt>{t("ui.top.arrivals")}</dt>
+          <dd className="num">{st?.arrivals ?? 0}</dd>
+        </div>
+        <div>
+          <dt>{t("ui.top.departures")}</dt>
+          <dd className="num">{st?.departures ?? 0}</dd>
+        </div>
+      </dl>
+
+      <dl className="tb-group tb-fields tb-score">
+        <div className="tb-ontime">
+          <dt>{t("ui.top.onTime")}</dt>
+          <dd className="num">{onTime === null ? "–" : percent(t, onTime)}</dd>
+        </div>
+        <div className={incidents > 0 ? "tb-alert" : undefined}>
+          <dt>{t("ui.top.incidents")}</dt>
+          <dd className="num">
+            {incidents > 0 && <WarnMark />}
+            {incidents}
+          </dd>
+        </div>
+        <div className="tb-points">
+          <dt>{t("ui.top.score")}</dt>
+          <dd className="num">{figure(t, st?.score ?? 0)}</dd>
+        </div>
+      </dl>
+
+      <div className="tb-space" />
+
       <div className="speed" role="group" aria-label={t("ui.speed.label")} data-ui="speed">
-        <button type="button" className={s.paused ? "on" : ""} onClick={togglePause} title={t("ui.speed.pauseHint")}>
+        <button
+          type="button"
+          className={`speed-pause${s.paused ? " on" : ""}`}
+          aria-pressed={s.paused}
+          onClick={togglePause}
+          title={t("ui.speed.pauseHint")}
+        >
           {s.paused ? t("ui.speed.resume") : t("ui.speed.pause")}
         </button>
         {SPEEDS.map((v) => (
@@ -95,6 +132,7 @@ export function TopBar() {
             key={v}
             type="button"
             className={!s.paused && s.timeScale === v ? "on" : ""}
+            aria-pressed={!s.paused && s.timeScale === v}
             onClick={() => setTimeScale(v)}
           >
             ×{v}
@@ -103,6 +141,7 @@ export function TopBar() {
       </div>
 
       <SettingsToggles className="speed toggles" />
+      <ThemeMenu />
 
       <button type="button" className="menu-button" onClick={openMenu} title={t("ui.menu.hint")}>
         {t("ui.menu.button")}
@@ -111,7 +150,17 @@ export function TopBar() {
   );
 }
 
-/** Sound, radio voice and graphics quality: in the top bar (hidden on small screens) and the pause menu. */
+/** A caution triangle: a state that is not the usual one is marked by shape as well as colour. */
+export function WarnMark() {
+  return (
+    <svg className="warn-mark" viewBox="0 0 12 12" width="11" height="11" aria-hidden="true">
+      <path d="M6 1.2 11.2 10.6H.8Z" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" />
+      <path d="M6 4.6v3M6 8.9v.4" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+/** Sound, radio voice and graphics quality: in the top bar (hidden on narrower screens) and the pause menu. */
 export function SettingsToggles({ className }: { className: string }) {
   const sound = useSoundSettings(useShallow((st) => ({ enabled: st.enabled, radio: st.radio })));
   const toggleSound = useSoundSettings((st) => st.toggle);

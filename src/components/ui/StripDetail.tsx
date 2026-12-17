@@ -14,6 +14,7 @@ import { useT } from "@/client/lang";
 import { useLayout } from "@/client/layout";
 import { useGame } from "@/client/store";
 import { Refusal } from "./Refusal";
+import { WarnMark } from "./TopBar";
 import { AIRCRAFT_TYPES, ON_TIME_TOLERANCE } from "@/sim/constants";
 import type { AircraftSnapshot, CommandType, GateStatus, Phase } from "@/sim/types";
 
@@ -68,10 +69,12 @@ function useHeldFocus(box: RefObject<HTMLElement | null>, offered: string): void
 }
 
 /**
- * What hangs under the selected strip in the rack: why the aircraft waits,
- * the instructions it can take, its gates and its figures.
+ * The selected aircraft's panel, read top to bottom like an instrument: who it is, its
+ * state and deadline, why it waits, the instructions it can take, its ground handling
+ * and its figures. `docked` is the panel on the right of the view, whose head carries
+ * the callsign and the close button; otherwise it hangs under its strip in the rack.
  */
-export function StripDetail({ a }: { a: AircraftSnapshot }) {
+export function StripDetail({ a, docked = false }: { a: AircraftSnapshot; docked?: boolean }) {
   const gates = useGame((s) => s.snapshot?.gates ?? NO_GATES);
   const now = useGame((s) => s.snapshot?.time ?? 0);
   const closure = useGame((s) => s.snapshot?.runwayClosure ?? null);
@@ -103,25 +106,54 @@ export function StripDetail({ a }: { a: AircraftSnapshot }) {
   const box = useRef<HTMLDivElement>(null);
   useHeldFocus(box, `${commands.join()} ${canGate}`);
 
+  // The deadline's sentence with its time set apart, so the figure can be read at a glance.
+  const MARK = "\uE000";
+  const deadlineParts =
+    deadline === null
+      ? null
+      : (now > deadline
+          ? t("ui.panel.deadline.late", { time: MARK })
+          : t(arrival ? "ui.panel.deadline.arr" : "ui.panel.deadline.dep", { time: MARK })
+        ).split(MARK);
+
   return (
     <div ref={box} className="detail" role="group" aria-label={t("ui.panel.label", { cs: a.callsign })}>
-      {deadline !== null && !handsOff && (
-        <p className={`panel-deadline${now > deadline ? " late" : ""}`}>
-          {now > deadline
-            ? t("ui.panel.deadline.late", { time: simClock(deadline) })
-            : t(arrival ? "ui.panel.deadline.arr" : "ui.panel.deadline.dep", { time: simClock(deadline) })}
-        </p>
-      )}
+      <p className="detail-who">
+        <span>{a.flight.airline}</span>
+        <span>{perf.name}</span>
+        <span className="panel-route">
+          <span className={arrival ? "here" : undefined}>{a.flight.origin}</span>
+          <span aria-hidden className="panel-leg" />
+          <b>RKXX</b>
+          <span aria-hidden className="panel-leg" />
+          <span className={arrival ? undefined : "here"}>{a.flight.destination}</span>
+        </span>
+      </p>
 
-      {a.turnaround && (
-        <ul className="turnaround" aria-label={t("ui.phase.TURNAROUND")}>
-          {a.turnaround.map((task) => (
-            <li key={task.key}>
-              <span>{t(`ui.task.${task.key}`)}</span>
-              <meter min={0} max={1} value={task.progress} />
-            </li>
-          ))}
-        </ul>
+      <dl className="detail-status">
+        <div className="detail-state">
+          <dt>{t("ui.panel.phase")}</dt>
+          <dd>{t(`ui.phase.${a.phase}`)}</dd>
+        </div>
+        <div>
+          <dt>{t("ui.panel.gate")}</dt>
+          <dd className="num">{a.gate ?? t("ui.panel.noGate")}</dd>
+        </div>
+        <div>
+          <dt>{t(arrival ? "ui.panel.sta" : "ui.panel.std")}</dt>
+          <dd className="num">{scheduled !== null ? simClock(scheduled) : "—"}</dd>
+        </div>
+      </dl>
+
+      {deadline !== null && deadlineParts && !handsOff && (
+        <p className={`panel-deadline${now > deadline ? " late" : ""}`}>
+          {now > deadline && <WarnMark />}
+          <span>
+            {deadlineParts[0]}
+            <b className="num">{simClock(deadline)}</b>
+            {deadlineParts[1]}
+          </span>
+        </p>
       )}
 
       {a.emergency && (
@@ -215,6 +247,35 @@ export function StripDetail({ a }: { a: AircraftSnapshot }) {
 
       <Refusal aircraftId={a.id} />
 
+      {a.turnaround && (
+        <section className="detail-service">
+          <h3>{t("ui.phase.TURNAROUND")}</h3>
+          <ul className="turnaround">
+            {a.turnaround.map((task) => {
+              const state = task.progress >= 1 ? "done" : task.progress > 0 ? "active" : "waiting";
+              return (
+                <li key={task.key} className={`task task-${state}`}>
+                  <span className="task-mark" aria-hidden>
+                    {state === "done" && (
+                      <svg viewBox="0 0 12 12" width="12" height="12">
+                        <path d="M2 6.4l2.6 2.6L10 3.4" fill="none" stroke="currentColor" strokeWidth="1.7" />
+                      </svg>
+                    )}
+                  </span>
+                  <span className="task-name">{t(`ui.task.${task.key}`)}</span>
+                  <span className="task-bar" aria-hidden>
+                    <i style={{ transform: `scaleX(${Math.min(1, Math.max(0, task.progress))})` }} />
+                  </span>
+                  <span className="task-state">
+                    {state === "done" ? t("ui.task.done") : state === "active" ? `${Math.round(task.progress * 100)}%` : t("ui.task.waiting")}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
+
       <dl className="panel-data">
         <div>
           <dt>{t("ui.panel.alt")}</dt>
@@ -232,24 +293,18 @@ export function StripDetail({ a }: { a: AircraftSnapshot }) {
         </div>
       </dl>
 
-      <p className="detail-who">
-        {a.flight.airline} · {perf.name}
-        <br />
-        <span className="panel-route">
-          {a.flight.origin} <span aria-hidden>—</span> RKXX <span aria-hidden>—</span> {a.flight.destination}
-        </span>
-      </p>
-
       <div className="panel-views" role="group" aria-label={t("ui.panel.views")}>
-        <button type="button" className={camera === "follow" ? "on" : ""} onClick={() => setCamera("follow")}>
+        <button type="button" className={camera === "follow" ? "on" : ""} aria-pressed={camera === "follow"} onClick={() => setCamera("follow")}>
           {t("ui.camera.follow")}
         </button>
-        <button type="button" className={camera === "tower" ? "on" : ""} onClick={() => setCamera("tower")}>
+        <button type="button" className={camera === "tower" ? "on" : ""} aria-pressed={camera === "tower"} onClick={() => setCamera("tower")}>
           {t("ui.panel.viewTower")}
         </button>
-        <button type="button" className="panel-close" onClick={() => select(null)} aria-label={t("ui.panel.close")}>
-          ×
-        </button>
+        {!docked && (
+          <button type="button" className="panel-close" onClick={() => select(null)} aria-label={t("ui.panel.close")}>
+            ×
+          </button>
+        )}
       </div>
     </div>
   );

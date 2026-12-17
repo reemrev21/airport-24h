@@ -138,7 +138,9 @@ function Rain({ amount }: { amount: React.RefObject<number> }) {
     }
     pos.needsUpdate = true;
     geometry.setDrawRange(0, n * 2);
-    material.opacity = 0.18 + 0.27 * a;
+    // Lit streaks against a dark field read as scratches across the picture, so the rain
+    // falls back at night; how much of it there is stays the weather's.
+    material.opacity = (0.18 + 0.27 * a) * (1 - 0.45 * sceneLight.night);
   });
 
   return (
@@ -204,9 +206,12 @@ function Snow({ amount }: { amount: React.RefObject<number> }) {
     material.onBeforeCompile = (shader) => {
       shader.vertexShader = shader.vertexShader
         .replace("#include <common>", "#include <common>\nattribute float aSize;")
-        .replace("gl_PointSize = size;", "gl_PointSize = size * aSize;");
+        .replace("gl_PointSize = size;", "gl_PointSize = size * aSize;")
+        // A flake drifting past the lens would otherwise grow into a white disc over the view:
+        // none is drawn larger than 1.5% of the picture's height.
+        .replace("#include <logdepthbuf_vertex>", "gl_PointSize = min(gl_PointSize, scale * 0.03);\n#include <logdepthbuf_vertex>");
     };
-    material.customProgramCacheKey = () => "snowflake";
+    material.customProgramCacheKey = () => "snowflake-capped";
     return { geometry, material, seeds, map };
   }, []);
   useEffect(

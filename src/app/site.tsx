@@ -53,7 +53,7 @@ function alternates(mode: Place["mode"], scenario: Place["scenario"]): Record<st
 const SHARE_IMAGE = { width: 1200, height: 630 };
 
 export const viewport: Viewport = {
-  themeColor: "#14202c",
+  themeColor: "#15161a",
   viewportFit: "cover",
 };
 
