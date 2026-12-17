@@ -2,14 +2,16 @@
 import { useEffect } from "react";
 import { gamePaths, licensesPath, manifestPath, privacyPath } from "@/i18n/paths";
 import type { Lang } from "@/i18n/text";
+import { BUNDLED } from "@/client/bundle";
 
 /**
  * Registers the service worker (public/sw.js) that keeps a copy of the game for playing
- * without a connection. Not in development, where saved files would hide changes.
+ * without a connection. Not in development, where saved files would hide changes,
+ * nor in a bundle, which the portal it is uploaded to keeps.
  */
 export function OfflineCopy({ lang }: { lang: Lang }) {
   useEffect(() => {
-    if (process.env.NODE_ENV !== "production" || !("serviceWorker" in navigator)) return;
+    if (process.env.NODE_ENV !== "production" || BUNDLED || !("serviceWorker" in navigator)) return;
     let live = true;
     const warm = async () => {
       try {

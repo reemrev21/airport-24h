@@ -65,6 +65,7 @@ npm run dev      # http://localhost:3000
 | `npm run licenses` | Rewrites the third-party notices listed on `/licenses`. Run after changing dependencies. |
 | `npm run icons` | Redraws the favicon and app icons from the brand mark in `scripts/icons/`. Needs `rsvg-convert` on the `PATH`. |
 | `npm run og` | Redraws each scenario's share picture, in every language, from the scenes in `scripts/og/`. Needs `rsvg-convert` and `ffmpeg` on the `PATH`. |
+| `npm run itch` | Builds `dist/airport-24h-itch.zip`, the game as one page to upload to itch.io as an HTML game. Replaces the site's build in `.next`. |
 
 The service worker that keeps the offline copy is registered only in a production build.
 

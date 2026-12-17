@@ -10,6 +10,7 @@ import { newSeed, useGame } from "@/client/store";
 import { markTutorialDone } from "@/client/tutorial";
 import { report } from "@/client/report";
 import { share } from "@/client/share";
+import { sitePage } from "@/client/bundle";
 import { useFocusTrap } from "@/client/useFocusTrap";
 import { gamePath } from "@/i18n/paths";
 import { type CareerProfile, type ShiftPay, airportRank, planShift } from "@/sim/career";
@@ -120,7 +121,7 @@ export function ResultOverlay() {
     // A scenario is shared by its own address, so the link opens on the one that was played.
     const setup = useGame.getState().setup;
     const scenario = setup?.mode === "scenario" ? setup.scenario : null;
-    const done = await share(lines.join("\n"), location.origin + gamePath(t.lang, session.mode, scenario));
+    const done = await share(lines.join("\n"), new URL(sitePage(gamePath(t.lang, session.mode, scenario)), location.href).href);
     setTold(done === "copied" || done === "failed" ? done : null);
     if (done !== "cancelled") report("share", { mode: session.mode, how: done });
   };

@@ -12,16 +12,17 @@ import { useMemo } from "react";
 import * as THREE from "three";
 import { STATION } from "@/client/airsideOps";
 import { useLayout } from "@/client/layout";
+import { publicFile } from "@/client/bundle";
 import { NAV_LIGHTS, terminalGlass, towerGlass, wallLook } from "./materials";
 
-const TERMINAL = "/models/terminal.glb";
-const TOWER = "/models/tower.glb";
-const JET_BRIDGE = "/models/jetbridge.glb";
-const JET_BRIDGE_UPPER = "/models/jetbridge_upper.glb";
-const HANGAR = "/models/hangar.glb";
-const FIRE_STATION = "/models/firestation.glb";
-const CARGO = "/models/cargo.glb";
-const FUEL_FARM = "/models/fuelfarm.glb";
+const TERMINAL = publicFile("/models/terminal.glb");
+const TOWER = publicFile("/models/tower.glb");
+const JET_BRIDGE = publicFile("/models/jetbridge.glb");
+const JET_BRIDGE_UPPER = publicFile("/models/jetbridge_upper.glb");
+const HANGAR = publicFile("/models/hangar.glb");
+const FIRE_STATION = publicFile("/models/firestation.glb");
+const CARGO = publicFile("/models/cargo.glb");
+const FUEL_FARM = publicFile("/models/fuelfarm.glb");
 for (const path of [TERMINAL, TOWER, JET_BRIDGE, JET_BRIDGE_UPPER, HANGAR, FIRE_STATION, CARGO, FUEL_FARM]) {
   useGLTF.preload(path, false, true);
 }

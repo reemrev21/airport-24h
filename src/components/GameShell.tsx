@@ -8,6 +8,7 @@ import { watchErrors } from "@/client/report";
 import { useTheme } from "@/client/theme";
 import { PageLang, useLang, useT } from "@/client/lang";
 import { useGame } from "@/client/store";
+import { BUNDLED } from "@/client/bundle";
 import { AircraftTags } from "./scene/AircraftTags";
 import { BottomDock } from "./ui/BottomDock";
 import { Callouts } from "./ui/Callouts";
@@ -54,7 +55,8 @@ export function GameShell() {
   );
   useEffect(() => useGraphics.getState().load(), []);
   useEffect(() => useTheme.getState().load(), []);
-  useEffect(() => useLang.getState().load(pageLang), [pageLang]);
+  // A bundle is one page, in English: it opens in the player's language instead.
+  useEffect(() => useLang.getState().load(BUNDLED ? undefined : pageLang), [pageLang]);
 
   useEffect(() => {
     // The control the keyboard moved to, if that is how focus got where it is. Asked as focus arrives:

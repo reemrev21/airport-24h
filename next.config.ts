@@ -3,6 +3,12 @@ import type { NextConfig } from "next";
 const DEV = process.env.NODE_ENV === "development";
 /** A preview deployment carries Vercel's comment toolbar, which is served from vercel.live. */
 const PREVIEW = process.env.VERCEL_ENV === "preview";
+/**
+ * Built to upload to a game portal (scripts/itch.mjs), whose folder for it is known only once
+ * uploaded: the framework's files are named under a stand-in address, which the script turns
+ * into one relative to the page.
+ */
+const BUNDLE_PREFIX = process.env.NEXT_PUBLIC_BUNDLE === "1" ? "https://bundle.invalid" : undefined;
 
 /**
  * What a page may load and where it may be shown: the site's own files and nothing else.
@@ -37,6 +43,7 @@ const nextConfig: NextConfig = {
   reactStrictMode: true,
   // No need to tell every visitor what the site is built with.
   poweredByHeader: false,
+  assetPrefix: BUNDLE_PREFIX,
   // Each language's address has its own <html lang>, so there is no single layout to draw a
   // wrong address in: app/global-not-found.tsx is the whole page for those.
   experimental: { globalNotFound: true },

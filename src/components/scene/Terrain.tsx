@@ -10,15 +10,16 @@ import { useFrame } from "@react-three/fiber";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { effectiveQuality, useGraphics } from "@/client/graphics";
+import { publicFile } from "@/client/bundle";
 import { bakeMeshes } from "./bakeMeshes";
 import { DETAIL, groundLook, sceneLight } from "./materials";
 
-const TERRAIN = "/models/terrain.glb";
-const TREES = "/models/trees.glb";
-const TOWN = "/models/town.glb";
-const SCENERY = "/models/scenery.json";
-const INNER_2K = "/textures/terrain_inner_2k.webp";
-const OUTER_MAP = "/textures/terrain_outer.webp";
+const TERRAIN = publicFile("/models/terrain.glb");
+const TREES = publicFile("/models/trees.glb");
+const TOWN = publicFile("/models/town.glb");
+const SCENERY = publicFile("/models/scenery.json");
+const INNER_2K = publicFile("/textures/terrain_inner_2k.webp");
+const OUTER_MAP = publicFile("/textures/terrain_outer.webp");
 for (const path of [TERRAIN, TREES, TOWN]) useGLTF.preload(path, false, true);
 
 /** Sea level, m: blender/terrain.py SEA. */
@@ -46,7 +47,7 @@ function Land() {
     return () => clearTimeout(timer);
   }, [quality]);
   const maps = useTexture(
-    [low ? INNER_2K : "/textures/terrain_inner.webp", OUTER_MAP],
+    [low ? INNER_2K : publicFile("/textures/terrain_inner.webp"), OUTER_MAP],
     (loaded) => loaded.forEach(colourMap),
   );
   const inner = maps[0]!;
@@ -145,7 +146,7 @@ const SEA_REFLECT = /* glsl */ `
 const SEA_SKY_BLUE = new THREE.Color("#4f86c6");
 
 function Sea() {
-  const maps = useTexture(["/textures/water_normal.webp", "/textures/sea_depth.webp"], (loaded) => {
+  const maps = useTexture([publicFile("/textures/water_normal.webp"), publicFile("/textures/sea_depth.webp")], (loaded) => {
     const [ripple, depth] = loaded;
     ripple!.wrapS = ripple!.wrapT = THREE.RepeatWrapping;
     ripple!.anisotropy = 8;
@@ -311,7 +312,7 @@ function Woods() {
 
 function Town() {
   const { scene } = useGLTF(TOWN, false, true);
-  const maps = useTexture(["/textures/facade.webp", "/textures/facade_lit.webp"], (loaded) =>
+  const maps = useTexture([publicFile("/textures/facade.webp"), publicFile("/textures/facade_lit.webp")], (loaded) =>
     loaded.forEach((t) => {
       colourMap(t);
       t.wrapS = t.wrapT = THREE.RepeatWrapping;

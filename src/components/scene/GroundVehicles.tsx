@@ -16,10 +16,11 @@ import { CART_OFFSETS, createFleet, trailPose, updateFleet, type Pose2 } from "@
 import { useLayout } from "@/client/layout";
 import { interpolatedPose } from "@/client/interpolate";
 import { useGame } from "@/client/store";
+import { publicFile } from "@/client/bundle";
 import { GroundCrew } from "./GroundCrew";
 import { GSE_LIGHTS } from "./materials";
 
-const VEHICLES = "/models/vehicles.glb";
+const VEHICLES = publicFile("/models/vehicles.glb");
 useGLTF.preload(VEHICLES, false, true);
 
 /** Blender material name → light material the app animates. */

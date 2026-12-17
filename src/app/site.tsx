@@ -9,6 +9,7 @@ import { loadLocale } from "@/i18n/locales";
 import { BEFORE_PAINT } from "@/i18n/beforePaint";
 import { metaDescription, metaTitle } from "@/i18n/meta";
 import { translate } from "@/i18n/format";
+import { BUNDLED } from "@/client/bundle";
 import { gamePath, manifestPath, type Place } from "@/i18n/paths";
 import { dirOf, LANGS, type Lang } from "@/i18n/text";
 import "./globals.css";
@@ -76,6 +77,8 @@ export async function siteMetadata({ lang, mode, scenario = null }: Place): Prom
   await loadLocale(lang);
   const title = metaTitle(lang, mode, scenario);
   const description = metaDescription(lang, mode, scenario);
+  // Uploaded to a portal, the page is the portal's to describe and link: it names itself and no more.
+  if (BUNDLED) return { title, description, applicationName: "AIRPORT 24H" };
   const path = gamePath(lang, mode, scenario);
   const shareImage = { ...SHARE_IMAGE, alt: translate(lang, "ui.meta.shareAlt") };
   const scenarioImage = mode === "scenario" && scenario ? scenarioShareImage(lang, scenario) : null;

@@ -4,6 +4,7 @@
  */
 import * as THREE from "three";
 import { RUNWAY } from "@/sim/airport";
+import { publicFile } from "@/client/bundle";
 
 /** Terminal curtain wall: lit from inside after dusk. */
 export const terminalGlass = new THREE.MeshStandardMaterial({
@@ -118,11 +119,11 @@ function detail(path: string): THREE.Texture {
  * by world position (blender/textures.py).
  */
 export const DETAIL = {
-  asphalt: detail("/textures/asphalt.webp"),
-  concrete: detail("/textures/concrete.webp"),
-  grass: detail("/textures/grass.webp"),
+  asphalt: detail(publicFile("/textures/asphalt.webp")),
+  concrete: detail(publicFile("/textures/concrete.webp")),
+  grass: detail(publicFile("/textures/grass.webp")),
   /** Runway rubber and patching: u along the runway, v across. */
-  runway: detail("/textures/runway.webp"),
+  runway: detail(publicFile("/textures/runway.webp")),
 };
 
 interface GroundLook {

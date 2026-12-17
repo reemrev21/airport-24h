@@ -13,7 +13,8 @@
     "lint": "eslint .",
     "licenses": "node scripts/licenses.mjs",
     "icons": "node scripts/icons.mjs",
-    "og": "node scripts/og.mjs"
+    "og": "node scripts/og.mjs",
+    "itch": "node scripts/itch.mjs"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.9",

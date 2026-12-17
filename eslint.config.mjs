@@ -23,5 +23,5 @@ export default defineConfig([
       "react-hooks/purity": "off",
     },
   },
-  globalIgnores([".next/**", "out/**", "build/**", "next-env.d.ts", "public/**", "blender/**"]),
+  globalIgnores([".next/**", "out/**", "build/**", "next-env.d.ts", "public/**", "blender/**", "dist/**"]),
 ]);

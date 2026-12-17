@@ -7,6 +7,7 @@ import { loadCareer, resetCareer, saveCareer } from "@/client/careerSave";
 import { clock, figure, simClock, visibilityText, windText } from "@/client/format";
 import { type T, usePlayerLang, useT } from "@/client/lang";
 import { licensesPath, privacyPath } from "@/i18n/paths";
+import { BUNDLED, sitePage } from "@/client/bundle";
 import { LangPicker } from "./LangPicker";
 import { ThemePicker } from "./ThemePicker";
 import { type EndlessRecord, hoursMinutes, loadBest } from "@/client/records";
@@ -405,10 +406,11 @@ export function ModeMenu() {
       <FieldNow />
       <p className="menu-contact">
         {t("ui.contact.label")} <span>{CONTACT_EMAIL}</span>
-        <a href={licensesPath(lang)}>
+        {/* From a portal the site opens beside the game, which stays where it is. */}
+        <a href={sitePage(licensesPath(lang))} target={BUNDLED ? "_blank" : undefined} rel={BUNDLED ? "noopener" : undefined}>
           {t("ui.menu.licenses")}
         </a>
-        <a href={privacyPath(lang)}>
+        <a href={sitePage(privacyPath(lang))} target={BUNDLED ? "_blank" : undefined} rel={BUNDLED ? "noopener" : undefined}>
           {t("ui.menu.privacy")}
         </a>
       </p>

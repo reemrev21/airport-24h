@@ -14,3 +14,6 @@ __pycache__/
 skills-lock.json
 .vercel
 .env*
+
+# Builds to upload elsewhere (npm run itch)
+/dist
