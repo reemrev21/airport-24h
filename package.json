@@ -12,7 +12,8 @@
     "models": "blender --background --factory-startup --python-exit-code 1 --python blender/build.py",
     "lint": "eslint .",
     "licenses": "node scripts/licenses.mjs",
-    "icons": "node scripts/icons.mjs"
+    "icons": "node scripts/icons.mjs",
+    "og": "node scripts/og.mjs"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.9",

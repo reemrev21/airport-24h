@@ -64,6 +64,7 @@ npm run dev      # http://localhost:3000
 | `npm run models` | Rebuilds the 3D models and textures. Needs Blender on the `PATH`. |
 | `npm run licenses` | Rewrites the third-party notices listed on `/licenses`. Run after changing dependencies. |
 | `npm run icons` | Redraws the favicon and app icons from the brand mark in `scripts/icons/`. Needs `rsvg-convert` on the `PATH`. |
+| `npm run og` | Redraws each scenario's share picture, in every language, from the scenes in `scripts/og/`. Needs `rsvg-convert` and `ffmpeg` on the `PATH`. |
 
 The service worker that keeps the offline copy is registered only in a production build.
 

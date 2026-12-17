@@ -52,6 +52,18 @@ function alternates(mode: Place["mode"], scenario: Place["scenario"]): Record<st
  */
 const SHARE_IMAGE = { width: 1200, height: 630 };
 
+/**
+ * A scenario's page shows its own weather and name instead (public/og, drawn by scripts/og.mjs),
+ * so a link to one scenario does not look like a link to the game.
+ */
+function scenarioShareImage(lang: Lang, scenario: NonNullable<Place["scenario"]>) {
+  return {
+    url: `/og/${lang.toLowerCase()}/${scenario}.jpg`,
+    ...SHARE_IMAGE,
+    alt: `AIRPORT 24H: ${translate(lang, `mode.scenario.${scenario}.title`)}`,
+  };
+}
+
 /** Proves to Google Search Console that this site is ours. Public by design: it is a tag on the page. */
 const GOOGLE_SITE_VERIFICATION = "QG2_2qR8HtYlBhJCsBf2IIJAFAt4eErFRkbgeALloRc";
 
@@ -66,6 +78,7 @@ export async function siteMetadata({ lang, mode, scenario = null }: Place): Prom
   const description = metaDescription(lang, mode, scenario);
   const path = gamePath(lang, mode, scenario);
   const shareImage = { ...SHARE_IMAGE, alt: translate(lang, "ui.meta.shareAlt") };
+  const scenarioImage = mode === "scenario" && scenario ? scenarioShareImage(lang, scenario) : null;
   return {
     metadataBase: SITE_URL ? new URL(SITE_URL) : undefined,
     title,
@@ -83,13 +96,13 @@ export async function siteMetadata({ lang, mode, scenario = null }: Place): Prom
       description,
       locale: OG_LOCALE[lang],
       alternateLocale: LANGS.filter((l) => l !== lang).map((l) => OG_LOCALE[l]),
-      images: [{ url: "/opengraph-image.jpg", ...shareImage }],
+      images: [scenarioImage ?? { url: "/opengraph-image.jpg", ...shareImage }],
     },
     twitter: {
       card: "summary_large_image",
       title,
       description,
-      images: [{ url: "/twitter-image.jpg", ...shareImage }],
+      images: [scenarioImage ?? { url: "/twitter-image.jpg", ...shareImage }],
     },
   };
 }
