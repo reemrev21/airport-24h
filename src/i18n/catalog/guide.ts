@@ -41,10 +41,10 @@ export const GUIDE = {
     en: "Takeoff clearance, when the runway is free. To have it wait on the runway first, use LINE UP AND WAIT.",
   },
 
-  "guide.onTime.title": { ko: "정시는 이렇게 정해집니다", en: "How on time is judged" },
+  "guide.onTime.title": { ko: "정시는 이렇게 정해집니다", en: "How punctuality is judged" },
   "guide.onTime.when": {
     ko: "도착편은 착륙한 시각, 출발편은 푸시백한 시각을 예정 시각과 비교합니다. 출발편은 이륙 시각이 아닙니다.",
-    en: "Arrivals count from touchdown and departures from pushback, against the scheduled time. Takeoff time doesn't count.",
+    en: "Arrivals are timed at touchdown and departures at pushback, against their scheduled times. Takeoff time doesn't count.",
   },
   "guide.onTime.grace": {
     ko: "예정보다 15분 늦은 것까지는 정시로 칩니다. 항공기를 고르면 지시 버튼 위에 그 마감 시각이 나옵니다.",
@@ -84,7 +84,7 @@ export const GUIDE = {
   },
   "guide.safety.pushback": {
     ko: "푸시백은 게이트 뒤로 지나가는 비행기가 없을 때 승인하세요. 뒤로 밀려 나오다 부딪힐 수 있습니다.",
-    en: "Only approve pushback when nothing is passing behind the gate; a pushing aircraft can hit it.",
+    en: "Only approve pushback when nothing is passing behind the gate; an aircraft pushing back can hit it.",
   },
   "guide.safety.mayday": {
     ko: "MAYDAY를 선언한 비행기는 다른 착륙기보다 먼저 내리세요. 그 비행기를 고르면 착륙 마감 시각이 나옵니다.",
@@ -114,18 +114,18 @@ export const GUIDE = {
   },
   "guide.real.rules": {
     ko: "실제 간격 기준은 기종별 후류 간격처럼 훨씬 촘촘하고, 시간은 실시간으로 흐릅니다. 여기서는 간격을 단순하게 판정하고 시간이 10배 빠르게 흐릅니다.",
-    en: "Real separation rules are far finer, with wake gaps by aircraft size, and time runs in real time. Here separation is simplified and the clock runs ten times faster.",
+    en: "Real separation rules are far finer, with wake turbulence spacing by aircraft type, and everything happens in real time. Here separation is simplified and the clock runs ten times faster.",
   },
 
   // One line on the result screen: what to try next time.
   "advice.title": { ko: "다음엔 이렇게", en: "Next time" },
   "advice.collision": {
     ko: "충돌은 대개 푸시백이나 활주로에서 일어납니다. 게이트 뒤가 비었는지, 활주로에 한 대만 있는지 확인하고 지시하세요.",
-    en: "Collisions mostly happen at pushback or on the runway. Check the lane behind the gate is clear and the runway holds only one aircraft.",
+    en: "Collisions mostly happen at pushback or on the runway. Check that the taxilane behind the gate is clear and the runway holds only one aircraft.",
   },
   "advice.incursion": {
     ko: "활주로가 비기 전에 착륙이나 이륙을 허가했습니다. 착륙기가 다가오면 출발기는 정지선에서 기다리게 하고, 늦었으면 GO AROUND로 복행시키세요.",
-    en: "A landing or takeoff was cleared before the runway was free. Keep departures at the holding point while an arrival comes in, and send it around if it's too late.",
+    en: "A landing or takeoff was cleared before the runway was free. Keep departures at the holding point while an arrival comes in; if it's too late, send the arrival around.",
   },
   "advice.separation": {
     ko: "두 비행기가 너무 가까워졌습니다. 앞 비행기가 활주로를 벗어난 뒤에 다음 착륙·이륙을 허가하세요.",

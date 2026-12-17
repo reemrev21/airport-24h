@@ -52,7 +52,7 @@ export const TUTORIAL = {
   },
 
   "tut.clear.waitTitle": { ko: "첫 항공기를 기다립니다", en: "Waiting for the first aircraft" },
-  "tut.clear.waitBody": { ko: "접근 관제에서 착륙기를 넘겨받는 중입니다.", en: "Approach control is handing over the arrival." },
+  "tut.clear.waitBody": { ko: "접근 관제에서 착륙기를 넘겨받는 중입니다.", en: "Approach is handing off the arrival to you." },
   "tut.clear.goAroundTitle": { ko: "복행 중입니다", en: "Going around" },
   "tut.clear.goAroundBody": {
     ko: (p) => `${ga(p.cs)} 착륙을 포기하고 다시 올라갑니다. 접근을 다시 시작하면 착륙 허가를 주세요.`,

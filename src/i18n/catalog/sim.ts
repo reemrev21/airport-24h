@@ -75,7 +75,7 @@ export const SIM = {
   "sim.gate.unknown": { ko: "{gate} 게이트 없음", en: "There is no gate {gate}" },
   "sim.gate.heavyOnly": {
     ko: "A380은 대형기 전용 게이트에만 주기 가능 ({gate} 불가)",
-    en: "The A380 can only park at the heavy stand ({gate} can't take it)",
+    en: "The A380 can only park at the heavy gate ({gate} can't take it)",
   },
   "sim.gate.outOfService": { ko: "{gate} 탑승교 고장 — {until}까지 사용 불가", en: "{gate} jet bridge out of service until {until}" },
   "sim.gate.inUse": { ko: "{gate} 사용 중 ({cs})", en: "{gate} in use ({cs})" },

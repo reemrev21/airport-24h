@@ -12,7 +12,7 @@ export const UI = {
   "ui.error.title": { ko: "교신이 끊겼습니다", en: "Lost contact" },
   "ui.error.body": {
     ko: "화면에 오류가 났습니다. 다시 시도해도 그대로면 새로 고침하세요.",
-    en: "The screen hit an error. If trying again doesn't help, reload the page.",
+    en: "Something went wrong. If trying again doesn't help, reload the page.",
   },
   "ui.error.retry": { ko: "다시 교신", en: "Call again" },
   "ui.error.reload": { ko: "새로 고침", en: "Reload" },
@@ -39,7 +39,7 @@ export const UI = {
   },
   "ui.privacy.intro": {
     ko: "AIRPORT 24H에는 계정도, 쿠키도, 광고도 없습니다. 이름이나 이메일을 묻지 않으며, 누가 플레이하는지 알 수 있는 정보를 모으지 않습니다.",
-    en: "AIRPORT 24H has no accounts, no cookies and no ads. It never asks for your name or email, and collects nothing that tells who is playing.",
+    en: "AIRPORT 24H has no accounts, no cookies and no ads. It never asks for your name or email, and collects nothing that identifies who is playing.",
   },
   "ui.privacy.updated": {
     ko: "{date} 기준",
@@ -59,7 +59,7 @@ export const UI = {
   },
   "ui.privacy.device.progress": {
     ko: "무한 관제 최고 기록과 커리어 진행 상황",
-    en: "Your best endless record and your career progress",
+    en: "Your best Endless record and your career progress",
   },
   "ui.privacy.device.learned": {
     ko: "튜토리얼과 관제 요령을 이미 봤는지",
@@ -83,7 +83,7 @@ export const UI = {
   },
   "ui.privacy.stats.device": {
     ko: "브라우저, 운영체제, 기기 종류, 접속 국가",
-    en: "Browser, operating system, kind of device and country",
+    en: "Browser, operating system, device type and country",
   },
   "ui.privacy.stats.game": {
     ko: "게임을 시작하고 끝낼 때의 모드, 결과, 처리 편수, 운영 시간, 언어",
@@ -134,13 +134,13 @@ export const UI = {
   /** The browser tab. */
   "ui.meta.description": {
     ko: "설치 없이 브라우저에서 바로 하는 무료 3D 공항 관제 시뮬레이터 게임. 활주로 하나, 게이트 네 개. 착륙부터 이륙까지 공항의 하루를 관제하세요.",
-    en: "A free 3D air traffic control simulator you play in the browser, with nothing to install. One runway, four gates: run an airport's day, from landing to takeoff.",
+    en: "A free 3D air traffic control simulator in your browser. Run the tower at a one-runway airport: clear landings, pushbacks and takeoffs around the clock.",
   },
-  "ui.meta.title": { ko: "AIRPORT 24H — 실시간 공항 관제 시뮬레이터", en: "AIRPORT 24H — Real-Time Airport Control Simulator" },
+  "ui.meta.title": { ko: "AIRPORT 24H — 실시간 공항 관제 시뮬레이터", en: "AIRPORT 24H — Real-Time Air Traffic Control Simulator" },
   // A mode's own page. The name alone does not say what kind of game this is, so the title does.
   "ui.meta.modeTitle": {
     ko: "{mode} — AIRPORT 24H: 공항 관제 시뮬레이터",
-    en: "{mode} — AIRPORT 24H: Airport Control Simulator",
+    en: "{mode} — AIRPORT 24H: Air Traffic Control Simulator",
   },
   // What the share picture shows, for whoever cannot see it.
   "ui.meta.shareAlt": {
@@ -171,7 +171,7 @@ export const UI = {
   "ui.runway.work.BIRD_STRIKE": { ko: "잔해 수거", en: "Debris" },
   "ui.runway.work.INSPECTION": { ko: "폐쇄", en: "Closed" },
   "ui.runway.closedUntil": { ko: "{work} ~{time}", en: "{work} ~{time}" },
-  "ui.runway.changing": { ko: "{rwy}(으)로 전환 대기", en: "Turning to {rwy}" },
+  "ui.runway.changing": { ko: "{rwy}(으)로 전환 대기", en: "Changing to {rwy}" },
   "ui.runway.busy": { ko: "사용 중", en: "Occupied" },
   "ui.runway.snow": { ko: "적설 {pct}%", en: "Snow {pct}%" },
   "ui.runway.clear": { ko: "비어 있음", en: "Clear" },
@@ -190,7 +190,7 @@ export const UI = {
   "ui.settings.graphics": { ko: "화질 {q}", en: "Graphics {q}" },
   "ui.settings.graphicsAuto": {
     ko: "화질 자동: 지금 {level}. 누르면 높음으로 고정",
-    en: "Graphics auto: now {level}. Press to fix at high",
+    en: "Graphics: auto (now {level}). Press to lock at high",
   },
   "ui.settings.graphicsCycle": { ko: "화질: 자동 → 높음 → 보통 → 낮음", en: "Graphics: auto → high → medium → low" },
   "ui.quality.auto": { ko: "자동", en: "auto" },
@@ -246,8 +246,8 @@ export const UI = {
   "ui.comms.close": { ko: "기록 닫기", en: "Close log" },
   "ui.comms.alertsOnly": { ko: "주의·경보만", en: "Warnings only" },
   "ui.comms.tower": { ko: "관제", en: "TWR" },
-  "ui.comms.fold": { ko: "접기", en: "Fold" },
-  "ui.comms.unfold": { ko: "펴기", en: "Unfold" },
+  "ui.comms.fold": { ko: "접기", en: "Hide" },
+  "ui.comms.unfold": { ko: "펴기", en: "Show" },
   "ui.dock.label": { ko: "세션 현황과 교신", en: "Session and radio" },
   "ui.callout.label": { ko: "긴급 알림", en: "Urgent" },
   "ui.callout.dismiss": { ko: "알림 닫기", en: "Dismiss" },
@@ -267,7 +267,7 @@ export const UI = {
     ko: "착륙·이륙 같은 장면을 골라 카메라가 알아서 바뀝니다",
     en: "The camera cuts to landings, takeoffs and other moments on its own",
   },
-  "ui.camera.captionHint": { ko: "이 항공기 정보 보기", en: "Show this aircraft" },
+  "ui.camera.captionHint": { ko: "이 항공기 정보 보기", en: "Show this aircraft's details" },
 
   // ── Pause menu ────────────────────────────────────────────────────────────
   "ui.pause.title": { ko: "일시정지", en: "Paused" },
@@ -319,13 +319,13 @@ export const UI = {
   },
   "ui.task.DEBOARD": { ko: "승객 하차", en: "Deboarding" },
   "ui.task.BAGGAGE": { ko: "수하물", en: "Baggage" },
-  "ui.task.FUEL": { ko: "급유", en: "Fuel" },
+  "ui.task.FUEL": { ko: "급유", en: "Refuelling" },
   "ui.task.CLEAN": { ko: "기내 청소", en: "Cleaning" },
   "ui.task.BOARD": { ko: "탑승", en: "Boarding" },
   "ui.task.DEICE": { ko: "제빙", en: "De-icing" },
   "ui.task.done": { ko: "완료", en: "Done" },
   "ui.task.waiting": { ko: "대기", en: "Waiting" },
-  "ui.panel.fuelEmergency": { ko: "연료 비상", en: "Low fuel" },
+  "ui.panel.fuelEmergency": { ko: "연료 비상", en: "Fuel emergency" },
   "ui.panel.engineFailure": { ko: "엔진 고장", en: "Engine failure" },
   "ui.panel.inspecting": {
     ko: "활주로에 정지해 소방대가 점검 중입니다. {time}에 끝납니다.",
@@ -347,7 +347,7 @@ export const UI = {
   },
   "ui.panel.runwayChange": {
     ko: "배풍이 강해 활주로 {rwy}(으)로 바꾸는 중입니다. 착륙·이륙 중인 항공기가 모두 빠지면 전환되고, 그때 새 방향으로 허가를 줄 수 있습니다.",
-    en: "The tailwind is too strong, so operations are turning to runway {rwy}. The change happens once landing and departing traffic is clear; then clearances can be given the new way.",
+    en: "The tailwind is too strong, so the runway in use is changing to {rwy}. The change takes effect once all landing and departing traffic is clear; after that, clearances use the new direction.",
   },
   "ui.panel.hint.APPROACH": {
     ko: "착륙 허가를 주면 최종 접근으로 들어갑니다. 허가가 없으면 접근 지점에서 체공 대기합니다.",
@@ -376,7 +376,7 @@ export const UI = {
   },
   "ui.panel.hint.LINE_UP": {
     ko: "활주로에 정렬해 이륙 허가를 기다립니다. 이 동안 활주로는 점유 상태입니다.",
-    en: "Lined up, waiting for takeoff clearance. The runway is occupied meanwhile.",
+    en: "Lined up and waiting for takeoff clearance. The runway stays occupied until it rolls.",
   },
   "ui.panel.trafficHold": {
     ko: "앞쪽 교통 때문에 정지해 있습니다. 앞 항공기가 움직이면 자동으로 이어갑니다.",
@@ -398,7 +398,7 @@ export const UI = {
 
   // ── Session HUD ───────────────────────────────────────────────────────────
   "ui.flights": { ko: "{n}편", en: (p) => plural(p.n!, "flight") },
-  "ui.hud.observe": { ko: "관찰 모드", en: "Watch mode" },
+  "ui.hud.observe": { ko: "관찰 모드", en: "Observe mode" },
   "ui.hud.autopilot": { ko: "자동 관제", en: "Automatic control" },
   "ui.hud.observeLine": {
     ko: "관찰 중입니다. 항공기를 눌러 정보를 볼 수 있습니다.",
@@ -423,9 +423,9 @@ export const UI = {
   "ui.hud.events": { ko: "돌발 상황", en: "Events" },
   "ui.hud.eventsUnavailable": {
     ko: "흐린 버튼은 지금 맞는 항공기나 조건이 없어 일으킬 수 없습니다.",
-    en: "Greyed-out events have no aircraft or conditions to fit right now.",
+    en: "Greyed-out events can't be triggered right now: no aircraft or conditions fit.",
   },
-  "ui.event.FUEL_EMERGENCY": { ko: "연료 비상", en: "Low fuel" },
+  "ui.event.FUEL_EMERGENCY": { ko: "연료 비상", en: "Fuel emergency" },
   "ui.event.ENGINE_FAILURE": { ko: "엔진 고장", en: "Engine failure" },
   "ui.event.BIRD_STRIKE": { ko: "조류 충돌", en: "Bird strike" },
   "ui.event.RUNWAY_INSPECTION": { ko: "활주로 점검", en: "Runway inspection" },
@@ -458,7 +458,7 @@ export const UI = {
   "ui.career.noEvents": { ko: ", 첫날이라 돌발 상황 없음", en: ", no events on day one" },
   "ui.career.payNote": {
     ko: "근무가 끝나면 평가 등급과 처리 편수만큼 예산이 들어옵니다. 한 편도 처리하지 못했거나 충돌이 나면 그날은 한 푼도 받지 못하고, 사고·위반은 벌금입니다.",
-    en: "After each shift your grade and the flights handled earn funds. No flights or a collision means no pay that day, and incidents are fined.",
+    en: "After each shift you earn funds for your grade and the flights you handled. No flights, or any collision, means no pay that day, and incidents are fined.",
   },
   "ui.career.works": { ko: "시설 공사", en: "Construction" },
   "ui.career.buy": { ko: "착공", en: "Build" },
@@ -472,12 +472,12 @@ export const UI = {
   "ui.career.copyCode": { ko: "코드 복사", en: "Copy code" },
   "ui.career.loadCode": { ko: "코드 불러오기", en: "Load code" },
   "ui.career.codeCopied": { ko: "코드를 복사했습니다.", en: "Code copied." },
-  "ui.career.codeManual": { ko: "복사하지 못했습니다. 아래 코드를 직접 복사하세요.", en: "Couldn't copy. Copy the code below yourself." },
+  "ui.career.codeManual": { ko: "복사하지 못했습니다. 아래 코드를 직접 복사하세요.", en: "Couldn't copy. Copy the code below manually." },
   "ui.career.codeLabel": { ko: "커리어 코드", en: "Career code" },
   "ui.career.loadWarn": { ko: "불러오면 지금 커리어를 덮어씁니다.", en: "Loading replaces the current career." },
   "ui.career.load": { ko: "불러오기", en: "Load" },
   "ui.career.codeBad": { ko: "읽을 수 없는 코드입니다. 전체를 붙여 넣었는지 확인하세요.", en: "This code can't be read. Check that you pasted all of it." },
-  "ui.career.loaded": { ko: "{day}일차 커리어를 불러왔습니다.", en: "Loaded the career at day {day}." },
+  "ui.career.loaded": { ko: "{day}일차 커리어를 불러왔습니다.", en: "Career loaded at day {day}." },
 
   // ── Result ────────────────────────────────────────────────────────────────
   "ui.result.goals": { ko: "목표", en: "Goals" },

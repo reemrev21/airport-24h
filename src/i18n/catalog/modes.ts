@@ -44,7 +44,7 @@ export const MODES = {
   "mode.scenario.birds.brief": { ko: "아침 러시아워에 조류 충돌이 이어집니다.", en: "Bird strikes keep coming in the morning rush." },
   "mode.scenario.birds.detail": {
     ko: "도착기 두 대가 차례로 조류 충돌을 보고합니다. 착륙한 뒤 활주로가 잔해 수거로 닫히고, 그 항공기는 게이트에서 기체 점검을 받아 출발이 늦어집니다. 그사이 탑승교 하나도 고장 납니다. 활주로가 닫히기 전에 출발기를 먼저 내보내 정시율을 지키세요.",
-    en: "Two arrivals report bird strikes in turn. After each lands the runway closes for debris removal, and that aircraft is inspected at the gate, delaying its departure. A jet bridge fails in between. Get departures out before the runway closes to keep them on time.",
+    en: "Two arrivals report bird strikes in turn. After each one lands, the runway closes for debris removal, and that aircraft is inspected at the gate, delaying its departure. A jet bridge fails in between. Get departures out before the runway closes to keep them on time.",
   },
   "mode.scenario.divert.title": { ko: "갈 곳 없는 밤", en: "Nowhere Else to Land" },
   "mode.scenario.divert.brief": { ko: "비 오는 밤, 회항기가 몰려옵니다.", en: "A rainy night, and diversions are pouring in." },
@@ -86,7 +86,7 @@ export const MODES = {
   },
   "mode.result.endlessStrikes": {
     ko: "사고·위반 {strikes}회로 관제석에서 물러납니다. {time} 동안 {n}편을 처리했습니다.",
-    en: (p) => `${plural(p.strikes!, "incident")} — you're relieved from the position. You handled ${plural(p.n!, "flight")} in ${p.time}.`,
+    en: (p) => `${plural(p.strikes!, "incident")} — you're relieved of duty. You handled ${plural(p.n!, "flight")} in ${p.time}.`,
   },
   "mode.result.scenarioFailed": { ko: "시나리오 실패", en: "Scenario failed" },
   "mode.result.scenarioWon": { ko: "시나리오 성공", en: "Scenario complete" },
