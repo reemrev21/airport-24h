@@ -383,7 +383,8 @@ button,
   line-height: 1.2;
 }
 
-.tb-fields > div {
+/* No weight of its own, so a narrower screen can drop a field by its name alone. */
+:where(.tb-fields) > div {
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -467,7 +468,7 @@ button,
 }
 
 /* The theme button, and the picker it opens: hung from the bar's lower edge, over the rail. */
-.topbar {
+.game > .topbar {
   position: relative;
   z-index: 16;
 }
@@ -1255,6 +1256,7 @@ button,
 
 .radar-head h2 {
   flex: 1;
+  white-space: nowrap;
   font-size: var(--p-size-5);
   font-weight: 400;
   color: var(--color-text-secondary);
@@ -3373,6 +3375,13 @@ button,
   }
 
   :is(:lang(en), :lang(es)) .tb-wind {
+    display: none;
+  }
+}
+
+/* The bar is full by here; the themes stay in the menu. */
+@media (max-width: 940px) {
+  .topbar > .tb-theme {
     display: none;
   }
 }

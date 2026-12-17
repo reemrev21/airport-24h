@@ -12,7 +12,7 @@
  */
 import { create } from "zustand";
 
-export const THEMES = ["sign", "radar", "terminal", "board", "paper"] as const;
+export const THEMES = ["board", "sign", "radar", "terminal", "paper"] as const;
 export type Theme = (typeof THEMES)[number];
 
 const KEY = "airport24h.theme";
