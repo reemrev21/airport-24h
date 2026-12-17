@@ -9,15 +9,15 @@ import { useTheme } from "@/client/theme";
 import { PageLang, useLang, useT } from "@/client/lang";
 import { useGame } from "@/client/store";
 import { AircraftTags } from "./scene/AircraftTags";
+import { BottomDock } from "./ui/BottomDock";
 import { Callouts } from "./ui/Callouts";
 import { CameraBar } from "./ui/CameraBar";
-import { CommsLog } from "./ui/CommsLog";
 import { Guide } from "./ui/Guide";
 import { ModeMenu } from "./ui/ModeMenu";
 import { PauseMenu } from "./ui/PauseMenu";
 import { Radar } from "./ui/Radar";
 import { ResultOverlay } from "./ui/ResultOverlay";
-import { SessionHud } from "./ui/SessionHud";
+import { SessionTools } from "./ui/SessionHud";
 import { DetailDock, StripBay } from "./ui/StripBay";
 import { TopBar } from "./ui/TopBar";
 
@@ -116,17 +116,16 @@ export function GameShell() {
         <AircraftTags />
       </div>
       <TopBar />
-      {/* Left: the strip rack, and under it what the session asks for. */}
+      {/* Left: the strip rack, and under it the tools the session gives (coach, sandbox). */}
       <div className="side">
         <StripBay />
-        <SessionHud />
+        <SessionTools />
       </div>
       <CameraBar />
       <Callouts key={epoch} />
-      <div className="bottom">
-        <CommsLog />
-      </div>
-      {/* Right: the selected aircraft's panel over the radar. */}
+      {/* Bottom: the session's standing and the radio, under the rack and across to the radar. */}
+      <BottomDock />
+      {/* Right: the selected aircraft's panel over the radar, down to the dock's foot. */}
       <div className="rail">
         <DetailDock />
         <Radar />

@@ -363,14 +363,14 @@ export function Radar() {
 
   return (
     <section className={`radar${expanded ? " radar-expanded" : ""}${shown ? "" : " radar-hidden"}`} aria-label={t("ui.radar.label")}>
-      <header className="radar-head">
+      <header className="panel-head radar-head">
         <h2>{t("ui.radar.label")}</h2>
         {!expanded && (
-          <button type="button" className="radar-toggle" aria-expanded={!hidden} onClick={() => setHidden((v) => !v)}>
+          <button type="button" className="panel-tool radar-toggle" aria-expanded={!hidden} onClick={() => setHidden((v) => !v)}>
             {hidden ? t("ui.radar.show") : t("ui.radar.hide")}
           </button>
         )}
-        <button type="button" className="radar-toggle" aria-pressed={expanded} onClick={toggle}>
+        <button type="button" className="panel-tool radar-toggle" aria-pressed={expanded} onClick={toggle}>
           {expanded ? t("ui.radar.shrink") : t("ui.radar.expand")}
         </button>
       </header>

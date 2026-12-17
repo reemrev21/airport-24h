@@ -6,9 +6,27 @@ import { type T, useT } from "@/client/lang";
 import { useGame } from "@/client/store";
 import type { SimEvent } from "@/sim/types";
 
-/** Lines the ticker keeps over the view; older ones are in the full log. */
-const TICKER_LINES = 4;
+/** Lines the dock keeps, scrolled to the newest; older ones are in the full log. */
+const DOCK_LINES = 40;
 const LOG_LINES = 120;
+
+/**
+ * Keeps a scrolled list on its newest line as lines come in, unless the player has
+ * scrolled up to read. Returns the list's ref and its scroll handler.
+ */
+function useFollow(last: number | undefined, filter?: unknown) {
+  const list = useRef<HTMLOListElement>(null);
+  const following = useRef(true);
+  useLayoutEffect(() => {
+    const el = list.current;
+    if (el && following.current) el.scrollTop = el.scrollHeight;
+  }, [last, filter]);
+  const onScroll = (e: React.UIEvent<HTMLOListElement>) => {
+    const el = e.currentTarget;
+    following.current = el.scrollHeight - el.scrollTop - el.clientHeight < 24;
+  };
+  return { list, onScroll };
+}
 
 function Line({ e, t, age }: { e: SimEvent; t: T; age?: number }) {
   const select = useGame((s) => s.select);
@@ -26,34 +44,47 @@ function Line({ e, t, age }: { e: SimEvent; t: T; age?: number }) {
 }
 
 /**
- * The radio: a few fading lines over the bottom of the view, and the whole log
- * on demand (L). Urgent items also come up as callouts, so nothing here needs
- * to shout.
+ * The radio, the bottom dock's wider section: the last few dozen transmissions in a list of
+ * fixed height that scrolls, and the whole log on demand (L), opening upward over the view.
+ * Urgent items also come up as callouts, so nothing here needs to shout. Folded, the dock
+ * keeps only its heads, and this one carries the newest line.
  */
-export function CommsLog() {
+export function CommsLog({ folded, onFold }: { folded: boolean; onFold: () => void }) {
   const events = useGame((s) => s.events);
   const open = useGame((s) => s.logOpen);
   const toggleLog = useGame((s) => s.toggleLog);
   const t = useT();
 
-  const recent = events.slice(-TICKER_LINES);
+  const recent = events.slice(-DOCK_LINES);
+  const newest = recent.at(-1);
+  const { list, onScroll } = useFollow(folded ? undefined : newest?.id, folded);
   return (
-    <section className={`comms${open ? " comms-open" : ""}`} aria-label={t("ui.comms.label")}>
-      {open ? (
-        <LogDrawer events={events} t={t} />
-      ) : (
-        <div className="comms-dock">
-          <button type="button" className="comms-more" onClick={toggleLog} aria-expanded={false}>
-            {t("ui.comms.open")} <kbd>L</kbd>
-          </button>
-          {/* Seen at a glance only; the full log is the one to read. */}
-          <ol className="comms-ticker" aria-hidden="true">
-            {recent.map((e, i) => (
-              <Line key={e.id} e={e} t={t} age={recent.length - 1 - i} />
-            ))}
-          </ol>
-        </div>
+    <section className={`dock-comms${open ? " comms-open" : ""}`} aria-label={t("ui.comms.label")}>
+      <header className="panel-head">
+        <h2>{t("ui.comms.label")}</h2>
+        {/* Seen at a glance only; the full log is the one to read. */}
+        <span className="comms-latest" aria-hidden="true">
+          {folded && newest && (
+            <>
+              <time>{simClock(newest.time)}</time> {t.w(newest.message)}
+            </>
+          )}
+        </span>
+        <button type="button" className="panel-tool comms-more" onClick={toggleLog} aria-expanded={open}>
+          {t("ui.comms.open")} <kbd>L</kbd>
+        </button>
+        <button type="button" className="panel-tool comms-fold" onClick={onFold} aria-expanded={!folded}>
+          {folded ? t("ui.comms.unfold") : t("ui.comms.fold")}
+        </button>
+      </header>
+      {!folded && (
+        <ol ref={list} className="dock-body comms-ticker" aria-hidden="true" onScroll={onScroll}>
+          {recent.map((e, i) => (
+            <Line key={e.id} e={e} t={t} age={recent.length - 1 - i} />
+          ))}
+        </ol>
       )}
+      {open && <LogDrawer events={events} t={t} />}
     </section>
   );
 }
@@ -61,40 +92,23 @@ export function CommsLog() {
 function LogDrawer({ events, t }: { events: SimEvent[]; t: T }) {
   const closeLog = useGame((s) => s.closeLog);
   const [alertsOnly, setAlertsOnly] = useState(false);
-  const list = useRef<HTMLOListElement>(null);
-  // Follow new lines unless the player has scrolled up to read.
-  const following = useRef(true);
 
   const shown = logLines(events, alertsOnly, LOG_LINES);
-  const last = shown.at(-1)?.id;
-
-  useLayoutEffect(() => {
-    const el = list.current;
-    if (el && following.current) el.scrollTop = el.scrollHeight;
-  }, [last, alertsOnly]);
+  const { list, onScroll } = useFollow(shown.at(-1)?.id, alertsOnly);
 
   return (
     <div className="comms-drawer">
-      <header className="comms-head">
+      <header className="panel-head comms-head">
         <h2>{t("ui.comms.label")}</h2>
         <label className="hud-switch">
           <input type="checkbox" checked={alertsOnly} onChange={(e) => setAlertsOnly(e.target.checked)} />
           {t("ui.comms.alertsOnly")}
         </label>
-        <button type="button" className="comms-close" onClick={closeLog} aria-expanded={true}>
+        <button type="button" className="panel-tool comms-close" onClick={closeLog} aria-expanded={true}>
           {t("ui.comms.close")} <kbd>L</kbd>
         </button>
       </header>
-      <ol
-        ref={list}
-        className="comms-list"
-        role="log"
-        tabIndex={0}
-        onScroll={(e) => {
-          const el = e.currentTarget;
-          following.current = el.scrollHeight - el.scrollTop - el.clientHeight < 24;
-        }}
-      >
+      <ol ref={list} className="comms-list" role="log" tabIndex={0} onScroll={onScroll}>
         {shown.map((e) => (
           <Line key={e.id} e={e} t={t} />
         ))}

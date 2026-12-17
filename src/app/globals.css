@@ -120,20 +120,41 @@ input[type="checkbox"] {
 }
 
 /* ---------- Layout ----------
-   The field fills the screen. The console is docked to its edges: status along the top,
-   the strip rack down the left, the selected aircraft and the radar down the right. */
+   The field fills the screen. The console is one grid over it: status along the top, edge
+   to edge; under it, held --hud-margin off the screen's edges and --hud-gap apart, the strip
+   rack down the left, the selected aircraft and the radar down the right, and the bottom
+   dock under the rack and across the view to the radar.
+
+     ┌──────────────── top bar ────────────────┐
+     │ rack  │                       │ aircraft │
+     │       │        (field)        │          │
+     │       │                       ├──────────┤
+     ├───────┴───────── dock ────────┤  radar   │
+     └───────────────────────────────┴──────────┘
+
+   The rack's left edge is the dock's; the aircraft panel's right edge is the radar's; the
+   dock's foot is the radar's. Each column scrolls inside itself, so nothing overlaps. */
 
 .game {
+  --hud-dock-height: calc(var(--hud-head-height) + var(--hud-dock-body) + 2 * var(--line));
   position: fixed;
   inset: 0;
   display: grid;
   grid-template-columns: var(--hud-side-width) minmax(0, 1fr) var(--hud-rail-width);
-  grid-template-rows: var(--hud-top-height) minmax(0, 1fr);
-  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  /* The bar's row also holds the margin under it, less the gap the grid adds. */
+  grid-template-rows: calc(var(--hud-top-height) + var(--hud-margin) - var(--hud-gap)) minmax(0, 1fr) var(--hud-dock-height);
+  gap: var(--hud-gap);
+  padding: env(safe-area-inset-top) calc(env(safe-area-inset-right) + var(--hud-margin))
+    calc(env(safe-area-inset-bottom) + var(--hud-margin)) calc(env(safe-area-inset-left) + var(--hud-margin));
   pointer-events: none;
   -webkit-user-select: none;
   user-select: none;
   -webkit-touch-callout: none;
+}
+
+/* Folded, the dock is its heads alone and the field above it grows. */
+.game:has(> .bottom-dock.folded) {
+  --hud-dock-height: calc(var(--hud-head-height) + 2 * var(--line));
 }
 
 .game > * {
@@ -169,29 +190,33 @@ button,
   -webkit-tap-highlight-color: transparent;
 }
 
+/* The bar runs edge to edge over the margin, and leaves the margin, not the gap, under it. */
 .topbar {
   grid-column: 1 / -1;
   grid-row: 1;
+  margin: 0 calc(-1 * var(--hud-margin)) calc(var(--hud-margin) - var(--hud-gap));
 }
 
 /* Left and right columns hold their panels at the two ends; the field shows between them. */
 .game > .side,
 .game > .rail {
-  grid-row: 2;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: var(--space-4);
+  gap: var(--hud-gap);
   min-height: 0;
   pointer-events: none;
 }
 
 .game > .side {
   grid-column: 1;
+  grid-row: 2;
 }
 
+/* The right column runs down beside the dock, so the radar's foot is the dock's. */
 .game > .rail {
   grid-column: 3;
+  grid-row: 2 / 4;
 }
 
 /* The scope keeps its corner whether or not an aircraft's panel is open above it. */
@@ -200,15 +225,15 @@ button,
 }
 
 .side > *,
-.rail > * {
+.rail > *,
+.bottom-dock > * {
   /* Above the field too when the columns dissolve and the panels sit in the grid themselves. */
   z-index: 1;
   pointer-events: auto;
 }
 
 .camerabar,
-.callouts,
-.game > .bottom {
+.callouts {
   grid-column: 2;
   grid-row: 2;
 }
@@ -216,41 +241,83 @@ button,
 .camerabar {
   align-self: start;
   justify-self: center;
-  margin-top: var(--space-4);
 }
 
-/* The radio log is racked like the rest of the console: against the strip column and the
-   bottom edge, not floating over the field. */
-.game > .bottom {
-  align-self: end;
-  justify-self: start;
-  width: min(580px, 100%);
-  min-width: 0;
-  /* Around the log the field stays clickable. */
-  pointer-events: none;
+.game > .bottom-dock {
+  grid-column: 1 / 3;
+  grid-row: 3;
 }
 
 /* The open log covers the callouts over the view. */
-.game > .bottom:has(.comms-open) {
+.game > .bottom-dock:has(.comms-open) {
   z-index: 20;
 }
 
-.comms-dock,
-.comms-open {
-  pointer-events: auto;
-}
-
-/* Every docked panel is the same material: an opaque surface with a hairline edge. */
+/* Every docked panel is the same material: an opaque surface with a hairline edge and
+   nearly square corners. The top bar is the console's frame, not a panel on it. */
 .topbar,
 .bay,
 .dock,
 .radar,
 .hud,
-.comms-dock,
+.bottom-dock,
 .comms-drawer,
 .seg-control,
 .shot-caption {
   background: var(--hud-panel-bg);
+}
+
+.bay,
+.dock,
+.radar,
+.hud,
+.bottom-dock,
+.comms-drawer {
+  border: var(--line) solid var(--hud-panel-border);
+  border-radius: var(--hud-panel-radius);
+}
+
+/* A panel's head: one height, one small label, the panel's tools at its end. */
+.panel-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  min-height: var(--hud-head-height);
+  padding: 0 var(--space-2) 0 var(--hud-pad);
+  border-bottom: var(--line) solid var(--color-border);
+}
+
+.panel-head h2 {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--hud-head-size);
+  font-weight: 400;
+  color: var(--color-text-secondary);
+}
+
+/* A quiet text button in a head: fold, enlarge, the full log. */
+.panel-tool {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 3px var(--space-3);
+  border: 0;
+  border-radius: var(--radius-1);
+  background: none;
+  color: var(--color-text-secondary);
+  font-size: var(--hud-head-size);
+  white-space: nowrap;
+}
+
+.panel-tool:hover {
+  background: var(--color-surface-hover);
+  color: var(--color-text-primary);
 }
 
 /* ---------- Segmented controls ----------
@@ -537,20 +604,20 @@ button,
   overscroll-behavior: contain;
   scrollbar-width: thin;
   scrollbar-color: var(--color-border-strong) transparent;
-  border-inline-end: var(--line) solid var(--color-border-strong);
-  border-bottom: var(--line) solid var(--color-border-strong);
 }
 
 .bay section + section {
   border-top: var(--line) solid var(--color-border-strong);
 }
 
+/* A rack's section label: the panel head's height and type, without its rule. */
 .bay h2 {
   display: flex;
   justify-content: space-between;
-  align-items: baseline;
-  padding: var(--space-3) var(--space-4) var(--space-2);
-  font-size: var(--p-size-5);
+  align-items: center;
+  min-height: var(--hud-head-height);
+  padding: 0 var(--hud-pad);
+  font-size: var(--hud-head-size);
   font-weight: 400;
   color: var(--color-text-secondary);
 }
@@ -796,8 +863,6 @@ button,
   overscroll-behavior: contain;
   scrollbar-width: thin;
   scrollbar-color: var(--color-border-strong) transparent;
-  border-inline-start: var(--line) solid var(--color-border-strong);
-  border-bottom: var(--line) solid var(--color-border-strong);
   /* The panel is the accent's second place: the head carries the selected strip's bar. */
   box-shadow: inset 0 3px 0 var(--color-accent);
   animation: dock-in var(--dur) var(--ease);
@@ -818,7 +883,7 @@ button,
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
-  padding: var(--space-4) var(--space-4) var(--space-3);
+  padding: var(--hud-pad) var(--hud-pad) var(--space-3);
   background: var(--color-surface);
   border-bottom: var(--line) solid var(--color-border);
   box-shadow: inset 0 3px 0 var(--color-accent);
@@ -847,7 +912,7 @@ button,
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
-  padding: var(--space-4);
+  padding: var(--hud-pad);
   cursor: default;
 }
 
@@ -1237,44 +1302,12 @@ button,
   flex: none;
   display: flex;
   flex-direction: column;
-  border-inline-start: var(--line) solid var(--color-border-strong);
-  border-top: var(--line) solid var(--color-border-strong);
+  overflow: hidden;
 }
 
-.radar-head {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  min-height: 30px;
-  padding: 0 var(--space-2) 0 var(--space-4);
-  border-bottom: var(--line) solid var(--color-border);
-}
-
-.radar-hidden .radar-head {
+/* Hidden, the scope is its head alone. */
+.radar-hidden .panel-head {
   border-bottom: 0;
-}
-
-.radar-head h2 {
-  flex: 1;
-  white-space: nowrap;
-  font-size: var(--p-size-5);
-  font-weight: 400;
-  color: var(--color-text-secondary);
-}
-
-.radar-toggle {
-  padding: 3px var(--space-3);
-  border: 0;
-  border-radius: var(--radius-1);
-  background: none;
-  color: var(--color-text-secondary);
-  font-size: var(--p-size-5);
-  white-space: nowrap;
-}
-
-.radar-toggle:hover {
-  background: var(--color-surface-hover);
-  color: var(--color-text-primary);
 }
 
 .radar canvas {
@@ -1293,13 +1326,15 @@ button,
   }
 }
 
-/* Enlarged, the scope takes the middle of the view and leaves the strips and the bar. */
+/* Enlarged, the scope takes the field between the rack and the right column, down to the
+   dock: the same place the field has in the grid, so it covers no panel. */
 .radar.radar-expanded {
   position: fixed;
   z-index: 15;
-  inset: calc(var(--hud-top-height) + env(safe-area-inset-top) + var(--space-4))
-    calc(var(--hud-rail-width) + var(--space-4)) var(--space-4) calc(var(--hud-side-width) + var(--space-4));
-  border: var(--line) solid var(--color-border-strong);
+  inset: calc(env(safe-area-inset-top) + var(--hud-top-height) + var(--hud-margin))
+    calc(env(safe-area-inset-right) + var(--hud-margin) + var(--hud-rail-width) + var(--hud-gap))
+    calc(env(safe-area-inset-bottom) + var(--hud-margin) + var(--hud-dock-height) + var(--hud-gap))
+    calc(env(safe-area-inset-left) + var(--hud-margin) + var(--hud-side-width) + var(--hud-gap));
   background: var(--color-surface);
 }
 
@@ -1309,39 +1344,77 @@ button,
   height: auto;
 }
 
-/* ---------- Radio ----------
-   The last few transmissions at the foot of the view. Each line is a mark for how urgent
-   it is, the time, who spoke, and what was said. The newest is at full strength. */
+/* ---------- Bottom dock ----------
+   One panel at the foot of the console: the session's standing as wide as the rack above
+   it, then the radio across the rest, ruled off by a hairline. Every section is a head over
+   a body of the same fixed height that scrolls inside itself. */
 
-.comms-dock {
+.bottom-dock {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+}
+
+.dock-session,
+.dock-comms {
   display: flex;
   flex-direction: column;
-  border: var(--line) solid var(--color-border-strong);
-  border-inline-start: 0;
+  min-width: 0;
+  min-height: 0;
+}
+
+/* Its right edge is the rack's: the dock's divider continues the rack's edge downward. */
+.dock-session {
+  flex: none;
+  width: calc(var(--hud-side-width) - var(--line));
+  border-inline-end: var(--line) solid var(--hud-panel-border);
+}
+
+.dock-comms {
+  position: relative;
+  flex: 1 1 0;
+}
+
+.dock-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-border-strong) transparent;
+}
+
+/* Folded, a section is its head alone. */
+.folded .panel-head {
   border-bottom: 0;
 }
 
-.comms-more,
-.comms-close {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  padding: 5px var(--space-4);
-  border: 0;
-  background: none;
-  color: var(--color-text-secondary);
+.folded .dock-body {
+  display: none;
+}
+
+/* ---------- Radio ----------
+   The last few dozen transmissions in the dock, scrolled to the newest. Each line is a mark
+   for how urgent it is, the time, who spoke, and what was said. The newest is at full
+   strength. */
+
+/* Folded, the head carries the newest line in the room its label leaves. */
+.dock-comms .panel-head h2 {
+  flex: none;
+}
+
+.comms-latest {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--p-size-4);
+}
+
+.comms-latest time {
   font-size: var(--p-size-5);
-  text-align: start;
-}
-
-.comms-more {
-  justify-content: space-between;
-  border-bottom: var(--line) solid var(--color-border);
-}
-
-.comms-more:hover,
-.comms-close:hover {
-  color: var(--color-text-primary);
+  color: var(--color-text-secondary);
 }
 
 .comms-ticker,
@@ -1351,15 +1424,11 @@ button,
   padding: var(--space-2) 0;
 }
 
-.comms-ticker:empty {
-  display: none;
-}
-
 .cline {
   display: flex;
   align-items: baseline;
   gap: var(--space-3);
-  padding: 2px var(--space-4);
+  padding: 2px var(--hud-pad);
   font-size: var(--p-size-4);
   line-height: 1.45;
 }
@@ -1429,7 +1498,13 @@ button,
   font-weight: 700;
 }
 
-/* On the ticker one line each, and what is not the newest steps back. */
+/* On the ticker one line each, of a fixed height, so the dock shows whole lines; what is
+   not the newest steps back. */
+.comms-ticker .cline {
+  padding-block: 0;
+  line-height: var(--comms-line);
+}
+
 .comms-ticker .cline button {
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1444,27 +1519,30 @@ button,
   background: color-mix(in srgb, var(--color-text-primary) 5%, transparent);
 }
 
+/* The full log opens from the radio section upward over the view, on the dock's foot and
+   as wide as the section, so it moves nothing. */
 .comms-drawer {
+  position: absolute;
+  inset-inline: calc(-1 * var(--line));
+  bottom: calc(-1 * var(--line));
+  z-index: 1;
   display: flex;
   flex-direction: column;
   height: min(52vh, 460px);
-  border: var(--line) solid var(--color-border-strong);
-  border-inline-start: 0;
-  border-bottom: 0;
   background: var(--color-surface);
+  animation: drawer-in var(--dur) var(--ease);
 }
 
-.comms-head {
-  display: flex;
-  align-items: center;
-  gap: var(--space-4);
-  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
-  border-bottom: var(--line) solid var(--color-border);
+@keyframes drawer-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
 }
 
-.comms-head h2 {
-  flex: 1;
-  font-size: var(--p-size-3);
+.comms-head .hud-switch {
+  font-size: var(--hud-head-size);
+  color: var(--color-text-secondary);
 }
 
 .comms-list {
@@ -1487,7 +1565,7 @@ button,
 }
 
 .comms-empty {
-  padding: var(--space-4);
+  padding: var(--hud-pad);
   color: var(--color-text-disabled);
 }
 
@@ -1510,7 +1588,7 @@ button,
   flex-direction: column;
   gap: var(--space-2);
   width: min(480px, calc(100% - var(--space-6)));
-  margin-top: calc(var(--space-4) + var(--control-height) + var(--space-3));
+  margin-top: calc(var(--control-height) + var(--hud-gap));
   pointer-events: none;
 }
 
@@ -1692,8 +1770,10 @@ button,
   box-shadow: 0 0 0 2px var(--color-danger);
 }
 
-/* ---------- Session panel ----------
-   Under the strip rack and made like it: what this session asks for and how it stands. */
+/* ---------- Session ----------
+   How the session stands, in the bottom dock: what ends it in the head (time left,
+   incidents left), the progress under it. What the session gives the player to work with
+   (the tutorial's coach, the sandbox tools) is a panel under the strip rack, made like it. */
 
 .hud {
   flex: none;
@@ -1702,39 +1782,55 @@ button,
   gap: var(--space-3);
   max-height: 60%;
   overflow-y: auto;
+  overscroll-behavior: contain;
   scrollbar-width: thin;
   scrollbar-color: var(--color-border-strong) transparent;
-  padding: var(--space-4);
-  border-inline-end: var(--line) solid var(--color-border-strong);
-  border-top: var(--line) solid var(--color-border-strong);
+  padding: var(--hud-pad);
 }
 
-/* Short of time or one mistake from the end: the panel's top edge says so, with the mark beside the figure. */
+/* The sandbox tools: a head, then the tools. */
+.hud-tools {
+  gap: 0;
+  padding: 0;
+}
+
+.hud-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--hud-pad);
+}
+
+.hud-tools > .refusal {
+  margin: 0 var(--hud-pad) var(--hud-pad);
+}
+
+/* Short of time or one mistake from the end: the section's top edge says so, with the mark
+   beside the figure. Drawn inside the edge, as the aircraft panel's accent is. */
 .hud-warning {
-  border-top: 3px solid var(--color-warning);
+  box-shadow: inset 0 3px 0 var(--color-warning);
 }
 
 .hud-danger {
-  border-top: 3px solid var(--color-danger);
+  box-shadow: inset 0 3px 0 var(--color-danger);
 }
 
-.hud-head {
+.session-body {
   display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: var(--space-3);
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--hud-pad);
 }
 
-.hud-head h2 {
-  font-size: var(--p-size-3);
-}
-
+/* Time left: the head's figure, at the strength of a value, not a label. */
 .hud-clock {
   display: flex;
   align-items: center;
+  flex: none;
+  padding-inline-end: var(--space-3);
   font-family: var(--font-num);
   font-variant-numeric: tabular-nums;
-  font-size: var(--p-size-2);
+  font-size: var(--p-size-3);
   font-weight: 700;
   white-space: nowrap;
 }
@@ -1748,36 +1844,27 @@ button,
   color: var(--color-danger);
 }
 
-.hud-figures {
-  display: grid;
-  grid-template-columns: repeat(3, auto);
-  justify-content: space-between;
-  gap: var(--space-3);
-  margin: 0;
-}
-
-.hud-figures dt {
-  font-size: var(--p-size-5);
-  color: var(--color-text-secondary);
-}
-
-.hud-figures dd {
+/* Incidents: the count and one box per strike the run allows. */
+.hud-strikes {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
-  margin: 0;
-  font-family: var(--font-num);
-  font-variant-numeric: tabular-nums;
+  flex: none;
+  gap: var(--space-3);
+  padding-inline-end: var(--space-3);
   font-size: var(--p-size-3);
   font-weight: 700;
   white-space: nowrap;
 }
 
-.hud-warning .hud-strikes dd {
+.hud-strikes .warn-mark {
+  margin-inline-end: 0;
+}
+
+.hud-warning .hud-strikes {
   color: var(--color-warning);
 }
 
-.hud-danger .hud-strikes dd {
+.hud-danger .hud-strikes {
   color: var(--color-danger);
 }
 
@@ -1797,6 +1884,39 @@ button,
   border-color: var(--color-danger);
 }
 
+/* Flights handled leads; the best run stands beside it at the strength of a reference. */
+.hud-figures {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: end;
+  gap: var(--space-4);
+  margin: 0;
+}
+
+.hud-figures dt {
+  font-size: var(--p-size-5);
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hud-figures dd {
+  margin: 0;
+  font-family: var(--font-num);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--p-size-3);
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+}
+
+.hud-lead dd {
+  font-size: var(--hud-figure-size);
+  font-weight: 700;
+  line-height: 1.15;
+  color: var(--color-text-primary);
+}
+
 .hud-line {
   margin: 0;
   font-size: var(--p-size-5);
@@ -1805,27 +1925,6 @@ button,
 
 .hud-line b {
   font-family: var(--font-num);
-  color: var(--color-text-primary);
-}
-
-.hud-observe {
-  flex-direction: row;
-  align-items: center;
-  gap: var(--space-3);
-  font-size: var(--p-size-5);
-  color: var(--color-text-secondary);
-}
-
-.hud-fold {
-  padding: 2px var(--space-3);
-  border: var(--line) solid var(--color-border-strong);
-  border-radius: var(--radius-1);
-  background: transparent;
-  color: var(--color-text-secondary);
-  font-size: var(--p-size-5);
-}
-
-.hud-fold:hover {
   color: var(--color-text-primary);
 }
 
@@ -1876,7 +1975,7 @@ button,
 
 .coach {
   gap: var(--space-2);
-  border-top: 3px solid var(--color-accent);
+  box-shadow: inset 0 3px 0 var(--color-accent);
 }
 
 /* Progress as a runway centreline: one dash per step. */
@@ -3412,14 +3511,29 @@ button,
    A strip opens where it sits (src/client/stacked.ts asks the same question). */
 
 @media (max-width: 800px) and (orientation: portrait), (max-width: 800px) and (min-height: 521px) {
+  /* Edge to edge: the panels meet, and a hairline between them is all that parts them. */
+  :root {
+    --hud-margin: 0px;
+    --hud-gap: 0px;
+  }
+
   .game {
     grid-template-columns: minmax(0, 1fr) 132px;
     grid-template-rows: auto minmax(0, 1fr) minmax(0, 36%) auto;
   }
 
   .game > .side,
-  .game > .rail {
+  .game > .rail,
+  .game > .bottom-dock {
     display: contents;
+  }
+
+  .bay,
+  .radar,
+  .hud,
+  .dock-session,
+  .comms-drawer {
+    border-radius: 0;
   }
 
   .topbar {
@@ -3467,7 +3581,8 @@ button,
 
   .camerabar,
   .callouts,
-  .hud {
+  .hud,
+  .dock-session {
     grid-column: 1 / -1;
     grid-row: 2;
   }
@@ -3488,29 +3603,24 @@ button,
     margin-top: calc(var(--space-3) + var(--control-height) + var(--space-3));
   }
 
-  .hud {
+  /* The session's standing comes out of the dock and over the foot of the view. */
+  .hud,
+  .dock-session {
     align-self: end;
     justify-self: start;
     width: min(300px, 100%);
     max-height: 50%;
-    border: var(--line) solid var(--color-border-strong);
+    border: var(--line) solid var(--hud-panel-border);
     border-inline-start: 0;
     border-bottom: 0;
-  }
-
-  .hud-warning {
-    border-top: 3px solid var(--color-warning);
-  }
-
-  .hud-danger {
-    border-top: 3px solid var(--color-danger);
+    background: var(--hud-panel-bg);
   }
 
   .bay {
     grid-column: 1 / -1;
     grid-row: 3;
-    border-inline-end: 0;
-    border-top: var(--line) solid var(--color-border-strong);
+    border: 0;
+    border-block: var(--line) solid var(--hud-panel-border);
   }
 
   /* The open strip: instructions first, then what there is to read. */
@@ -3530,22 +3640,25 @@ button,
     order: -4;
   }
 
-  .game > .bottom {
+  /* The radio beside the radar, as tall as the radar makes the row. */
+  .dock-comms {
     grid-column: 1;
     grid-row: 4;
-    align-self: stretch;
-    justify-self: stretch;
-    width: auto;
-    padding: 0;
+    border-inline-end: var(--line) solid var(--hud-panel-border);
+    background: var(--hud-panel-bg);
   }
 
-  .comms-dock {
-    height: 100%;
-    border: 0;
-    border-inline-end: var(--line) solid var(--color-border-strong);
+  .game > .bottom-dock:has(.comms-open) .dock-comms {
+    z-index: 20;
   }
 
-  .comms-ticker .cline:nth-last-child(n + 4) {
+  /* Its lines take the height left, and none of it from the row. */
+  .dock-comms .comms-ticker {
+    flex: 1 1 0;
+    height: 0;
+  }
+
+  .comms-fold {
     display: none;
   }
 
@@ -3559,7 +3672,7 @@ button,
     grid-column: 2;
     grid-row: 4;
     margin-top: 0;
-    border-top: 0;
+    border: 0;
   }
 
   .radar-head h2,
@@ -3653,6 +3766,21 @@ button,
     --hud-side-width: clamp(190px, 28vw, 250px);
     --hud-rail-width: clamp(200px, 32vw, 270px);
     --control-height: 28px;
+    --hud-margin: var(--space-3);
+    --hud-gap: var(--space-2);
+    --hud-head-height: 28px;
+    --comms-line: 22px;
+    --hud-dock-lines: 2;
+    --hud-figure-size: 17px;
+  }
+
+  /* The dock keeps the figures; the line under them waits for a taller screen. */
+  .hud-figures + .hud-line {
+    display: none;
+  }
+
+  .session-body {
+    padding-block: var(--space-2);
   }
 
   .tb-group {
@@ -3701,10 +3829,6 @@ button,
     padding: var(--space-3);
   }
 
-  .camerabar {
-    margin-top: var(--space-2);
-  }
-
   .seg-control button {
     padding: 0 var(--space-3);
   }
@@ -3713,16 +3837,8 @@ button,
     display: none;
   }
 
-  .callouts {
-    margin-top: calc(var(--space-2) + var(--control-height) + var(--space-2));
-  }
-
-  .comms-ticker .cline:nth-last-child(n + 3) {
-    display: none;
-  }
-
   .comms-drawer {
-    height: calc(100vh - var(--hud-top-height) - var(--control-height) - 2 * var(--space-2));
+    height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - var(--hud-top-height) - 2 * var(--hud-margin));
   }
 
   .rail:has(.dock) .radar {

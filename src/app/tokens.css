@@ -77,11 +77,26 @@
   /* ── Component ─────────────────────────────────────────────────────────── */
   /* Panels sit over the live field: nearly opaque, no blur behind them. */
   --hud-panel-bg: color-mix(in srgb, var(--color-surface) 94%, transparent);
-  --hud-panel-border: var(--color-border);
+  /* Every panel's edge and corner: one hairline, cut nearly square. */
+  --hud-panel-border: var(--color-border-strong);
+  --hud-panel-radius: var(--radius-1);
+  /* The console's grid. Under the top bar every panel keeps --hud-margin from the screen's
+     edge and --hud-gap from its neighbour; inside, its content keeps --hud-pad from its edge. */
+  --hud-margin: var(--space-4);
   --hud-gap: var(--space-3);
+  --hud-pad: var(--space-4);
   --hud-top-height: 52px;
   --hud-side-width: 312px;
   --hud-rail-width: 316px;
+  /* One panel head everywhere: a small label on a line of this height, ruled off below. */
+  --hud-head-height: 32px;
+  --hud-head-size: var(--p-size-5);
+  /* The bottom dock: a head over a body of whole radio lines, the same height in every mode. */
+  --comms-line: 24px;
+  --hud-dock-lines: 4;
+  --hud-dock-body: calc(var(--hud-dock-lines) * var(--comms-line) + 2 * var(--space-2));
+  /* The session's lead figure (flights handled): under the clock, over everything else. */
+  --hud-figure-size: 22px;
   /* Words set straight on the field (the ticker, labels) keep a shade under them. */
   --over-scene-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
   --strip-bg: transparent;
