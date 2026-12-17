@@ -12,3 +12,5 @@ __pycache__/
 # 개인 Claude 설정·스킬
 .claude/
 skills-lock.json
+.vercel
+.env*

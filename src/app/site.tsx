@@ -52,6 +52,9 @@ function alternates(mode: Place["mode"], scenario: Place["scenario"]): Record<st
  */
 const SHARE_IMAGE = { width: 1200, height: 630 };
 
+/** Proves to Google Search Console that this site is ours. Public by design: it is a tag on the page. */
+const GOOGLE_SITE_VERIFICATION = "QG2_2qR8HtYlBhJCsBf2IIJAFAt4eErFRkbgeALloRc";
+
 export const viewport: Viewport = {
   themeColor: "#15161a",
   viewportFit: "cover",
@@ -70,6 +73,7 @@ export async function siteMetadata({ lang, mode, scenario = null }: Place): Prom
     applicationName: "AIRPORT 24H",
     manifest: manifestPath(lang),
     keywords: KEYWORDS[lang],
+    verification: { google: GOOGLE_SITE_VERIFICATION },
     alternates: { canonical: path, languages: alternates(mode, scenario) },
     openGraph: {
       type: "website",
