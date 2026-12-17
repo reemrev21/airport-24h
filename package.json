@@ -11,7 +11,8 @@
     "test:watch": "vitest",
     "models": "blender --background --factory-startup --python-exit-code 1 --python blender/build.py",
     "lint": "eslint .",
-    "licenses": "node scripts/licenses.mjs"
+    "licenses": "node scripts/licenses.mjs",
+    "icons": "node scripts/icons.mjs"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.9",

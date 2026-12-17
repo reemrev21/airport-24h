@@ -65,6 +65,7 @@ npm run dev      # http://localhost:3000
 | `npm run lint` | ESLint. |
 | `npm run models` | Rebuilds the 3D models and textures. Needs Blender on the `PATH`. |
 | `npm run licenses` | Rewrites the third-party notices listed on `/licenses`. Run after changing dependencies. |
+| `npm run icons` | Redraws the favicon and app icons from the brand mark in `scripts/icons/`. Needs `rsvg-convert` on the `PATH`. |
 
 The service worker that keeps the offline copy is registered only in a production build.
 
@@ -95,7 +96,7 @@ src/components/ui/      strips, radar, radio log, menus
 src/i18n/               the text of every language
 src/app/                pages, one set of addresses per language
 blender/                the scripts that build the models and textures
-scripts/                model compression, licence notices
+scripts/                model compression, licence notices, icons
 public/                 models, textures, icons, the service worker
 ```
 
@@ -171,6 +172,7 @@ npm run dev      # http://localhost:3000
 | `npm run lint` | ESLint. |
 | `npm run models` | 3D 모델과 텍스처를 다시 만듭니다. `PATH`에 Blender가 있어야 합니다. |
 | `npm run licenses` | `/licenses`에 나오는 서드파티 고지를 다시 씁니다. 의존성을 바꾼 뒤 실행합니다. |
+| `npm run icons` | `scripts/icons/`의 브랜드 마크로 파비콘과 앱 아이콘을 다시 그립니다. `PATH`에 `rsvg-convert`가 있어야 합니다. |
 
 오프라인 사본을 보관하는 서비스 워커는 프로덕션 빌드에서만 등록됩니다.
 
@@ -201,7 +203,7 @@ src/components/ui/      스트립, 레이더, 교신 기록, 메뉴
 src/i18n/               모든 언어의 문구
 src/app/                페이지. 언어마다 주소 한 벌
 blender/                모델과 텍스처를 만드는 스크립트
-scripts/                모델 압축, 라이선스 고지
+scripts/                모델 압축, 라이선스 고지, 아이콘
 public/                 모델, 텍스처, 아이콘, 서비스 워커
 ```
 
