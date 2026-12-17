@@ -3,8 +3,6 @@
 A 3D air traffic control simulator you play in the browser, with nothing to install.
 One runway, four gates: run an airport's day, from landing to takeoff.
 
-[한국어](#한국어)
-
 ## The game
 
 You sit in the tower. Arrivals call in on approach, departures wait at their gates, and every
@@ -108,7 +106,7 @@ the project's own.
 
 ---
 
-# 한국어
+# AIRPORT 24H - KO
 
 설치 없이 브라우저에서 바로 하는 3D 공항 관제 시뮬레이터입니다.
 활주로 하나, 게이트 네 개. 착륙부터 이륙까지 공항의 하루를 관제하세요.
