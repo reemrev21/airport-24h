@@ -2744,6 +2744,10 @@ button,
   align-items: center;
 }
 
+.evaluation.ungraded {
+  grid-template-columns: 1fr;
+}
+
 .grade-sign {
   display: grid;
   place-items: center;

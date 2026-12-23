@@ -99,6 +99,8 @@ export function ResultOverlay() {
 
   if (!session || !result || !stats) return null;
   const onTime = stats.completedMovements > 0 ? Math.round((stats.onTimeMovements / stats.completedMovements) * 100) : null;
+  // A failed scenario gets no grade: an "A" next to the verdict would contradict it.
+  const graded = !(session.mode === "scenario" && result.outcome === "lost");
   const advice = adviceFor(stats, session.mode);
   const duty = t.w(hoursMinutes(gameMinutes(time)));
 
@@ -113,7 +115,7 @@ export function ResultOverlay() {
     ];
     const lines = [
       t("ui.share.title", { mode: t(`mode.title.${session.mode}`) }),
-      ...(session.evaluation
+      ...(session.evaluation && graded
         ? [t("ui.result.evaluation", { grade: session.evaluation.grade, total: session.evaluation.total })]
         : []),
       figures.join(" / "),
@@ -134,7 +136,7 @@ export function ResultOverlay() {
         </h2>
         <p className="result-reason">{t.w(result.reason)}</p>
 
-        {session.evaluation && <EvaluationCard evaluation={session.evaluation} />}
+        {session.evaluation && <EvaluationCard evaluation={session.evaluation} graded={graded} />}
 
         {session.goals.length > 0 && session.mode === "scenario" && (
           <ul className="goal-rows" aria-label={t("ui.result.goals")}>
@@ -236,18 +238,20 @@ export function ResultOverlay() {
   );
 }
 
-/** The controller's grade, and the four parts it comes from. */
-function EvaluationCard({ evaluation }: { evaluation: Evaluation }) {
+/** The controller's grade (unless `graded` is off), and the four parts it comes from. */
+function EvaluationCard({ evaluation, graded }: { evaluation: Evaluation; graded: boolean }) {
   const t = useT();
   return (
     <section
-      className="evaluation"
-      aria-label={t("ui.result.evaluation", { grade: evaluation.grade, total: evaluation.total })}
+      className={graded ? "evaluation" : "evaluation ungraded"}
+      aria-label={graded ? t("ui.result.evaluation", { grade: evaluation.grade, total: evaluation.total }) : undefined}
     >
-      <div className={`grade-sign grade-${evaluation.grade}`}>
-        <b>{evaluation.grade}</b>
-        <span>{t(`sim.grade.${evaluation.grade}`)}</span>
-      </div>
+      {graded && (
+        <div className={`grade-sign grade-${evaluation.grade}`}>
+          <b>{evaluation.grade}</b>
+          <span>{t(`sim.grade.${evaluation.grade}`)}</span>
+        </div>
+      )}
       <ul className="eval-parts">
         {evaluation.parts.map((p) => (
           <li key={p.key}>

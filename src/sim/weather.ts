@@ -118,8 +118,7 @@ export function takeoffFactor(kind: WeatherKind): number {
   return kind === "RAIN" || kind === "STORM" ? 0.9 : kind === "SNOW" ? 0.88 : 1;
 }
 
-/** Taxi speed limit factor (low-visibility procedures, slippery taxiways). */
-/** Taxi speed factor; surface movement guidance (CAT III) keeps traffic moving in fog. */
+/** Taxi speed factor (low visibility, slippery taxiways); surface movement guidance (CAT III) keeps traffic moving in fog. */
 export function taxiFactor(kind: WeatherKind, cat3 = false): number {
   if (kind === "FOG") return cat3 ? 0.8 : 0.55;
   return kind === "SNOW" ? 0.7 : 1;
