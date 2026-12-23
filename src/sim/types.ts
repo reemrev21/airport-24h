@@ -10,7 +10,6 @@
  * main thread puts into the player's language (see src/i18n).
  */
 import type { Words } from "@/i18n/text";
-import type { RandomEventKind } from "./engine";
 
 export type AircraftTypeCode = "A320" | "B737" | "B777" | "B787" | "A380";
 
@@ -80,6 +79,11 @@ export type CommandType =
 export type Command =
   | { type: Exclude<CommandType, "ASSIGN_GATE">; aircraftId: string }
   | { type: "ASSIGN_GATE"; aircraftId: string; gate: GateId };
+
+export interface CommandResult {
+  ok: boolean;
+  reason?: Words;
+}
 
 export interface TurnaroundTask {
   /** Named on screen by key (`ui.task.<key>`). */
@@ -167,6 +171,25 @@ export interface RunwayClosure {
   until: number;
 }
 
+/** Operational events the engine can throw at the controller. */
+export type RandomEventKind =
+  | "FUEL_EMERGENCY"
+  | "ENGINE_FAILURE"
+  | "GATE_FAILURE"
+  | "MAINTENANCE"
+  | "RUNWAY_INSPECTION"
+  | "BIRD_STRIKE"
+  | "STRONG_WIND"
+  | "ORIGIN_DELAY"
+  | "DIVERSION";
+
+/** A scripted event: fired at `at` (sim seconds), retried until it can happen. */
+export interface ScriptedEvent {
+  at: number;
+  event?: RandomEventKind;
+  weather?: WeatherKind;
+}
+
 export type IncidentKind =
   | "COLLISION"
   | "RUNWAY_INCURSION"
@@ -226,6 +249,15 @@ export interface SessionResult {
   outcome: "won" | "lost" | "over";
   title: Words;
   reason: Words;
+}
+
+/** Judges a session from the running stats. */
+export interface SessionRules {
+  mode: ModeId;
+  title: Words;
+  endsAt: number | null;
+  strikesMax: number | null;
+  evaluate(stats: Stats, time: number): { goals: SessionGoal[]; result: SessionResult | null };
 }
 
 /** What the current game mode asks of the player and how it is going. */

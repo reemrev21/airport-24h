@@ -9,17 +9,19 @@
  *   career    one shift a day; the grade pays for facilities (see career.ts)
  *   tutorial  one arrival and one departure, walked through step by step
  */
-import { type Text, tx, type Words } from "@/i18n/text";
+import { type Text, tx } from "@/i18n/text";
 import type { ShiftPlan } from "./career";
 import { CLOCK_FACTOR } from "./constants";
-import type { RandomEventKind, SimulationOptions } from "./engine";
 import { AIRLINES, APPROACH_DURATION, GROUND_ALLOWANCE, type ScheduledFlight, endlessRate, fleetFor, generateSchedule } from "./schedule";
+import type { SimulationOptions } from "./state";
 import type {
   Evaluation,
   FacilityId,
   ModeId,
+  ScriptedEvent,
   SessionGoal,
   SessionResult,
+  SessionRules,
   SessionStatus,
   Stats,
   WeatherKind,
@@ -60,13 +62,6 @@ export type GameSetup =
   | { mode: "observe"; seed: number; startHour: number }
   | { mode: "career"; seed: number; plan: ShiftPlan; facilities: FacilityId[] }
   | { mode: "tutorial"; seed: number };
-
-/** A scripted event: fired at `at` (sim seconds), retried until it can happen. */
-export interface ScriptedEvent {
-  at: number;
-  event?: RandomEventKind;
-  weather?: WeatherKind;
-}
 
 type Goal =
   | { kind: "movements"; min: number }
@@ -212,15 +207,6 @@ export function scenarioById(id: ScenarioId): ScenarioDef {
 
 export function incidents(st: Stats): number {
   return st.collisions + st.runwayIncursions + st.separationLosses + st.emergencyFailures;
-}
-
-/** Judges a session from the running stats. */
-export interface SessionRules {
-  mode: ModeId;
-  title: Words;
-  endsAt: number | null;
-  strikesMax: number | null;
-  evaluate(stats: Stats, time: number): { goals: SessionGoal[]; result: SessionResult | null };
 }
 
 export interface Session {

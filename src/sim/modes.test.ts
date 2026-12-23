@@ -27,7 +27,7 @@ function stats(over: Partial<Stats> = {}): Stats {
 
 /** Runs with the engine's random events quiet, so only the autopilot's own decisions matter. */
 function quiet(sim: Simulation): Simulation {
-  const s = sim as unknown as { nextEventAt: number; nextWeatherAt: number };
+  const s = (sim as unknown as { state: { nextEventAt: number; nextWeatherAt: number } }).state;
   s.nextEventAt = Infinity;
   s.nextWeatherAt = Infinity;
   return sim;
@@ -90,10 +90,10 @@ describe("game setups", () => {
   it("brings unscheduled arrivals into the diversion scenario", () => {
     const opts = sessionOptions({ mode: "scenario", seed: 5, scenario: "divert" });
     const sim = new Simulation({ ...opts, autopilot: true });
-    const before = (sim as unknown as { schedule: unknown[] }).schedule.length;
+    const before = (sim as unknown as { state: { schedule: unknown[] } }).state.schedule.length;
     // The second wave waits until the sky has room for it.
     sim.run(700);
-    expect((sim as unknown as { schedule: unknown[] }).schedule.length).toBeGreaterThanOrEqual(before + 4);
+    expect((sim as unknown as { state: { schedule: unknown[] } }).state.schedule.length).toBeGreaterThanOrEqual(before + 4);
   });
 
   it("reports a bird strike in the bird scenario", () => {
